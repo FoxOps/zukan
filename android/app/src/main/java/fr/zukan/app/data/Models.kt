@@ -331,10 +331,28 @@ data class ItemOut(
 data class ItemPageOut(val items: List<ItemOut>, val total: Int, val page: Int, @SerialName("page_size") val pageSize: Int)
 
 @Serializable
-data class GameValueOut(@SerialName("game_id") val gameId: String, val total: String, val quantity: Int, val currency: String = "EUR")
+data class GameValueOut(
+    @SerialName("game_id") val gameId: String,
+    val total: String,
+    val quantity: Int,
+    val currency: String = "EUR",
+    // Cards with and without a price.
+    val priced: Int = 0,
+    val unpriced: Int = 0,
+)
 
 @Serializable
-data class ValueOut(val currency: String = "EUR", val total: String, val quantity: Int, val games: List<GameValueOut> = emptyList())
+data class CurrencyTotalOut(val currency: String, val total: String)
+
+@Serializable
+data class ValueOut(
+    val currency: String = "EUR",
+    val total: String,
+    val quantity: Int,
+    val games: List<GameValueOut> = emptyList(),
+    // Total per currency (games priced in another one are never added up).
+    val totals: List<CurrencyTotalOut> = emptyList(),
+)
 
 @Serializable
 data class AdjustOut(val item: ItemOut, @SerialName("transaction_id") val transactionId: Int)
