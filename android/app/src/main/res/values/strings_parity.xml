@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Screens the web had first (Android 0.22): drawer, card page, Overview / Finance, Binder, Decks, lists, account. -->
+<resources>
+    <string name="menu_open">Open the menu</string>
+    <string name="nav_overview">Overview</string>
+    <string name="nav_finance">Finance</string>
+    <string name="nav_decks">Decks</string>
+    <string name="nav_binder">Binder</string>
+    <string name="nav_lists">Shopping lists</string>
+    <string name="shopping_new">New list</string>
+    <string name="shopping_new_title">New shopping list</string>
+    <string name="field_name">Name</string>
+    <string name="field_game">Game</string>
+    <string name="action_create">Create</string>
+    <string name="action_save">Save</string>
+    <string name="action_add">Add</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_download">Download</string>
+    <string name="action_remove_named">Remove %1$s</string>
+    <string name="shopping_add_cards">Add cards</string>
+    <string name="search_any_language">Name in any language</string>
+    <string name="shopping_search_help">Search the catalog by name to add cards.</string>
+    <string name="no_cards_found">No cards found</string>
+    <string name="copy_less">One copy less</string>
+    <string name="copy_more">One copy more</string>
+    <string name="shopping_editions">Editions</string>
+    <string name="shopping_editions_help">Copies may come from any of the chosen editions, in any mix. None ticked: any edition.</string>
+    <string name="shopping_by_hand">added by hand</string>
+    <string name="shopping_open_deck">Open the deck</string>
+    <string name="shopping_open_set">Open the set</string>
+    <string name="shopping_update">Update list</string>
+    <string name="shopping_create">Create list</string>
+    <string name="shopping_update_help">Update list rebuilds the cards from what is still missing: cards added by hand go, ticks stay on copies still missing.</string>
+    <string name="shopping_nothing">Nothing to buy</string>
+    <string name="shopping_removed">Nothing left to buy: the shopping list was removed.</string>
+    <string name="shopping_updated">Shopping list updated.</string>
+    <string name="shopping_add_to">Add to shopping list</string>
+    <string name="shopping_list">List</string>
+    <string name="shopping_added">Added to %1$s</string>
+    <string name="shopping_empty_app">Tap New list to make one, or use Create list on a deck or a followed set.</string>
+    <string name="this_printing_only">Only this printing (%1$s)</string>
+</resources>

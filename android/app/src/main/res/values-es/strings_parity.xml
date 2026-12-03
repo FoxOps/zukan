@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Screens the web had first (Android 0.22): drawer, card page, Overview / Finance, Binder, Decks, lists, account. -->
+<resources>
+    <string name="menu_open">Abrir el menú</string>
+    <string name="nav_overview">Resumen</string>
+    <string name="nav_finance">Finanzas</string>
+    <string name="nav_decks">Mazos</string>
+    <string name="nav_binder">Carpeta</string>
+    <string name="nav_lists">Listas de compras</string>
+    <string name="shopping_new">Nueva lista</string>
+    <string name="shopping_new_title">Nueva lista de compras</string>
+    <string name="field_name">Nombre</string>
+    <string name="field_game">Juego</string>
+    <string name="action_create">Crear</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_add">Añadir</string>
+    <string name="action_rename">Renombrar</string>
+    <string name="action_download">Descargar</string>
+    <string name="action_remove_named">Quitar a %1$s</string>
+    <string name="shopping_add_cards">Añadir cartas</string>
+    <string name="search_any_language">Nombre en cualquier idioma</string>
+    <string name="shopping_search_help">Busca en el catálogo por nombre para añadir cartas.</string>
+    <string name="no_cards_found">No se han encontrado cartas</string>
+    <string name="copy_less">Una copia menos</string>
+    <string name="copy_more">Una copia más</string>
+    <string name="shopping_editions">Ediciones</string>
+    <string name="shopping_editions_help">Las copias pueden ser de cualquiera de las ediciones elegidas, en cualquier combinación. Ninguna marcada: cualquier edición.</string>
+    <string name="shopping_by_hand">añadida a mano</string>
+    <string name="shopping_open_deck">Abrir el mazo</string>
+    <string name="shopping_open_set">Abrir el set</string>
+    <string name="shopping_update">Actualizar lista</string>
+    <string name="shopping_create">Crear lista</string>
+    <string name="shopping_update_help">Actualizar lista rehace las cartas con lo que aún falta: las cartas añadidas a mano desaparecen y las marcas se quedan en las copias que aún faltan.</string>
+    <string name="shopping_nothing">Nada que comprar</string>
+    <string name="shopping_removed">Ya no queda nada que comprar: la lista de compras se ha eliminado.</string>
+    <string name="shopping_updated">Lista de compras actualizada.</string>
+    <string name="shopping_add_to">Añadir a una lista de compras</string>
+    <string name="shopping_list">Lista</string>
+    <string name="shopping_added">Añadida a %1$s</string>
+    <string name="shopping_empty_app">Toca Nueva lista para crear una, o usa Crear lista en un mazo o un set seguido.</string>
+    <string name="this_printing_only">Solo esta impresión (%1$s)</string>
+</resources>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Screens the web had first (Android 0.22): drawer, card page, Overview / Finance, Binder, Decks, lists, account. -->
+<resources>
+    <string name="menu_open">Menü öffnen</string>
+    <string name="nav_overview">Übersicht</string>
+    <string name="nav_finance">Finanzen</string>
+    <string name="nav_decks">Decks</string>
+    <string name="nav_binder">Sammelordner</string>
+    <string name="nav_lists">Einkaufslisten</string>
+    <string name="shopping_new">Neue Liste</string>
+    <string name="shopping_new_title">Neue Einkaufsliste</string>
+    <string name="field_name">Name</string>
+    <string name="field_game">Spiel</string>
+    <string name="action_create">Erstellen</string>
+    <string name="action_save">Speichern</string>
+    <string name="action_add">Hinzufügen</string>
+    <string name="action_rename">Umbenennen</string>
+    <string name="action_download">Herunterladen</string>
+    <string name="action_remove_named">%1$s entfernen</string>
+    <string name="shopping_add_cards">Karten hinzufügen</string>
+    <string name="search_any_language">Name in beliebiger Sprache</string>
+    <string name="shopping_search_help">Suche im Katalog nach Namen, um Karten hinzuzufügen.</string>
+    <string name="no_cards_found">Keine Karten gefunden</string>
+    <string name="copy_less">Ein Exemplar weniger</string>
+    <string name="copy_more">Ein Exemplar mehr</string>
+    <string name="shopping_editions">Editionen</string>
+    <string name="shopping_editions_help">Die Exemplare können aus jeder der gewählten Editionen stammen, beliebig gemischt. Keine angehakt: beliebige Edition.</string>
+    <string name="shopping_by_hand">von Hand hinzugefügt</string>
+    <string name="shopping_open_deck">Deck öffnen</string>
+    <string name="shopping_open_set">Set öffnen</string>
+    <string name="shopping_update">Liste aktualisieren</string>
+    <string name="shopping_create">Liste erstellen</string>
+    <string name="shopping_update_help">Liste aktualisieren erstellt die Karten aus dem noch Fehlenden neu: Von Hand hinzugefügte Karten fallen weg, Haken bleiben bei noch fehlenden Exemplaren.</string>
+    <string name="shopping_nothing">Nichts zu kaufen</string>
+    <string name="shopping_removed">Nichts mehr zu kaufen: Die Einkaufsliste wurde gelöscht.</string>
+    <string name="shopping_updated">Einkaufsliste aktualisiert.</string>
+    <string name="shopping_add_to">Zur Einkaufsliste hinzufügen</string>
+    <string name="shopping_list">Liste</string>
+    <string name="shopping_added">Zu %1$s hinzugefügt</string>
+    <string name="shopping_empty_app">Tippe auf Neue Liste, um eine anzulegen, oder nutze Liste erstellen bei einem Deck oder einem verfolgten Set.</string>
+    <string name="this_printing_only">Nur dieser Druck (%1$s)</string>
+</resources>
