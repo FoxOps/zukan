@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -265,7 +266,7 @@ fun CardExtras(env: Env, cardId: Int, game: GameOut?, printing: PrintingOut, fin
                 inDecks.values.forEach { decks ->
                     val d = decks.first()
                     Text(
-                        stringResource(R.string.card_in_deck, d.name, decks.sumOf { it.quantity }),
+                        decks.sumOf { it.quantity }.let { n -> pluralStringResource(R.plurals.card_in_deck, n, n, d.name) },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp)

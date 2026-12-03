@@ -51,7 +51,6 @@
     <string name="card_text">Card details</string>
     <string name="card_artist">Artist</string>
     <string name="card_in_decks">In your decks</string>
-    <string name="card_in_deck">%1$s: %2$d set aside</string>
     <string name="period_30">30 days</string>
     <string name="period_90">90 days</string>
     <string name="period_365">1 year</string>
@@ -87,7 +86,6 @@
     <string name="cards_in_collection">Cards in your collection</string>
     <string name="cards_with_price">Cards with a price</string>
     <string name="every_card_priced">Every card has a price.</string>
-    <string name="without_price_count">%1$d without price</string>
     <string name="most_valuable">Most valuable cards</string>
     <string name="no_priced_cards">No priced cards yet.</string>
     <string name="value_over_time">Value over time</string>
@@ -113,7 +111,6 @@
     <string name="all_priced">All cards have a price</string>
     <string name="other_currency_games">Not counted here, priced in another currency: %1$s. Pick the game to see its figures.</string>
     <string name="no_history_back">No price history that far back</string>
-    <string name="change_days">%1$d days</string>
     <string name="change_from">from %1$s</string>
     <string name="by_game">By game</string>
     <string name="by_band">By card price (%1$s)</string>
@@ -127,7 +124,6 @@
     <string name="multiples">Most valuable multiples</string>
     <string name="multiples_help">Printings you own several copies of, by the value of all their copies.</string>
     <string name="unit_times">%1$s × %2$d</string>
-    <string name="cards_count">%1$d cards</string>
     <string name="value">Value</string>
     <string name="group_account">Account</string>
     <string name="modules_title">Optional modules</string>
@@ -247,7 +243,6 @@
     <string name="rule_yorion">the deck needs at least 20 cards more than the minimum</string>
     <string name="rule_zirda">every permanent card needs an activated ability</string>
     <string name="not_verified">Not verified (%1$s)</string>
-    <string name="issues_help">Issues never block saving: keep editing your draft.</string>
     <string name="decks_subtitle">Build decks for your games, check format rules and set owned copies aside for each deck.</string>
     <string name="deck_new">New deck</string>
     <string name="deck_none">No deck yet. Create one, then add cards from the catalog or paste a decklist.</string>
@@ -269,7 +264,6 @@
     <string name="deck_no_card">No card yet: search the catalog above or import a decklist.</string>
     <string name="deck_any_printing">Any printing</string>
     <string name="deck_set_aside">Set aside: %1$s</string>
-    <string name="deck_status_missing">Missing</string>
     <string name="deck_status_owned">Owned</string>
     <string name="deck_status_allocated">Allocated</string>
     <string name="deck_to_get">To get %1$s</string>
@@ -302,8 +296,6 @@
     <string name="deck_add_to">Add to</string>
     <string name="deck_in_deck">%1$s in deck</string>
     <string name="deck_owned_n">Owned %1$s</string>
-    <string name="deck_set_printing_help">A set is chosen: its printing of the card is added.</string>
-    <string name="deck_search_help">Search by name or choose filters to list cards.</string>
     <string name="deck_export_title">Export %1$s</string>
     <string name="deck_export_ptcg">Pokémon TCG Live format: paste it in the game or on Limitless.</string>
     <string name="deck_export_lorcana">Dreamborn / Inktable format.</string>
@@ -333,8 +325,6 @@
     <string name="deck_edit_text">Edit text</string>
     <string name="deck_import_n">Import %1$s cards</string>
     <string name="deck_imported">%1$s cards imported</string>
-    <string name="deck_legality_unknown">Legality not known yet</string>
-    <string name="legal_banned_badge">Banned</string>
     <string name="deck_share">Share</string>
     <string name="term_main_deck">Main deck</string>
     <string name="term_main_deck_cap">Main Deck</string>

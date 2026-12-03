@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -145,7 +146,7 @@ fun OverviewScreen(env: Env) {
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            if (unpriced > 0) stringResource(R.string.without_price_count, unpriced) else stringResource(R.string.every_card_priced),
+                            if (unpriced > 0) pluralStringResource(R.plurals.without_price_count, unpriced, unpriced) else stringResource(R.string.every_card_priced),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -204,8 +205,8 @@ fun OverviewScreen(env: Env) {
                                 Text(env.gameName(g.gameId), style = MaterialTheme.typography.titleSmall)
                                 Text(
                                     listOfNotNull(
-                                        stringResource(R.string.cards_count, g.quantity),
-                                        stringResource(R.string.without_price_count, g.unpriced).takeIf { g.unpriced > 0 },
+                                        pluralStringResource(R.plurals.cards_count, g.quantity, g.quantity),
+                                        pluralStringResource(R.plurals.without_price_count, g.unpriced, g.unpriced).takeIf { g.unpriced > 0 },
                                     ).joinToString(" · "),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,

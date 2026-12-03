@@ -42,6 +42,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
@@ -271,7 +273,7 @@ private fun StatusBadges(entry: DeckEntryOut) {
 @Composable
 private fun DeckDetail(env: Env, formats: List<DeckGameOut>, id: Int, onBack: () -> Unit) {
     val api = env.api
-    val context = LocalContext.current
+    val resources = LocalResources.current
     var detail by remember { mutableStateOf<DeckDetailOut?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
@@ -347,7 +349,7 @@ private fun DeckDetail(env: Env, formats: List<DeckGameOut>, id: Int, onBack: ()
                             stringResource(R.string.deck_value) + ": " + money(v.total, v.currency),
                             stringResource(R.string.deck_allocated) + ": " + money(v.allocated, v.currency),
                             stringResource(R.string.deck_to_get_cheapest) + ": " + money(v.rest, v.currency),
-                            stringResource(R.string.without_price_count, v.unpriced).takeIf { v.unpriced > 0 },
+                            pluralStringResource(R.plurals.without_price_count, v.unpriced, v.unpriced).takeIf { v.unpriced > 0 },
                         ).joinToString(" · "),
                     )
                 }
@@ -381,7 +383,7 @@ private fun DeckDetail(env: Env, formats: List<DeckGameOut>, id: Int, onBack: ()
                 d.shoppingListId?.let { listId -> OutlinedButton(onClick = { env.openList(listId) }) { Text(stringResource(R.string.nav_lists)) } }
             }
         }
-        val terms = { g: String -> termIn(context.resources, g) }
+        val terms = { g: String -> termIn(resources, g) }
         val blocks = deckBlocks(d, sections, terms)
         if (blocks.isEmpty()) item { MessageCard(stringResource(R.string.deck_no_card), null) }
         blocks.forEach { block ->
@@ -614,6 +616,7 @@ private fun DeckRowView(
 private fun AddCardsSheet(env: Env, detail: DeckDetailOut, sections: List<Pair<String, String>>, busy: Boolean, onDismiss: () -> Unit, onAdd: (Int, String) -> Unit) {
     var section by remember { mutableStateOf("main") }
     var owned by remember { mutableStateOf(false) }
+    val inDeck = detail.entries.associateBy { it.cardId }
     CardSearchSheet(
         env,
         stringResource(R.string.shopping_add_cards),
@@ -629,6 +632,12 @@ private fun AddCardsSheet(env: Env, detail: DeckDetailOut, sections: List<Pair<S
                 }
             }
             ChoiceRow(stringResource(R.string.owned_only), owned, { owned = !owned }, role = Role.Checkbox)
+        },
+        badge = { card ->
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                inDeck[card.id]?.let { Badge(stringResource(R.string.deck_in_deck, it.requested.toString()), MaterialTheme.colorScheme.primary, strong = true) }
+                Badge(stringResource(R.string.deck_owned_n, card.ownedCopies.toString()), if (card.ownedCopies > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
+            }
         },
     ) { card -> if (!busy) onAdd(card.id, section) }
 }
@@ -748,7 +757,7 @@ private fun ImportSheet(env: Env, detail: DeckDetailOut, sections: List<Pair<Str
     var error by remember { mutableStateOf<String?>(null) }
     val message = errorText()
     val scope = rememberCoroutineScope()
-    val res = LocalContext.current.resources
+    val res = LocalResources.current
     val entries = lines.orEmpty().mapNotNull { l ->
         val card = picked[l.line] ?: return@mapNotNull null
         DeckImportEntryIn(card, chosenSections[l.line] ?: l.section, l.printing?.id?.takeIf { l.card?.cardId == card }, l.quantity)

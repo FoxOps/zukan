@@ -140,6 +140,8 @@ fun CardSearchSheet(
     action: String = "+1",
     ownedOnly: Boolean = false,
     header: @Composable () -> Unit = {},
+    // Under each result's name ("2 in deck · Owned 3").
+    badge: @Composable (CardSummaryOut) -> Unit = {},
     onPick: (CardSummaryOut) -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
@@ -176,6 +178,7 @@ fun CardSearchSheet(
                             Text(shownName(card.name, card.translation), style = MaterialTheme.typography.bodyLarge)
                             val where = listOfNotNull(card.set?.code, card.collectorNumber).joinToString(" ")
                             if (where.isNotEmpty()) Text(where, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            badge(card)
                         }
                         Text(action, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                     }

@@ -51,7 +51,6 @@
     <string name="card_text">Detalles de la carta</string>
     <string name="card_artist">Artista</string>
     <string name="card_in_decks">En tus mazos</string>
-    <string name="card_in_deck">%1$s: %2$d apartadas</string>
     <string name="period_30">30 días</string>
     <string name="period_90">90 días</string>
     <string name="period_365">1 año</string>
@@ -87,7 +86,6 @@
     <string name="cards_in_collection">Cartas en tu colección</string>
     <string name="cards_with_price">Cartas con precio</string>
     <string name="every_card_priced">Todas las cartas tienen precio.</string>
-    <string name="without_price_count">%1$d sin precio</string>
     <string name="most_valuable">Cartas más valiosas</string>
     <string name="no_priced_cards">Aún no hay cartas con precio.</string>
     <string name="value_over_time">Valor a lo largo del tiempo</string>
@@ -113,7 +111,6 @@
     <string name="all_priced">Todas las cartas tienen precio</string>
     <string name="other_currency_games">No contadas aquí, con precio en otra moneda: %1$s. Elige el juego para ver sus cifras.</string>
     <string name="no_history_back">No hay historial de precios tan antiguo</string>
-    <string name="change_days">%1$d días</string>
     <string name="change_from">desde %1$s</string>
     <string name="by_game">Por juego</string>
     <string name="by_band">Por precio de carta (%1$s)</string>
@@ -127,7 +124,6 @@
     <string name="multiples">Copias múltiples más valiosas</string>
     <string name="multiples_help">Impresiones de las que tienes varias copias, según el valor de todas sus copias.</string>
     <string name="unit_times">%1$s × %2$d</string>
-    <string name="cards_count">%1$d cartas</string>
     <string name="value">Valor</string>
     <string name="group_account">Cuenta</string>
     <string name="modules_title">Módulos opcionales</string>
@@ -247,7 +243,6 @@
     <string name="rule_yorion">el mazo necesita al menos 20 cartas más que el mínimo</string>
     <string name="rule_zirda">cada carta de permanente necesita una habilidad activada</string>
     <string name="not_verified">No verificado (%1$s)</string>
-    <string name="issues_help">Los problemas nunca bloquean el guardado: sigue editando tu borrador.</string>
     <string name="decks_subtitle">Construye mazos para tus juegos, comprueba las reglas del formato y reserva tus copias para cada mazo.</string>
     <string name="deck_new">Nuevo mazo</string>
     <string name="deck_none">Aún no hay mazos. Crea uno y añade cartas del catálogo o pega una lista.</string>
@@ -269,7 +264,6 @@
     <string name="deck_no_card">Aún no hay cartas: busca en el catálogo arriba o importa una lista.</string>
     <string name="deck_any_printing">Cualquier impresión</string>
     <string name="deck_set_aside">Asignada: %1$s</string>
-    <string name="deck_status_missing">Faltan</string>
     <string name="deck_status_owned">En posesión</string>
     <string name="deck_status_allocated">Asignado</string>
     <string name="deck_to_get">Por conseguir: %1$s</string>
@@ -302,8 +296,6 @@
     <string name="deck_add_to">Añadir a</string>
     <string name="deck_in_deck">%1$s en el mazo</string>
     <string name="deck_owned_n">Tienes %1$s</string>
-    <string name="deck_set_printing_help">Hay una expansión elegida: se añade su impresión de la carta.</string>
-    <string name="deck_search_help">Busca por nombre o elige filtros para listar cartas.</string>
     <string name="deck_export_title">Exportar %1$s</string>
     <string name="deck_export_ptcg">Formato Pokémon TCG Live: pégala en el juego o en Limitless.</string>
     <string name="deck_export_lorcana">Formato Dreamborn / Inktable.</string>
@@ -333,8 +325,6 @@
     <string name="deck_edit_text">Editar el texto</string>
     <string name="deck_import_n">Importar %1$s cartas</string>
     <string name="deck_imported">%1$s cartas importadas</string>
-    <string name="deck_legality_unknown">Legalidad aún desconocida</string>
-    <string name="legal_banned_badge">Prohibido</string>
     <string name="deck_share">Compartir</string>
     <string name="term_main_deck">Mazo principal</string>
     <string name="term_main_deck_cap">Deck Principal</string>

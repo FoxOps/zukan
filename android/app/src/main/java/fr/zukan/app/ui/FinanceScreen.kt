@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -95,7 +96,7 @@ fun FinanceScreen(env: Env) {
                     }
                     Panel(stringResource(R.string.priced_cards), Modifier.weight(1f)) {
                         Text(if (r.quantity > 0) "${r.priced * 100 / r.quantity} %" else "—", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Muted(if (r.unpriced > 0) stringResource(R.string.without_price_count, r.unpriced) else stringResource(R.string.all_priced))
+                        Muted(if (r.unpriced > 0) pluralStringResource(R.plurals.without_price_count, r.unpriced, r.unpriced) else stringResource(R.string.all_priced))
                     }
                 }
             }
@@ -174,7 +175,7 @@ fun FinanceScreen(env: Env) {
 private fun ChangeTile(change: ChangeOut, currency: String) {
     Surface(shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.change_days, change.days), style = MaterialTheme.typography.labelLarge)
+            Text(pluralStringResource(R.plurals.change_days, change.days, change.days), style = MaterialTheme.typography.labelLarge)
             val past = change.past?.toDoubleOrNull()
             val now = change.now.toDoubleOrNull() ?: 0.0
             if (past == null) {
@@ -197,6 +198,6 @@ private fun ChangeTile(change: ChangeOut, currency: String) {
 private fun Breakdown(title: String, shares: List<ShareOut>, currency: String, label: (ShareOut) -> String) {
     if (shares.isEmpty()) return
     Panel(title) {
-        ShareBars(shares.map { s -> Triple(label(s), money(s.value, currency) + " · " + stringResource(R.string.cards_count, s.quantity), s.value.toDoubleOrNull() ?: 0.0) })
+        ShareBars(shares.map { s -> Triple(label(s), money(s.value, currency) + " · " + pluralStringResource(R.plurals.cards_count, s.quantity, s.quantity), s.value.toDoubleOrNull() ?: 0.0) })
     }
 }

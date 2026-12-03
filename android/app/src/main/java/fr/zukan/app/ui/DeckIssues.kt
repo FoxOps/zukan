@@ -13,7 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -126,7 +126,7 @@ private fun companionRule(res: Resources, rule: String, size: String): String = 
 @Composable
 fun FormatCheck(validation: DeckValidationOut) {
     if (validation.issues.isEmpty() && validation.unverified.isEmpty()) return
-    val res = LocalContext.current.resources
+    val res = LocalResources.current
     val terms = rememberTerms()
     var unverified by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -155,6 +155,6 @@ fun FormatCheck(validation: DeckValidationOut) {
 /** [term] outside composition (issue texts are built in plain functions). */
 @Composable
 fun rememberTerms(): (String) -> String {
-    val res = LocalContext.current.resources
+    val res = LocalResources.current
     return remember(res) { { english: String -> termIn(res, english) } }
 }

@@ -51,7 +51,6 @@
     <string name="card_text">Détails de la carte</string>
     <string name="card_artist">Illustrateur</string>
     <string name="card_in_decks">Dans vos decks</string>
-    <string name="card_in_deck">%1$s : %2$d mis de côté</string>
     <string name="period_30">30 jours</string>
     <string name="period_90">90 jours</string>
     <string name="period_365">1 an</string>
@@ -87,7 +86,6 @@
     <string name="cards_in_collection">Cartes dans votre collection</string>
     <string name="cards_with_price">Cartes avec un prix</string>
     <string name="every_card_priced">Toutes les cartes ont un prix.</string>
-    <string name="without_price_count">%1$d sans prix</string>
     <string name="most_valuable">Cartes les plus chères</string>
     <string name="no_priced_cards">Aucune carte avec un prix pour l\'instant.</string>
     <string name="value_over_time">Évolution de la valeur</string>
@@ -113,7 +111,6 @@
     <string name="all_priced">Toutes les cartes ont un prix</string>
     <string name="other_currency_games">Non comptés ici, avec des prix dans une autre devise : %1$s. Choisissez le jeu pour voir ses chiffres.</string>
     <string name="no_history_back">Pas d\'historique de prix aussi ancien</string>
-    <string name="change_days">%1$d jours</string>
     <string name="change_from">depuis %1$s</string>
     <string name="by_game">Par jeu</string>
     <string name="by_band">Par prix de carte (%1$s)</string>
@@ -127,7 +124,6 @@
     <string name="multiples">Exemplaires multiples les plus précieux</string>
     <string name="multiples_help">Les versions dont vous avez plusieurs exemplaires, selon la valeur de tous leurs exemplaires.</string>
     <string name="unit_times">%1$s × %2$d</string>
-    <string name="cards_count">%1$d cartes</string>
     <string name="value">Valeur</string>
     <string name="group_account">Compte</string>
     <string name="modules_title">Modules optionnels</string>
@@ -247,7 +243,6 @@
     <string name="rule_yorion">le deck doit compter au moins 20 cartes de plus que le minimum</string>
     <string name="rule_zirda">chaque carte de permanent doit avoir une capacité activée</string>
     <string name="not_verified">Non vérifié (%1$s)</string>
-    <string name="issues_help">Les problèmes ne bloquent jamais l\'enregistrement : continuez votre brouillon.</string>
     <string name="decks_subtitle">Construisez des decks pour vos jeux, vérifiez les règles du format et réservez vos exemplaires pour chaque deck.</string>
     <string name="deck_new">Nouveau deck</string>
     <string name="deck_none">Aucun deck pour l\'instant. Créez-en un, puis ajoutez des cartes du catalogue ou collez une liste.</string>
@@ -269,7 +264,6 @@
     <string name="deck_no_card">Aucune carte : cherchez dans le catalogue ci-dessus ou importez une liste.</string>
     <string name="deck_any_printing">Toute version</string>
     <string name="deck_set_aside">Réservé : %1$s</string>
-    <string name="deck_status_missing">Manquantes</string>
     <string name="deck_status_owned">Possédées</string>
     <string name="deck_status_allocated">Réservé</string>
     <string name="deck_to_get">À obtenir : %1$s</string>
@@ -302,8 +296,6 @@
     <string name="deck_add_to">Ajouter à</string>
     <string name="deck_in_deck">%1$s dans le deck</string>
     <string name="deck_owned_n">En collection : %1$s</string>
-    <string name="deck_set_printing_help">Une extension est choisie : sa version de la carte est ajoutée.</string>
-    <string name="deck_search_help">Cherchez par nom ou choisissez des filtres pour lister des cartes.</string>
     <string name="deck_export_title">Exporter %1$s</string>
     <string name="deck_export_ptcg">Format Pokémon TCG Live : collez-la dans le jeu ou sur Limitless.</string>
     <string name="deck_export_lorcana">Format Dreamborn / Inktable.</string>
@@ -333,8 +325,6 @@
     <string name="deck_edit_text">Modifier le texte</string>
     <string name="deck_import_n">Importer %1$s cartes</string>
     <string name="deck_imported">%1$s cartes importées</string>
-    <string name="deck_legality_unknown">Légalité pas encore connue</string>
-    <string name="legal_banned_badge">Banni</string>
     <string name="deck_share">Partager</string>
     <string name="term_main_deck">Deck principal</string>
     <string name="term_main_deck_cap">Main Deck</string>

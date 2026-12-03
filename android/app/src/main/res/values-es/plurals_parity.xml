@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Counts of the screens the web had first (Android 0.22). -->
+<resources>
+    <plurals name="cards_count">
+        <item quantity="one">%1$d carta</item>
+        <item quantity="many">%1$d cartas</item>
+        <item quantity="other">%1$d cartas</item>
+    </plurals>
+    <plurals name="without_price_count">
+        <item quantity="one">%1$d sin precio</item>
+        <item quantity="many">%1$d sin precio</item>
+        <item quantity="other">%1$d sin precio</item>
+    </plurals>
+    <plurals name="change_days">
+        <item quantity="one">%1$d día</item>
+        <item quantity="many">%1$d días</item>
+        <item quantity="other">%1$d días</item>
+    </plurals>
+    <plurals name="card_in_deck">
+        <item quantity="one">%2$s: %1$d apartada</item>
+        <item quantity="many">%2$s: %1$d apartadas</item>
+        <item quantity="other">%2$s: %1$d apartadas</item>
+    </plurals>
+</resources>

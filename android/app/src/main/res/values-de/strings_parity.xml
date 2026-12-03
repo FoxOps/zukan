@@ -51,7 +51,6 @@
     <string name="card_text">Kartendetails</string>
     <string name="card_artist">Künstler</string>
     <string name="card_in_decks">In deinen Decks</string>
-    <string name="card_in_deck">%1$s: %2$d zurückgelegt</string>
     <string name="period_30">30 Tage</string>
     <string name="period_90">90 Tage</string>
     <string name="period_365">1 Jahr</string>
@@ -87,7 +86,6 @@
     <string name="cards_in_collection">Karten in deiner Sammlung</string>
     <string name="cards_with_price">Karten mit Preis</string>
     <string name="every_card_priced">Jede Karte hat einen Preis.</string>
-    <string name="without_price_count">%1$d ohne Preis</string>
     <string name="most_valuable">Wertvollste Karten</string>
     <string name="no_priced_cards">Noch keine Karten mit Preis.</string>
     <string name="value_over_time">Wertentwicklung</string>
@@ -113,7 +111,6 @@
     <string name="all_priced">Alle Karten haben einen Preis</string>
     <string name="other_currency_games">Hier nicht mitgezählt, in einer anderen Währung bewertet: %1$s. Wähle das Spiel, um seine Zahlen zu sehen.</string>
     <string name="no_history_back">Kein Preisverlauf so weit zurück</string>
-    <string name="change_days">%1$d Tage</string>
     <string name="change_from">von %1$s</string>
     <string name="by_game">Nach Spiel</string>
     <string name="by_band">Nach Kartenpreis (%1$s)</string>
@@ -127,7 +124,6 @@
     <string name="multiples">Wertvollste Mehrfachexemplare</string>
     <string name="multiples_help">Drucke, die du mehrfach besitzt, nach dem Wert aller Exemplare.</string>
     <string name="unit_times">%1$s × %2$d</string>
-    <string name="cards_count">%1$d Karten</string>
     <string name="value">Wert</string>
     <string name="group_account">Konto</string>
     <string name="modules_title">Optionale Module</string>
@@ -247,7 +243,6 @@
     <string name="rule_yorion">das Deck braucht mindestens 20 Karten mehr als das Minimum</string>
     <string name="rule_zirda">jede bleibende Karte braucht eine aktivierte Fähigkeit</string>
     <string name="not_verified">Nicht geprüft (%1$s)</string>
-    <string name="issues_help">Probleme blockieren nie das Speichern: Bearbeite deinen Entwurf weiter.</string>
     <string name="decks_subtitle">Baue Decks für deine Spiele, prüfe die Formatregeln und lege eigene Exemplare für jedes Deck zurück.</string>
     <string name="deck_new">Neues Deck</string>
     <string name="deck_none">Noch kein Deck. Erstelle eines und füge Karten aus dem Katalog hinzu oder füge eine Deckliste ein.</string>
@@ -269,7 +264,6 @@
     <string name="deck_no_card">Noch keine Karte: Suche oben im Katalog oder importiere eine Deckliste.</string>
     <string name="deck_any_printing">Beliebiger Druck</string>
     <string name="deck_set_aside">Zugeteilt: %1$s</string>
-    <string name="deck_status_missing">Fehlend</string>
     <string name="deck_status_owned">Im Besitz</string>
     <string name="deck_status_allocated">Zugeteilt</string>
     <string name="deck_to_get">Zu besorgen: %1$s</string>
@@ -302,8 +296,6 @@
     <string name="deck_add_to">Hinzufügen zu</string>
     <string name="deck_in_deck">%1$s im Deck</string>
     <string name="deck_owned_n">Im Besitz %1$s</string>
-    <string name="deck_set_printing_help">Eine Edition ist gewählt: ihr Druck der Karte wird hinzugefügt.</string>
-    <string name="deck_search_help">Nach Namen suchen oder Filter wählen, um Karten aufzulisten.</string>
     <string name="deck_export_title">%1$s exportieren</string>
     <string name="deck_export_ptcg">Pokémon-TCG-Live-Format: im Spiel oder auf Limitless einfügen.</string>
     <string name="deck_export_lorcana">Dreamborn- / Inktable-Format.</string>
@@ -333,8 +325,6 @@
     <string name="deck_edit_text">Text bearbeiten</string>
     <string name="deck_import_n">%1$s Karten importieren</string>
     <string name="deck_imported">%1$s Karten importiert</string>
-    <string name="deck_legality_unknown">Legalität noch unbekannt</string>
-    <string name="legal_banned_badge">Gebannt</string>
     <string name="deck_share">Teilen</string>
     <string name="term_main_deck">Hauptdeck</string>
     <string name="term_main_deck_cap">Main Deck</string>
