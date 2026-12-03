@@ -244,7 +244,7 @@ private fun ShoppingListDetail(api: ZukanApi?, id: Int, onBack: () -> Unit) {
     }
 }
 
-/** One box per copy ("[x][ ][ ] 3 Card Name"): a box ticks the copies up to it, or unticks
+/** "3 Card Name" over one box per copy ("[x][ ][ ]"): a box ticks the copies up to it, or unticks
  * from it; the row ticks all copies, or none once all are bought. Above [MAX_BOXES] copies,
  * a − count + stepper instead of a box per copy. */
 @Composable
@@ -253,7 +253,7 @@ private fun ShoppingItemRow(item: ShoppingItemOut, onBought: (Int) -> Unit) {
     val done = if (item.bought) TextDecoration.LineThrough else null
     val faded = if (item.bought) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
     val progress = stringResource(R.string.shopping_item_state, count, item.quantity)
-    Row(
+    Column(
         Modifier.fillMaxWidth().heightIn(min = 56.dp)
             .triStateToggleable(
                 state = when {
@@ -264,51 +264,55 @@ private fun ShoppingItemRow(item: ShoppingItemOut, onBought: (Int) -> Unit) {
                 role = Role.Checkbox,
             ) { onBought(if (item.bought) 0 else item.quantity) }
             .semantics { stateDescription = progress },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (item.quantity <= MAX_BOXES) {
-            // 48 dp each: neighbouring boxes never share a touch target.
-            FlowRow(Modifier.width(BOX_SIZE * minOf(item.quantity, BOXES_PER_ROW)), maxItemsInEachRow = BOXES_PER_ROW) {
-                repeat(item.quantity) { copy ->
-                    val label = stringResource(R.string.shopping_copy, item.name, copy + 1, item.quantity)
-                    Checkbox(
-                        checked = copy < count,
-                        onCheckedChange = { onBought(if (copy < count) copy else copy + 1) },
-                        modifier = Modifier.size(BOX_SIZE).semantics { contentDescription = label },
-                    )
+        // Text first, on the whole width: long names, translations and editions wrap on
+        // several lines instead of being squeezed by the boxes (one letter per line).
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("${item.quantity}", style = MaterialTheme.typography.titleMedium, color = faded, modifier = Modifier.width(28.dp))
+            Column(Modifier.weight(1f)) {
+                Text(item.name, style = MaterialTheme.typography.bodyLarge, color = faded, textDecoration = done)
+                item.translation?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textDecoration = done) }
+                val printing = item.editionsLabel
+                Text(
+                    printing.ifEmpty { stringResource(R.string.shopping_any_edition) },
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                val wanted = listOfNotNull(item.language?.uppercase(), item.finish).joinToString(" · ")
+                if (wanted.isNotEmpty()) {
+                    Text(wanted, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-        } else {
-            QuantityStepper(
-                count,
-                onMinus = { if (count > 0) onBought(count - 1) },
-                onPlus = { if (count < item.quantity) onBought(count + 1) },
-            )
         }
-        Text("${item.quantity}", style = MaterialTheme.typography.titleMedium, color = faded, modifier = Modifier.width(28.dp))
-        Column(Modifier.weight(1f)) {
-            Text(item.name, style = MaterialTheme.typography.bodyLarge, color = faded, textDecoration = done)
-            item.translation?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textDecoration = done) }
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            val printing = item.editionsLabel
-            Text(
-                printing.ifEmpty { stringResource(R.string.shopping_any_edition) },
-                style = MaterialTheme.typography.bodySmall,
-                fontFamily = FontFamily.Monospace,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            val wanted = listOfNotNull(item.language?.uppercase(), item.finish).joinToString(" · ")
-            if (wanted.isNotEmpty()) {
-                Text(wanted, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Then the boxes (48 dp each: neighbouring boxes never share a touch target),
+        // under the text, wrapping on the whole width.
+        Box(Modifier.padding(start = 28.dp)) {
+            if (item.quantity <= MAX_BOXES) {
+                FlowRow {
+                    repeat(item.quantity) { copy ->
+                        val label = stringResource(R.string.shopping_copy, item.name, copy + 1, item.quantity)
+                        Checkbox(
+                            checked = copy < count,
+                            onCheckedChange = { onBought(if (copy < count) copy else copy + 1) },
+                            modifier = Modifier.size(BOX_SIZE).semantics { contentDescription = label },
+                        )
+                    }
+                }
+            } else {
+                QuantityStepper(
+                    count,
+                    onMinus = { if (count > 0) onBought(count - 1) },
+                    onPlus = { if (count < item.quantity) onBought(count + 1) },
+                )
             }
         }
     }
 }
 
+// More copies than MAX_BOXES get a stepper (a deck line may ask for up to 250).
 // Copy boxes: a row of the list holds this many before wrapping; more copies than
 // MAX_BOXES get a stepper (a deck line may ask for up to 250).
-private const val BOXES_PER_ROW = 4
 private const val MAX_BOXES = 8
 private val BOX_SIZE = 48.dp
