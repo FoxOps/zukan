@@ -136,7 +136,19 @@ data class GameOut(
     // Cardmarket URL segment ("Magic"), null when the game has no Cardmarket links.
     val cardmarket: String? = null,
     val rarities: List<RarityOut> = emptyList(),
+    // Pictograms of the tokens in card texts ("{R}", "{exhaust}"), servers 0.19+.
+    val symbols: List<SymbolOut> = emptyList(),
+    // Attribute filters of the catalog (`GET /api/games/{id}/filters` gives their values).
+    val filters: List<FilterOut> = emptyList(),
+    // Trademark notice of the game (About).
+    @SerialName("legal_notice") val legalNotice: String? = null,
 )
+
+@Serializable
+data class SymbolOut(val token: String, val name: String, val icon: String? = null)
+
+@Serializable
+data class FilterOut(val key: String, val label: String)
 
 @Serializable
 data class OcrLineIn(

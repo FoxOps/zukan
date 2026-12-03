@@ -39,4 +39,21 @@
     <string name="shopping_added">Ajoutée à %1$s</string>
     <string name="shopping_empty_app">Touchez Nouvelle liste pour en faire une, ou utilisez Créer la liste sur un deck ou un set suivi.</string>
     <string name="this_printing_only">Seulement cette version (%1$s)</string>
+    <string name="legality">Légalité</string>
+    <string name="legal_legal">Légal</string>
+    <string name="legal_restricted">Restreint</string>
+    <string name="legal_banned">Banni</string>
+    <string name="legal_not">Non légal</string>
+    <string name="card_previous">Carte précédente de l\'extension</string>
+    <string name="card_next">Carte suivante de l\'extension</string>
+    <string name="price_history">Historique des prix</string>
+    <string name="price_history_none">Pas encore d\'historique de prix</string>
+    <string name="card_text">Détails de la carte</string>
+    <string name="card_artist">Illustrateur</string>
+    <string name="card_in_decks">Dans vos decks</string>
+    <string name="card_in_deck">%1$s : %2$d mis de côté</string>
+    <string name="period_30">30 jours</string>
+    <string name="period_90">90 jours</string>
+    <string name="period_365">1 an</string>
+    <string name="period_all">Tout</string>
 </resources>

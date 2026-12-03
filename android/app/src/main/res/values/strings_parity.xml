@@ -39,4 +39,21 @@
     <string name="shopping_added">Added to %1$s</string>
     <string name="shopping_empty_app">Tap New list to make one, or use Create list on a deck or a followed set.</string>
     <string name="this_printing_only">Only this printing (%1$s)</string>
+    <string name="legality">Legality</string>
+    <string name="legal_legal">Legal</string>
+    <string name="legal_restricted">Restricted</string>
+    <string name="legal_banned">Banned</string>
+    <string name="legal_not">Not legal</string>
+    <string name="card_previous">Previous card in the set</string>
+    <string name="card_next">Next card in the set</string>
+    <string name="price_history">Price history</string>
+    <string name="price_history_none">No price history yet</string>
+    <string name="card_text">Card details</string>
+    <string name="card_artist">Artist</string>
+    <string name="card_in_decks">In your decks</string>
+    <string name="card_in_deck">%1$s: %2$d set aside</string>
+    <string name="period_30">30 days</string>
+    <string name="period_90">90 days</string>
+    <string name="period_365">1 year</string>
+    <string name="period_all">All</string>
 </resources>

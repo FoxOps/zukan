@@ -75,6 +75,8 @@ fun CardDetailsSheet(
     imageUrl: (String?) -> String?,
     imageLoader: ImageLoader,
     snackbar: SnackbarHostState,
+    // The card page's sections (text, legality, prices over time, set neighbours).
+    env: Env? = null,
 ) {
     CardSheet(stringResource(R.string.card_details), scan::closeDetails, snackbar) {
         val card = details.card
@@ -92,6 +94,11 @@ fun CardDetailsSheet(
                 onAdjust = { f, c, l, d -> scan.adjust(Panel.DETAILS, f, c, l, d) },
                 onClose = scan::closeDetails,
                 scanNext = false,
+                extra = env?.let { e ->
+                    card.current?.card?.let { c ->
+                        { p: PrintingOut, f: String -> CardExtras(e, c.id, e.game(c.gameId), p, f) }
+                    }
+                },
             )
             details.error != null -> MessageCard(
                 stringResource(R.string.error_title),

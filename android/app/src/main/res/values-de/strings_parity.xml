@@ -39,4 +39,21 @@
     <string name="shopping_added">Zu %1$s hinzugefügt</string>
     <string name="shopping_empty_app">Tippe auf Neue Liste, um eine anzulegen, oder nutze Liste erstellen bei einem Deck oder einem verfolgten Set.</string>
     <string name="this_printing_only">Nur dieser Druck (%1$s)</string>
+    <string name="legality">Legalität</string>
+    <string name="legal_legal">Legal</string>
+    <string name="legal_restricted">Eingeschränkt</string>
+    <string name="legal_banned">Gebannt</string>
+    <string name="legal_not">Nicht legal</string>
+    <string name="card_previous">Vorherige Karte im Set</string>
+    <string name="card_next">Nächste Karte im Set</string>
+    <string name="price_history">Preisverlauf</string>
+    <string name="price_history_none">Noch kein Preisverlauf</string>
+    <string name="card_text">Kartendetails</string>
+    <string name="card_artist">Künstler</string>
+    <string name="card_in_decks">In deinen Decks</string>
+    <string name="card_in_deck">%1$s: %2$d zurückgelegt</string>
+    <string name="period_30">30 Tage</string>
+    <string name="period_90">90 Tage</string>
+    <string name="period_365">1 Jahr</string>
+    <string name="period_all">Alle</string>
 </resources>

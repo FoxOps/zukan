@@ -332,7 +332,7 @@ private fun App(
             }
             // A card opened from the collection or search: no camera, no tab change.
             details?.let { d ->
-                CardDetailsSheet(scan, d, state.catalog, settings, state.priceSources, imageUrl, imageLoader, snackbar)
+                CardDetailsSheet(scan, d, state.catalog, settings, state.priceSources, imageUrl, imageLoader, snackbar, env)
             }
         }
     }

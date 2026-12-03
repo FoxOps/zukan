@@ -39,4 +39,21 @@
     <string name="shopping_added">Añadida a %1$s</string>
     <string name="shopping_empty_app">Toca Nueva lista para crear una, o usa Crear lista en un mazo o un set seguido.</string>
     <string name="this_printing_only">Solo esta impresión (%1$s)</string>
+    <string name="legality">Legalidad</string>
+    <string name="legal_legal">Legal</string>
+    <string name="legal_restricted">Restringido</string>
+    <string name="legal_banned">Prohibido</string>
+    <string name="legal_not">No legal</string>
+    <string name="card_previous">Carta anterior de la expansión</string>
+    <string name="card_next">Carta siguiente de la expansión</string>
+    <string name="price_history">Historial de precios</string>
+    <string name="price_history_none">Aún sin historial de precios</string>
+    <string name="card_text">Detalles de la carta</string>
+    <string name="card_artist">Artista</string>
+    <string name="card_in_decks">En tus mazos</string>
+    <string name="card_in_deck">%1$s: %2$d apartadas</string>
+    <string name="period_30">30 días</string>
+    <string name="period_90">90 días</string>
+    <string name="period_365">1 año</string>
+    <string name="period_all">Todo</string>
 </resources>

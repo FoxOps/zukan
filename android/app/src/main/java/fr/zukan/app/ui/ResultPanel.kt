@@ -92,6 +92,9 @@ fun ResultPanel(
     modifier: Modifier = Modifier,
     // Scanner: closing goes back to the camera ("Scan next"); a card opened by hand: "Close".
     scanNext: Boolean = true,
+    // The card page's sections under the buttons (text, legality, prices over time…),
+    // for the printing and finish chosen.
+    extra: (@Composable (PrintingOut, String) -> Unit)? = null,
 ) {
     val result = state.result ?: return
     val candidate = state.current ?: return
@@ -275,6 +278,7 @@ fun ResultPanel(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        extra?.invoke(printing, finish)
         TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             if (scanNext) ZIcon(R.drawable.ic_scan, null, Modifier.padding(end = 8.dp))
             Text(stringResource(if (scanNext) R.string.scan_next else R.string.close), style = MaterialTheme.typography.titleMedium)
