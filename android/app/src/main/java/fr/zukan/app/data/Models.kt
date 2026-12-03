@@ -83,9 +83,18 @@ data class MeOut(
     @SerialName("has_password") val hasPassword: Boolean = true,
     // Signed in through an identity provider: it owns the email and password.
     val sso: Boolean = false,
+    @SerialName("sso_account") val ssoAccount: SsoAccountOut? = null,
 ) {
     val shownPriceSources get() = priceSources.ifEmpty { listOf(priceSource) }
 }
+
+/** The identity provider of an SSO account, and its profile page. */
+@Serializable
+data class SsoAccountOut(
+    val provider: String,
+    @SerialName("display_name") val displayName: String,
+    @SerialName("account_url") val accountUrl: String? = null,
+)
 
 /** Fields left null are not changed. */
 @Serializable

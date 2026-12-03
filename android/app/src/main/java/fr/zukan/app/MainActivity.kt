@@ -97,7 +97,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { ZukanTheme { App(session, scan, updates, collection, search, application as ZukanApp) } }
+        setContent {
+            val theme by session.settings.collectAsStateWithLifecycle()
+            ZukanTheme(theme.theme) { App(session, scan, updates, collection, search, application as ZukanApp) }
+        }
     }
 }
 
@@ -256,8 +259,8 @@ private fun App(
                 val result = snackbar.showSnackbar(undo.text, actionLabel = undoLabel, duration = SnackbarDuration.Long)
                 if (result == SnackbarResult.ActionPerformed) scan.undo() else scan.consumeUndo()
             }
-            LaunchedEffect(scanState.message, state.error) {
-                val message = scanState.message ?: state.error ?: return@LaunchedEffect
+            LaunchedEffect(scanState.message, state.error, state.notice) {
+                val message = scanState.message ?: state.error ?: state.notice ?: return@LaunchedEffect
                 snackbar.showSnackbar(message)
                 scan.consumeMessage()
                 session.clearError()
