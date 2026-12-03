@@ -139,8 +139,8 @@ fun SearchScreen(
     }
 
     if (showFilters) {
-        SearchFilters(api, games, game, set, colors, lang, onApply = { g, s, c, l ->
-            model.setFilters(g, s, c, l)
+        SearchFilters(api, games, current, onApply = {
+            model.setFilters(it)
             showFilters = false
         }, onDismiss = { showFilters = false })
     }
@@ -200,25 +200,34 @@ private fun ResultCard(card: CardSummaryOut, games: List<GameOut>, imageUrl: (St
     }
 }
 
-/** Game, set, colours and printed language, applied together. */
+/** Game, set (and order inside it), colours, game attributes, printed language and owned
+ * cards only, applied together. */
 @Composable
 private fun SearchFilters(
     api: ZukanApi?,
     games: List<GameOut>,
-    game: String?,
-    set: SetOut?,
-    colors: List<String>,
-    lang: String?,
-    onApply: (String?, SetOut?, List<String>, String?) -> Unit,
+    current: SearchQuery,
+    onApply: (SearchQuery) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var draftGame by remember { mutableStateOf(game) }
-    var draftSet by remember { mutableStateOf(set) }
-    var draftColors by remember { mutableStateOf(colors) }
-    var draftLang by remember { mutableStateOf(lang) }
+    var draftGame by remember { mutableStateOf(current.game) }
+    var draftSet by remember { mutableStateOf(current.set) }
+    var draftColors by remember { mutableStateOf(current.colors) }
+    var draftLang by remember { mutableStateOf(current.lang) }
+    var draftExact by remember { mutableStateOf(current.exactColors) }
+    var draftAttrs by remember { mutableStateOf(current.attrs) }
+    var draftOwned by remember { mutableStateOf(current.owned) }
+    var draftSort by remember { mutableStateOf(current.sort) }
     var pickSet by remember { mutableStateOf(false) }
     var pickLang by remember { mutableStateOf(false) }
+    var pickAttr by remember { mutableStateOf<String?>(null) }
+    var attrValues by remember { mutableStateOf<Map<String, List<String>>>(emptyMap()) }
     val gameInfo = games.firstOrNull { it.id == draftGame }
+    LaunchedEffect(draftGame) {
+        attrValues = emptyMap()
+        val g = gameInfo ?: return@LaunchedEffect
+        if (g.filters.isNotEmpty()) runCatchingCancellable { api?.gameFilters(g.id).orEmpty() }.onSuccess { attrValues = it }
+    }
     ZukanSheet(
         stringResource(R.string.filter_search),
         onDismiss,
@@ -227,8 +236,22 @@ private fun SearchFilters(
             FilterFooter(
                 onReset = {
                     draftGame = null; draftSet = null; draftColors = emptyList(); draftLang = null
+                    draftExact = false; draftAttrs = emptyMap(); draftOwned = false; draftSort = null
                 },
-                onApply = { onApply(draftGame, draftSet, draftColors, draftLang) },
+                onApply = {
+                    onApply(
+                        SearchQuery(
+                            game = draftGame,
+                            set = draftSet,
+                            colors = draftColors,
+                            lang = draftLang,
+                            exactColors = draftExact,
+                            attrs = draftAttrs,
+                            owned = draftOwned,
+                            sort = draftSort.takeIf { draftSet != null },
+                        ),
+                    )
+                },
             )
         },
     ) {
@@ -239,6 +262,8 @@ private fun SearchFilters(
                         draftGame = g
                         draftSet = null
                         draftColors = emptyList()
+                        draftAttrs = emptyMap()
+                        draftSort = null
                     }
                 }
                 PillChip(stringResource(R.string.all), draftGame == null, { choose(null) })
@@ -248,6 +273,19 @@ private fun SearchFilters(
         if (gameInfo != null) {
             SheetSection(stringResource(R.string.set)) {
                 PickerRow(draftSet?.let { "${it.code} · ${it.name}" } ?: stringResource(R.string.any_set), { pickSet = true })
+            }
+            if (draftSet != null) {
+                SheetSection(stringResource(R.string.sort_by)) {
+                    Column {
+                        listOf(
+                            null to R.string.sort_best,
+                            "number_asc" to R.string.sort_number_asc,
+                            "number_desc" to R.string.sort_number_desc,
+                            "name_asc" to R.string.sort_name_asc,
+                            "name_desc" to R.string.sort_name_desc,
+                        ).forEach { (value, label) -> ChoiceRow(stringResource(label), draftSort == value, { draftSort = value }) }
+                    }
+                }
             }
             if (gameInfo.colors.isNotEmpty()) {
                 SheetSection(stringResource(R.string.colors)) {
@@ -262,8 +300,34 @@ private fun SearchFilters(
                             )
                         }
                     }
+                    if (draftColors.isNotEmpty()) {
+                        Column {
+                            ChoiceRow(stringResource(R.string.colors_include), !draftExact, { draftExact = false })
+                            ChoiceRow(stringResource(R.string.colors_exact), draftExact, { draftExact = true })
+                        }
+                    }
                 }
             }
+            if (gameInfo.filters.isNotEmpty()) {
+                SheetSection(stringResource(R.string.game_attributes)) {
+                    gameInfo.filters.forEach { f ->
+                        val chosen = draftAttrs[f.key]
+                        Text(attributeFilterLabel(f.label), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        PickerRow(chosen ?: stringResource(R.string.any_value), { pickAttr = if (pickAttr == f.key) null else f.key }, expanded = pickAttr == f.key)
+                        if (pickAttr == f.key) {
+                            Column {
+                                ChoiceRow(stringResource(R.string.any_value), chosen == null, { draftAttrs = draftAttrs - f.key; pickAttr = null })
+                                attrValues[f.key].orEmpty().forEach { v ->
+                                    ChoiceRow(v, chosen == v, { draftAttrs = draftAttrs + (f.key to v); pickAttr = null })
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        SheetSection(stringResource(R.string.owned_only)) {
+            ChoiceRow(stringResource(R.string.owned_only), draftOwned, { draftOwned = !draftOwned }, role = androidx.compose.ui.semantics.Role.Checkbox)
         }
         SheetSection(stringResource(R.string.language)) {
             PickerRow(draftLang?.let { languageName(it) } ?: stringResource(R.string.any_language), { pickLang = !pickLang }, R.drawable.ic_globe, pickLang)
@@ -281,6 +345,25 @@ private fun SearchFilters(
     if (pickSet && draftGame != null) {
         SetPicker(api, draftGame!!, onPick = { draftSet = it; pickSet = false }, onDismiss = { pickSet = false })
     }
+}
+
+/** A game filter's name in the app's language (the server sends English labels). */
+@Composable
+private fun attributeFilterLabel(label: String): String = when (label) {
+    "Rarity" -> stringResource(R.string.attr_rarity)
+    "Type" -> stringResource(R.string.attr_type)
+    "Subtype" -> stringResource(R.string.attr_subtype)
+    "Category" -> stringResource(R.string.attr_category)
+    "Trainer type" -> stringResource(R.string.attr_trainer_type)
+    "Stage" -> stringResource(R.string.attr_stage)
+    "Supertype" -> stringResource(R.string.attr_supertype)
+    "Tag" -> stringResource(R.string.attr_tag)
+    "Classification" -> stringResource(R.string.attr_classification)
+    "Story" -> stringResource(R.string.attr_story)
+    "Inkwell" -> stringResource(R.string.attr_inkwell)
+    "Monster type" -> stringResource(R.string.attr_monster_type)
+    "Archetype" -> stringResource(R.string.attr_archetype)
+    else -> label
 }
 
 /** Sets of a game, newest first, filtered by name or code. */

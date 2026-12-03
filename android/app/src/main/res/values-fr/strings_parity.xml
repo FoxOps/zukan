@@ -56,4 +56,26 @@
     <string name="period_90">90 jours</string>
     <string name="period_365">1 an</string>
     <string name="period_all">Tout</string>
+    <string name="attr_rarity">Rareté</string>
+    <string name="attr_type">Type</string>
+    <string name="attr_subtype">Sous-type</string>
+    <string name="attr_category">Catégorie</string>
+    <string name="attr_trainer_type">Type de dresseur</string>
+    <string name="attr_stage">Stade</string>
+    <string name="attr_supertype">Supertype</string>
+    <string name="attr_tag">Étiquette</string>
+    <string name="attr_classification">Classification</string>
+    <string name="attr_story">Histoire</string>
+    <string name="attr_inkwell">Encrier</string>
+    <string name="attr_monster_type">Type de monstre</string>
+    <string name="attr_archetype">Archétype</string>
+    <string name="game_attributes">Attributs du jeu</string>
+    <string name="any_value">Tous</string>
+    <string name="owned_only">Cartes possédées seulement</string>
+    <string name="sort_by">Trier par</string>
+    <string name="sort_best">Pertinence</string>
+    <string name="sort_number_asc">Numéro de carte (croissant)</string>
+    <string name="sort_number_desc">Numéro de carte (décroissant)</string>
+    <string name="sort_name_asc">Nom (A à Z)</string>
+    <string name="sort_name_desc">Nom (Z à A)</string>
 </resources>

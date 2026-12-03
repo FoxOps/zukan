@@ -56,4 +56,26 @@
     <string name="period_90">90 Tage</string>
     <string name="period_365">1 Jahr</string>
     <string name="period_all">Alle</string>
+    <string name="attr_rarity">Seltenheit</string>
+    <string name="attr_type">Typ</string>
+    <string name="attr_subtype">Untertyp</string>
+    <string name="attr_category">Kategorie</string>
+    <string name="attr_trainer_type">Trainertyp</string>
+    <string name="attr_stage">Phase</string>
+    <string name="attr_supertype">Supertyp</string>
+    <string name="attr_tag">Tag</string>
+    <string name="attr_classification">Klassifizierung</string>
+    <string name="attr_story">Geschichte</string>
+    <string name="attr_inkwell">Tintenfass</string>
+    <string name="attr_monster_type">Monstertyp</string>
+    <string name="attr_archetype">Archetyp</string>
+    <string name="game_attributes">Spieleigenschaften</string>
+    <string name="any_value">Beliebig</string>
+    <string name="owned_only">Nur Karten im Besitz</string>
+    <string name="sort_by">Sortieren nach</string>
+    <string name="sort_best">Beste Übereinstimmung</string>
+    <string name="sort_number_asc">Kartennummer (aufsteigend)</string>
+    <string name="sort_number_desc">Kartennummer (absteigend)</string>
+    <string name="sort_name_asc">Name (A bis Z)</string>
+    <string name="sort_name_desc">Name (Z bis A)</string>
 </resources>

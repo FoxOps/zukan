@@ -56,4 +56,26 @@
     <string name="period_90">90 days</string>
     <string name="period_365">1 year</string>
     <string name="period_all">All</string>
+    <string name="attr_rarity">Rarity</string>
+    <string name="attr_type">Type</string>
+    <string name="attr_subtype">Subtype</string>
+    <string name="attr_category">Category</string>
+    <string name="attr_trainer_type">Trainer type</string>
+    <string name="attr_stage">Stage</string>
+    <string name="attr_supertype">Supertype</string>
+    <string name="attr_tag">Tag</string>
+    <string name="attr_classification">Classification</string>
+    <string name="attr_story">Story</string>
+    <string name="attr_inkwell">Inkwell</string>
+    <string name="attr_monster_type">Monster type</string>
+    <string name="attr_archetype">Archetype</string>
+    <string name="game_attributes">Game attributes</string>
+    <string name="any_value">Any</string>
+    <string name="owned_only">Owned cards only</string>
+    <string name="sort_by">Sort by</string>
+    <string name="sort_best">Best match</string>
+    <string name="sort_number_asc">Card number (ascending)</string>
+    <string name="sort_number_desc">Card number (descending)</string>
+    <string name="sort_name_asc">Name (A to Z)</string>
+    <string name="sort_name_desc">Name (Z to A)</string>
 </resources>

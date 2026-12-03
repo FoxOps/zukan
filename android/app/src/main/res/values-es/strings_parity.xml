@@ -56,4 +56,26 @@
     <string name="period_90">90 días</string>
     <string name="period_365">1 año</string>
     <string name="period_all">Todo</string>
+    <string name="attr_rarity">Rareza</string>
+    <string name="attr_type">Tipo</string>
+    <string name="attr_subtype">Subtipo</string>
+    <string name="attr_category">Categoría</string>
+    <string name="attr_trainer_type">Tipo de entrenador</string>
+    <string name="attr_stage">Fase</string>
+    <string name="attr_supertype">Supertipo</string>
+    <string name="attr_tag">Etiqueta</string>
+    <string name="attr_classification">Clasificación</string>
+    <string name="attr_story">Historia</string>
+    <string name="attr_inkwell">Tintero</string>
+    <string name="attr_monster_type">Tipo de monstruo</string>
+    <string name="attr_archetype">Arquetipo</string>
+    <string name="game_attributes">Atributos del juego</string>
+    <string name="any_value">Cualquiera</string>
+    <string name="owned_only">Solo cartas que tienes</string>
+    <string name="sort_by">Ordenar por</string>
+    <string name="sort_best">Mejor coincidencia</string>
+    <string name="sort_number_asc">Número de carta (ascendente)</string>
+    <string name="sort_number_desc">Número de carta (descendente)</string>
+    <string name="sort_name_asc">Nombre (A a Z)</string>
+    <string name="sort_name_desc">Nombre (Z a A)</string>
 </resources>
