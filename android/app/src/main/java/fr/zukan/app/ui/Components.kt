@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -39,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,16 +75,27 @@ fun ZIcon(@DrawableRes id: Int, contentDescription: String?, modifier: Modifier 
     Icon(painterResource(id), contentDescription, modifier.size(24.dp), tint = tint)
 }
 
+/** Opens the side menu (☰): set by the app around its screens, null on the login screen. */
+val LocalOpenMenu = staticCompositionLocalOf<(() -> Unit)?> { null }
+
 /** Big title, short subtitle and the mascot, on top of each tab (pages inside a tab leave
- * the mascot out). */
+ * the mascot out); tabs also get the menu button (☰) above the title. */
 @Composable
 fun ScreenHeader(title: String, subtitle: String?, modifier: Modifier = Modifier, mascot: Boolean = true) {
-    Row(modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.Top) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.displaySmall, modifier = Modifier.semantics { heading() })
-            subtitle?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    val openMenu = LocalOpenMenu.current.takeIf { mascot }
+    Column(modifier.fillMaxWidth()) {
+        if (openMenu != null) {
+            IconButton(onClick = openMenu, modifier = Modifier.padding(top = 8.dp).offset(x = (-12).dp)) {
+                ZIcon(R.drawable.ic_menu, stringResource(R.string.menu_open))
+            }
         }
-        if (mascot) Image(painterResource(R.drawable.zukan_mascot), contentDescription = null, modifier = Modifier.size(56.dp))
+        Row(Modifier.fillMaxWidth().padding(top = if (openMenu != null) 0.dp else 16.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.displaySmall, modifier = Modifier.semantics { heading() })
+                subtitle?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+            if (mascot) Image(painterResource(R.drawable.zukan_mascot), contentDescription = null, modifier = Modifier.size(56.dp))
+        }
     }
 }
 

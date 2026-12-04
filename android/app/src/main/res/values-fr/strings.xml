@@ -241,7 +241,6 @@
     <string name="shopping_title">Listes d\'achats</string>
     <string name="shopping_subtitle">Vos propres listes, et celles de vos decks et sets suivis</string>
     <string name="shopping_empty">Aucune liste d\'achats</string>
-    <string name="shopping_empty_help">Sur le web, ouvrez Liste d\'achats pour en créer une, ou utilisez Créer la liste sur un deck ou un set suivi.</string>
     <string name="shopping_progress">Achetées : %1$d / %2$d</string>
     <string name="shopping_complete">Terminée</string>
     <string name="shopping_delete">Supprimer</string>

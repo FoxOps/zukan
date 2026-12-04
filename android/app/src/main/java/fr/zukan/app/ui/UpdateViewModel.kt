@@ -59,8 +59,9 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
     val state: StateFlow<UpdateState> = _state.asStateFlow()
     private var download: Job? = null
 
-    /** Dev builds are a separate app (`fr.zukan.app.dev`): a release APK cannot update them. */
-    val supported = !BuildConfig.APPLICATION_ID.endsWith(".dev")
+    /** Dev builds never check for updates (neither automatically nor from the settings):
+     * new builds are downloaded from their GitHub pre-release and installed by hand. */
+    val supported = !BuildConfig.DEBUG
 
     /** At most once a day, after signing in. */
     fun checkAutomatically() {

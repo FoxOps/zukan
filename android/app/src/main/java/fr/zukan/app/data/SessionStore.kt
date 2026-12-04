@@ -31,6 +31,8 @@ data class Settings(
     val glareFinish: Boolean = false,
     // Collection shown as a grid of pictures instead of a list.
     val collectionGrid: Boolean = false,
+    // "system" (like the phone), "light" or "dark".
+    val theme: String = "system",
 )
 
 /** Settings in the stored preferences. */
@@ -44,6 +46,7 @@ object SettingsPrefs {
     private val autoNext = booleanPreferencesKey("auto_next")
     private val glareFinish = booleanPreferencesKey("glare_finish")
     private val collectionGrid = booleanPreferencesKey("collection_grid")
+    private val theme = stringPreferencesKey("theme")
 
     fun read(p: Preferences) = Settings(
         serverUrl = p[server] ?: "",
@@ -54,6 +57,7 @@ object SettingsPrefs {
         autoNext = p[autoNext] ?: false,
         glareFinish = p[glareFinish] ?: false,
         collectionGrid = p[collectionGrid] ?: false,
+        theme = p[theme] ?: "system",
     )
 
     /** Within one transaction: [transform] sees what is stored now, so two updates made at
@@ -68,6 +72,7 @@ object SettingsPrefs {
         p[autoNext] = s.autoNext
         p[glareFinish] = s.glareFinish
         p[collectionGrid] = s.collectionGrid
+        p[theme] = s.theme
     }
 }
 

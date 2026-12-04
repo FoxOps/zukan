@@ -38,9 +38,39 @@ import fr.zukan.app.data.AppLanguage
 import fr.zukan.app.data.OcrScript
 import fr.zukan.app.data.Settings
 import java.net.URI
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 
 /** Bottom sheets opened from the settings rows. */
-private enum class SettingsSheet { SCRIPT, AFTER_ADD, DEFAULTS, FINISH_GUESS, GAMES, LANGUAGE, SOURCES, MAIN_SOURCE, APP }
+private enum class SettingsSheet { SCRIPT, AFTER_ADD, DEFAULTS, FINISH_GUESS, GAMES, LANGUAGE, SOURCES, MAIN_SOURCE, APP, MODULES, EMAIL, PASSWORD, THEME, ABOUT }
+
+/** Name and what an optional module adds (as the web's `lib/modules.ts`). */
+@Composable
+private fun moduleName(id: String) = when (id) {
+    "decks" -> stringResource(R.string.nav_decks)
+    "binder" -> stringResource(R.string.nav_binder)
+    else -> id
+}
+
+@Composable
+private fun moduleText(id: String) = when (id) {
+    "decks" -> stringResource(R.string.module_decks_text)
+    "binder" -> stringResource(R.string.module_binder_text)
+    else -> null
+}
+
+@Composable
+private fun themeName(theme: String) = stringResource(
+    when (theme) {
+        "light" -> R.string.theme_light
+        "dark" -> R.string.theme_dark
+        else -> R.string.theme_system
+    },
+)
 
 @Composable
 fun SettingsScreen(
@@ -67,6 +97,37 @@ fun SettingsScreen(
         ScreenHeader(stringResource(R.string.settings), stringResource(R.string.settings_subtitle))
         ProfileCard(state.username.orEmpty(), state.serverUrl, Modifier.padding(top = 12.dp)) { sheet = SettingsSheet.APP }
 
+        // Email and password: local accounts only (an identity provider owns those of SSO
+        // accounts); optional modules the user may turn on.
+        SectionLabel(stringResource(R.string.group_account), Modifier.padding(top = 16.dp))
+        SettingsGroup {
+            val modulesShown = state.availableModules.isNotEmpty()
+            SettingsRow(
+                R.drawable.ic_globe,
+                stringResource(R.string.email),
+                (state.email ?: stringResource(R.string.no_email)) + if (state.sso) " · " + stringResource(R.string.sso_managed) else "",
+                { sheet = SettingsSheet.EMAIL },
+                divider = !state.sso || modulesShown,
+            )
+            if (!state.sso) {
+                SettingsRow(
+                    R.drawable.ic_settings,
+                    stringResource(R.string.password_label),
+                    stringResource(if (state.hasPassword) R.string.change_password else R.string.set_password),
+                    { sheet = SettingsSheet.PASSWORD },
+                    divider = modulesShown,
+                )
+            }
+            if (modulesShown) {
+                SettingsRow(
+                    R.drawable.ic_deck,
+                    stringResource(R.string.modules_title),
+                    state.modules.filter { it in state.availableModules }.map { moduleName(it) }.ifEmpty { listOf(stringResource(R.string.modules_none)) }.joinToString(", "),
+                    { sheet = SettingsSheet.MODULES },
+                )
+            }
+        }
+
         SectionLabel(stringResource(R.string.group_scan), Modifier.padding(top = 16.dp))
         SettingsGroup {
             SettingsRow(R.drawable.ic_scan, stringResource(R.string.text_recognition), stringResource(settings.script.label), { sheet = SettingsSheet.SCRIPT }, divider = true)
@@ -89,7 +150,8 @@ fun SettingsScreen(
         SectionLabel(stringResource(R.string.group_display), Modifier.padding(top = 16.dp))
         SettingsGroup {
             SettingsRow(R.drawable.ic_search, stringResource(R.string.games_shown), shownGames, { sheet = SettingsSheet.GAMES }, divider = true)
-            SettingsRow(R.drawable.ic_globe, stringResource(R.string.interface_language), languageName(interfaceLanguage), { sheet = SettingsSheet.LANGUAGE })
+            SettingsRow(R.drawable.ic_globe, stringResource(R.string.interface_language), languageName(interfaceLanguage), { sheet = SettingsSheet.LANGUAGE }, divider = true)
+            SettingsRow(R.drawable.ic_spark, stringResource(R.string.appearance), themeName(settings.theme), { sheet = SettingsSheet.THEME })
         }
 
         if (sources.size > 1) {
@@ -115,7 +177,8 @@ fun SettingsScreen(
 
         SectionLabel(stringResource(R.string.group_app), Modifier.padding(top = 16.dp))
         SettingsGroup {
-            SettingsRow(R.drawable.ic_settings, stringResource(R.string.app_and_connection), stringResource(R.string.app_and_connection_value), { sheet = SettingsSheet.APP })
+            SettingsRow(R.drawable.ic_settings, stringResource(R.string.app_and_connection), stringResource(R.string.app_and_connection_value), { sheet = SettingsSheet.APP }, divider = true)
+            SettingsRow(R.drawable.ic_card, stringResource(R.string.about), state.serverVersion?.let { "v$it" }, { sheet = SettingsSheet.ABOUT })
         }
         Text(
             stringResource(R.string.app_footer, BuildConfig.VERSION_NAME),
@@ -227,6 +290,73 @@ fun SettingsScreen(
         SettingsSheet.APP -> ZukanSheet(stringResource(R.string.app_and_connection), close) {
             AppSheet(session, state, updates, updateState)
         }
+        SettingsSheet.MODULES -> ZukanSheet(stringResource(R.string.modules_title), close, subtitle = stringResource(R.string.modules_help)) {
+            Column {
+                state.availableModules.forEach { id ->
+                    val on = id in state.modules
+                    ChoiceRow(moduleName(id), on, { session.setModule(id, !on) }, enabled = !state.busy, role = Role.Switch, subtitle = moduleText(id))
+                }
+            }
+        }
+        SettingsSheet.THEME -> ZukanSheet(stringResource(R.string.appearance), close) {
+            Column {
+                listOf("system", "light", "dark").forEach { t ->
+                    ChoiceRow(themeName(t), settings.theme == t, { session.updateSettings { it.copy(theme = t) } })
+                }
+            }
+        }
+        SettingsSheet.EMAIL -> ZukanSheet(stringResource(R.string.email), close) {
+            if (state.sso) {
+                Text(state.email ?: stringResource(R.string.no_email), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.sso_managed), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                state.ssoAccountUrl?.let { url ->
+                    val uri = LocalUriHandler.current
+                    GoldButton(stringResource(R.string.edit_profile), { uri.openUri(url) })
+                }
+            } else {
+                var email by rememberSaveable { mutableStateOf(state.email.orEmpty()) }
+                var current by remember { mutableStateOf("") }
+                OutlinedTextField(
+                    email, { email = it },
+                    label = { Text(stringResource(R.string.email)) },
+                    supportingText = { Text(stringResource(R.string.email_empty_help)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (state.hasPassword) PasswordField(current, { current = it }, stringResource(R.string.current_password))
+                GoldButton(
+                    stringResource(R.string.action_save),
+                    { session.changeEmail(email, current, close) },
+                    enabled = !state.busy && (!state.hasPassword || current.isNotEmpty()),
+                )
+            }
+        }
+        SettingsSheet.PASSWORD -> ZukanSheet(stringResource(if (state.hasPassword) R.string.change_password else R.string.set_password), close) {
+            var current by remember { mutableStateOf("") }
+            var next by remember { mutableStateOf("") }
+            if (state.hasPassword) PasswordField(current, { current = it }, stringResource(R.string.current_password))
+            PasswordField(next, { next = it }, stringResource(R.string.new_password), help = stringResource(R.string.password_min))
+            GoldButton(
+                stringResource(R.string.save_password),
+                { session.changePassword(current, next, close) },
+                enabled = !state.busy && next.length >= 8 && (!state.hasPassword || current.isNotEmpty()),
+            )
+        }
+        SettingsSheet.ABOUT -> ZukanSheet(stringResource(R.string.about), close, subtitle = state.serverVersion?.let { "v$it" }) {
+            Text(stringResource(R.string.about_what), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.about_prices), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.about_owners), style = MaterialTheme.typography.bodyMedium)
+            SheetSection(stringResource(R.string.trademarks)) {
+                state.games.forEach { g ->
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(g.name, style = MaterialTheme.typography.titleSmall)
+                        // Publishers' own wording, in English.
+                        g.legalNotice?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                }
+            }
+        }
         null -> Unit
     }
 }
@@ -269,6 +399,19 @@ private fun AppSheet(session: SessionViewModel, state: SessionState, updates: Up
             Text(stringResource(R.string.log_out))
         }
     }
+}
+
+@Composable
+private fun PasswordField(value: String, onChange: (String) -> Unit, label: String, help: String? = null) {
+    OutlinedTextField(
+        value, onChange,
+        label = { Text(label) },
+        supportingText = help?.let { { Text(it) } },
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

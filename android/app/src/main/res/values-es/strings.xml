@@ -242,7 +242,6 @@
     <string name="shopping_title">Listas de compras</string>
     <string name="shopping_subtitle">Tus propias listas y las de tus mazos y sets seguidos</string>
     <string name="shopping_empty">Aún no hay listas de compras</string>
-    <string name="shopping_empty_help">En la web, abre Lista de compras para crear una, o usa Crear lista en un mazo o un set seguido.</string>
     <string name="shopping_progress">Compradas: %1$d / %2$d</string>
     <string name="shopping_complete">Completa</string>
     <string name="shopping_delete">Eliminar</string>

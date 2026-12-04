@@ -129,9 +129,14 @@ private val shapes = Shapes(
 )
 
 @Composable
-fun ZukanTheme(content: @Composable () -> Unit) {
+fun ZukanTheme(theme: String = "system", content: @Composable () -> Unit) {
+    val night = when (theme) {
+        "light" -> false
+        "dark" -> true
+        else -> isSystemInDarkTheme()
+    }
     MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) dark else light,
+        colorScheme = if (night) dark else light,
         typography = typography,
         shapes = shapes,
         content = content,

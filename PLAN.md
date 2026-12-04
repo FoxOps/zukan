@@ -2961,3 +2961,60 @@ Audit: `zukan-web-ui-audit-2026-11-25.md` (source `b595318`, F1–F3, P1–P4, t
   deck page at 390 px without horizontal scroll.
 - [ ] User: after deploy, let the Pokémon Asia sync run (forced by `catalog_version`), then check S10b
   028 (French: `ピカチュウ (Pikachu)`, `ja` listed).
+
+### Report server 0.34.0 + Android 0.21.0: Lists line wrap, Android parity with the web (user, 2026-12-03)
+Branch `2026-12-04-000-android-parity-lists-wrap` from `dev`, pull request into `dev`. Server 0.34.1
+(dependency updates only), Android 0.22.0. Dependabot #86 (AGP 9.5.3), #87 (web group, 9 updates) and
+#88 (minimatch 11.0.10 in `web/tools/openapi`, security, was on `main`) retargeted to the branch and merged.
+Gap study: Android called 25 endpoints, the web ~95. User choices: Shopping lists full, Search filters,
+Card page, Decks, Binder, Overview / Finance, Account settings; **not** Collection editing (item dialog,
+CSV / zip import, bundle export) and **not** admin pages. Navigation: a side menu (☰) like the web sidebar,
+bottom bar unchanged.
+- [x] Lists: long card names wrapped one letter per line ("Lugia VSTAR", "Champion of Dusk"): the copy
+  boxes (up to 4 × 48 dp) and the edition column ("N'importe quelle édition") took the row's width
+  first. Now name, translation, edition and language / finish use the whole width, boxes below.
+- [x] Side menu (`ModalNavigationDrawer`, ☰ on each tab's header): Overview, Collection, Finance, Decks,
+  Binder (with the module), Lists, Settings. Lists, decks and followed sets open each other (a deck's
+  list, a list's deck or set). `ui/Env.kt` carries what these screens share.
+- [x] Shopping lists: new list (name, game), rename, add cards by catalog search, copies −/+ and
+  accepted editions, remove a card (⋮ per line), download .txt / .md / .pdf (share sheet), open the
+  source deck or set, Update list; "Add to shopping list" on the card page (existing list of the game
+  or a new one, copies, any edition or only this one).
+- [x] Card page (under the card's tray): previous / next card of the set, decks holding the copies,
+  price history per finish of the main market (30 d / 90 d / 1 y / all, Compose `Canvas` chart), card
+  text and attributes with the game's symbols (`GameOut.symbols`), legality badges, artist.
+- [x] Search: exact colors, game attribute filters (`GameOut.filters` + `/api/games/{g}/filters`,
+  labels translated), order inside a set (best match, number, name), owned cards only.
+- [x] Overview: value and its 30-day change, other currencies not added, cards with a price, most valuable
+  cards, value over time (game, 30 / 90 / 365 d), price movers (24 h / 7 d / 30 d), games, recent changes
+  with Undo. Finance: value, average / median, priced share, changes, value over time, breakdowns by game,
+  card price, set, rarity, condition, language, finish, most expensive singles, most valuable multiples.
+- [x] Binder: followed sets with progress, follow a set (language / finish), checklist (All / Missing /
+  Owned, search), tick opens the card to add a copy, untick removes one after a confirm, filters,
+  stop following, Create / Update shopping list.
+- [x] Decks: decks per game, new deck (game, format), rename, format, delete; cards by section and type
+  with To get / In other decks / Owned / Allocated badges, copies per line, set aside / give back /
+  choose copies, printing and split off a copy, move to a section or make commander, add cards (section,
+  owned only, "n in deck" / "Owned n"), import (preview, pick a card or leave out, section, replace) and
+  export (set codes, copy or share .txt), deck value, format check with the ~55 rule messages in the
+  app's language (`ui/DeckIssues.kt`; English server text for unknown codes).
+- [x] Settings: optional modules (`available_modules`), email and password for local accounts only (SSO:
+  provider's address and "Edit my profile", the IdP owns them), theme System / Light / Dark (stored on the
+  phone), About (versions, data sources, trademark notices per game).
+- [x] Texts: 387 new strings + 4 plurals in en / fr / de / es (`strings_parity.xml`, `plurals_parity.xml`),
+  taken from the web's translations; French says "version" for a printing as the rest of the app.
+  Server words (sections, card type groups, inks, domains) translated by `ui/Terms.kt`.
+- [x] Versions: server 0.34.1, Android 0.22.0 (0.34.0 / 0.21.0 already on main); `.env.example`: only the
+  `TCG_USER_AGENT` example follows the version (no new variable). No server code change.
+- [x] Verified: Android 100 unit tests (new `ParityHelpersTest`, `ParityApiTest`), lintRelease (32 → 13
+  warnings, the rest dependency notices and three two-count strings), assembleDebug; backend 357 tests;
+  web tsc + vite build, oxlint 0 warnings, i18n check (956 texts) with the Dependabot updates;
+  `web/tools/openapi` installs with minimatch 11.0.10. Not run on a phone or emulator (no local server
+  with a catalog at hand).
+- [x] Dev builds update the installed app (user: "Zukan dev" was blocked by the SSO): same id `fr.zukan.app`,
+  name and SSO redirect as releases, release key in CI, version code just under the coming release
+  (0.22.0 dev: 2199 > 0.21.0's 2100, < 0.22.0's 2200; dev builds of one version share it, so they
+  update each other). The updater (automatic and from the settings) runs in release builds only:
+  dev builds are downloaded from their GitHub pre-release and installed by hand (user's choice).
+  The old "Zukan dev" app can be uninstalled.
+- [ ] User: try the app on a phone: Lists with long names, side menu, each new screen; French texts.
