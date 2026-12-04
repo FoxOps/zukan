@@ -1,6 +1,6 @@
 # Dev Android app from a development branch (pick it in "Use workflow from").
-# Unit tests and a debug build of "Zukan dev" (fr.zukan.app.dev, installs next to
-# the released app). On success the Release workflow publishes it as pre-release
+# Unit tests and a debug build of Zukan that updates the installed app (same id and SSO
+# redirect, release key, version code just under the coming release). On success the Release workflow publishes it as pre-release
 # android-dev-<branch> (replaced by each new dev build of that branch).
 name: Android dev
 
@@ -63,12 +63,12 @@ jobs:
       - name: Unit tests and build
         run: |
           ./gradlew testDebugUnitTest assembleDebug \
-            -PversionCode="$GITHUB_RUN_NUMBER" -PversionNameSuffix="-dev.$SHORT_SHA"
+            -PversionNameSuffix="-dev.$SHORT_SHA"
           mkdir -p release
           echo android > release/component
           echo dev > release/channel
           echo "dev-$SLUG" > release/version
-          echo "Dev build of branch \`$GITHUB_REF_NAME\` at $SHORT_SHA: \`zukan-dev-$SLUG-$SHORT_SHA.apk\` (Zukan dev, installs next to the released app)." > release/notes.md
+          echo "Dev build of branch \`$GITHUB_REF_NAME\` at $SHORT_SHA: \`zukan-dev-$SLUG-$SHORT_SHA.apk\` (updates the installed Zukan app)." > release/notes.md
           cp app/build/outputs/apk/debug/app-debug.apk "release/zukan-dev-$SLUG-$SHORT_SHA.apk"
       - name: Test reports
         if: failure()

@@ -8,6 +8,12 @@ plugins {
 // unsigned and debug builds use the local debug key.
 val keystorePath: String? = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull
 
+// CI passes -PversionName (prod: the release version); else the version being developed.
+val appVersion: String = providers.gradleProperty("versionName").orNull ?: "0.22.0"
+// Version code of "X.Y.Z": X * 10000 + Y * 100 + Z, as the prod workflow (scripts/ci/guard.sh).
+val releaseCode: Int = appVersion.split('.').map { it.toIntOrNull() ?: 0 }.let { (it + 0 + 0 + 0).take(3) }
+    .let { (x, y, z) -> x * 10000 + y * 100 + z }
+
 android {
     namespace = "fr.zukan.app"
     // Compose 1.13 (BOM 2026.11) needs the 37.1+ APIs; targetSdk stays 37.
@@ -19,9 +25,9 @@ android {
         applicationId = "fr.zukan.app"
         minSdk = 26
         targetSdk = 37
-        // CI passes -PversionCode / -PversionName (prod: from the release version).
-        versionCode = providers.gradleProperty("versionCode").orNull?.toInt() ?: 1
-        versionName = providers.gradleProperty("versionName").orNull ?: "0.22.0"
+        // CI passes -PversionCode for prod (from the release version).
+        versionCode = providers.gradleProperty("versionCode").orNull?.toInt() ?: releaseCode
+        versionName = appVersion
         resValue("string", "app_name", "Zukan")
         redirectScheme("fr.zukan.app")
     }
@@ -48,13 +54,13 @@ android {
             // are left out since 0.17.0). Debug builds keep every ABI for emulators.
             ndk { abiFilters += listOf("arm64-v8a") }
         }
-        // Dev builds install next to the released app ("Zukan dev").
+        // Dev builds update the installed app (same id, name and SSO redirect as releases):
+        // signed with the release key in CI, version code just under the coming release
+        // (0.22.0 dev: 2199), so a dev build replaces 0.21.0 (2100) and 0.22.0 (2200)
+        // replaces the dev build. Dev builds of one version share their code. They never
+        // check for updates: each one is downloaded and installed by hand.
         debug {
-            applicationIdSuffix = ".dev"
             versionNameSuffix = providers.gradleProperty("versionNameSuffix").orNull ?: "-dev"
-            resValue("string", "app_name", "Zukan dev")
-            redirectScheme("fr.zukan.app.dev")
-            // Same key as releases in CI, so successive dev builds update each other.
             signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }
@@ -125,6 +131,15 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.okhttp.tls)
+}
+
+// Dev builds: just under the coming release's version code (see the debug build type).
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        if (providers.gradleProperty("versionCode").orNull == null) {
+            variant.outputs.forEach { it.versionCode.set(releaseCode - 1) }
+        }
+    }
 }
 
 /** SSO redirect `<scheme>:/oauth2redirect`: register it in your identity provider. */

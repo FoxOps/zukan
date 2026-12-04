@@ -3011,4 +3011,10 @@ bottom bar unchanged.
   web tsc + vite build, oxlint 0 warnings, i18n check (956 texts) with the Dependabot updates;
   `web/tools/openapi` installs with minimatch 11.0.10. Not run on a phone or emulator (no local server
   with a catalog at hand).
+- [x] Dev builds update the installed app (user: "Zukan dev" was blocked by the SSO): same id `fr.zukan.app`,
+  name and SSO redirect as releases, release key in CI, version code just under the coming release
+  (0.22.0 dev: 2199 > 0.21.0's 2100, < 0.22.0's 2200; dev builds of one version share it, so they
+  update each other). The updater (automatic and from the settings) runs in release builds only:
+  dev builds are downloaded from their GitHub pre-release and installed by hand (user's choice).
+  The old "Zukan dev" app can be uninstalled.
 - [ ] User: try the app on a phone: Lists with long names, side menu, each new screen; French texts.
