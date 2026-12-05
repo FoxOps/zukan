@@ -157,7 +157,6 @@
     <string name="binder_subtitle">Sigue expansiones y marca las cartas que tienes.</string>
     <string name="binder_follow">Seguir una expansión</string>
     <string name="binder_follow_action">Seguir</string>
-    <string name="binder_followed">Expansión seguida</string>
     <string name="binder_empty">Aún no sigues ninguna expansión. Sigue una para ver qué cartas te faltan.</string>
     <string name="binder_filter_help">Solo los ejemplares en este idioma y acabado marcan una carta.</string>
     <string name="binder_any_both">Cualquier idioma y acabado</string>

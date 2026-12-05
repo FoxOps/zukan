@@ -173,7 +173,7 @@ private fun DeckList(env: Env, formats: List<DeckGameOut>, onOpen: (Int) -> Unit
                                     ZIcon(R.drawable.ic_chevron, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 Muted((formats.format(d.format)?.name ?: d.format) + " · " + stringResource(R.string.deck_changed, d.updatedAt.take(10)))
-                                if (d.copies > 0) LabeledProgress(stringResource(R.string.album_deck_reserved, d.allocated, d.copies), d.allocated, d.copies)
+                                if (d.copies > 0) LabeledProgress(pluralStringResource(R.plurals.album_deck_reserved, d.copies, d.allocated, d.copies), d.allocated, d.copies)
                                 DeckCount(d, formats.format(d.format))
                             }
                         }
@@ -354,7 +354,7 @@ private fun DeckDetail(env: Env, formats: List<DeckGameOut>, id: Int, onBack: ()
                 val elsewhere = d.entries.sumOf { it.heldElsewhere }
                 // Copies set aside for this deck against those it asks for.
                 AlbumSurface {
-                    LabeledProgress(stringResource(R.string.album_deck_reserved, allocated, requested), allocated, requested)
+                    LabeledProgress(pluralStringResource(R.plurals.album_deck_reserved, requested, allocated, requested), allocated, requested)
                     Muted(
                         stringResource(R.string.deck_totals, requested.toString(), allocated.toString(), missing.toString()) +
                             if (elsewhere > 0) " · " + stringResource(R.string.deck_held_elsewhere, elsewhere.toString()) else "",

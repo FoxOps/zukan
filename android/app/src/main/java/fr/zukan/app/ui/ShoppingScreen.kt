@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -166,7 +167,7 @@ private fun ShoppingListRow(env: Env, list: ShoppingListOut, onClick: () -> Unit
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             LabeledProgress(
-                stringResource(R.string.album_bought, list.bought, list.copies) + if (list.complete) " · " + stringResource(R.string.shopping_complete) else "",
+                pluralStringResource(R.plurals.album_bought, list.copies, list.bought, list.copies) + if (list.complete) " · " + stringResource(R.string.shopping_complete) else "",
                 list.bought, list.copies,
             )
         }
@@ -293,7 +294,7 @@ private fun ShoppingListDetail(env: Env, id: Int, onBack: () -> Unit) {
             item {
                 AlbumSurface {
                     LabeledProgress(
-                        stringResource(R.string.album_bought, l.bought, l.copies) + if (l.complete) " · " + stringResource(R.string.shopping_complete) else "",
+                        pluralStringResource(R.plurals.album_bought, l.copies, l.bought, l.copies) + if (l.complete) " · " + stringResource(R.string.shopping_complete) else "",
                         l.bought, l.copies,
                     )
                 }

@@ -89,7 +89,7 @@ fun LabeledProgress(
     total: Int,
     modifier: Modifier = Modifier,
 ) {
-    val fraction = if (total > 0) completed.coerceIn(0, total).toFloat() / total else null
+    val fraction = progressFraction(completed, total)
     Column(
         modifier = modifier.fillMaxWidth().clearAndSetSemantics {
             contentDescription = label
@@ -114,6 +114,10 @@ fun LabeledProgress(
         }
     }
 }
+
+/** Share of the bar of a [LabeledProgress]: null without a target (text only), capped at full. */
+fun progressFraction(completed: Int, total: Int): Float? =
+    if (total > 0) completed.coerceIn(0, total).toFloat() / total else null
 
 /** The two official signatures have different canvases. Fit each original at its own ratio. */
 @Composable

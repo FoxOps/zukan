@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Spanish. Same keys as values/strings.xml; words as on the web interface (web/src/locales/es.json). -->
 <resources>
-    <string name="tagline">図鑑 · enciclopedia de cartas</string>
 
     <!-- Tabs -->
     <string name="tab_scan">Escanear</string>
-    <string name="tab_search">Buscar</string>
     <string name="tab_settings">Ajustes</string>
     <string name="undo">Deshacer</string>
 
@@ -156,7 +154,6 @@
     <string name="apply_filters">Aplicar los filtros</string>
     <string name="collection_title">Mi colección</string>
     <string name="collection_subtitle">Todas tus cartas en un mismo lugar</string>
-    <string name="all_cards">Todas las cartas</string>
     <string name="error_title">Algo ha salido mal</string>
     <string name="collection_empty_help">Escanea una carta o búscala en Buscar para añadirla.</string>
     <string name="no_price">Sin precio</string>
@@ -218,7 +215,6 @@
     <string name="remove_from_collection">Quitar de mi colección</string>
     <string name="copies">Copias</string>
     <string name="finish">Acabado</string>
-    <string name="view_grid">Cuadrícula de imágenes</string>
     <string name="view_list">Lista</string>
     <string name="export_csv">Exportar (CSV)</string>
     <string name="export_failed">Error al exportar: %1$s</string>
@@ -238,11 +234,9 @@
     <string name="interface_language">Idioma de la interfaz</string>
     <string name="interface_language_help">Los nombres e imágenes de las cartas también lo siguen. Compartido con la interfaz web.</string>
     <!-- Shopping lists (Decks module) -->
-    <string name="tab_shopping">Listas</string>
     <string name="shopping_title">Listas de compras</string>
     <string name="shopping_subtitle">Tus propias listas y las de tus mazos y sets seguidos</string>
     <string name="shopping_empty">Aún no hay listas de compras</string>
-    <string name="shopping_progress">Compradas: %1$d / %2$d</string>
     <string name="shopping_complete">Completa</string>
     <string name="shopping_delete">Eliminar</string>
     <string name="shopping_delete_title">¿Eliminar esta lista?</string>

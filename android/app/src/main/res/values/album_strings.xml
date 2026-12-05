@@ -16,23 +16,23 @@
     <string name="album_filter_game">Filter by game</string>
     <string name="album_my_copies">My copies</string>
     <string name="album_catalog_cards">Catalogue cards</string>
-    <string name="album_type_name">Type the name</string>
     <string name="album_prices_by_finish">Prices by finish</string>
     <string name="album_rankings">Rankings</string>
     <string name="album_show">Show</string>
     <string name="album_manage_deck">Manage the deck</string>
-    <string name="album_display">Display</string>
-    <string name="album_scan_add">Scan and add</string>
-    <string name="album_account_prices">Account and prices</string>
-    <string name="album_app_connection">App and connection</string>
-    <string name="album_app_connection_sub">Versions, server and account</string>
     <string name="album_unavailable">Unavailable</string>
     <string name="album_gallery">Gallery</string>
     <string name="album_printing">Printing</string>
     <string name="album_breakdown">Breakdown</string>
-    <string name="album_deck_reserved">%1$d of %2$d cards set aside</string>
-    <string name="album_bought">%1$d of %2$d bought</string>
     <string name="album_sign_in">Sign in</string>
     <string name="album_sign_in_help">Reach your collection on your Zukan server.</string>
     <string name="album_add_value">Estimated value of the addition</string>
+    <plurals name="album_deck_reserved">
+        <item quantity="one">%1$d of %2$d card set aside</item>
+        <item quantity="other">%1$d of %2$d cards set aside</item>
+    </plurals>
+    <plurals name="album_bought">
+        <item quantity="one">%1$d of %2$d bought</item>
+        <item quantity="other">%1$d of %2$d bought</item>
+    </plurals>
 </resources>
