@@ -29,5 +29,6 @@
     <string name="album_unavailable">No disponible</string>
     <string name="album_gallery">Galería</string>
     <string name="album_printing">Edición</string>
+    <string name="album_breakdown">Distribución</string>
     <string name="album_add_value">Valor estimado de lo añadido</string>
 </resources>

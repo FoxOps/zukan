@@ -112,7 +112,7 @@ private fun BinderList(env: Env, onOpen: (Int) -> Unit) {
     }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { ScreenHeader(stringResource(R.string.nav_binder), stringResource(R.string.binder_subtitle)) }
@@ -234,7 +234,7 @@ private fun BinderDetail(env: Env, id: Int, onBack: () -> Unit) {
     val game = env.game(binder?.gameId)
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item { BackRow(stringResource(R.string.nav_binder), onBack) }

@@ -143,7 +143,7 @@ private fun DeckList(env: Env, formats: List<DeckGameOut>, onOpen: (Int) -> Unit
     val shownGames = env.catalog.map { it.id }.toSet()
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { ScreenHeader(stringResource(R.string.nav_decks), stringResource(R.string.decks_subtitle)) }
@@ -310,7 +310,7 @@ private fun DeckDetail(env: Env, formats: List<DeckGameOut>, id: Int, onBack: ()
     val sections = formatSections(d?.deck?.format?.let { formats.format(it) })
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
