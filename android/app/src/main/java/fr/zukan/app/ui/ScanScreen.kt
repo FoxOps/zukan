@@ -158,52 +158,48 @@ fun ScanScreen(
     // The camera failed to start (busy in another app, none at the back...): retry or search.
     var cameraError by remember { mutableStateOf<String?>(null) }
     var cameraAttempt by remember { mutableIntStateOf(0) }
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        if (cameraOn && cameraError == null) {
-            key(cameraAttempt) {
-                CameraPreview(
-                    settings.script,
-                    paused = state.phase != Phase.SCANNING,
-                    onFrame = scan::onFrame,
-                    onIdentify = scan::identify,
-                    onAsianFrame = scan::onAsianFrame,
-                    modifier = Modifier.fillMaxSize(),
-                    torch = torch && capturing,
-                    onTorchAvailable = { torchAvailable = it },
-                    glare = { scan.glare },
-                    wantPicture = { scan.wantsPicture },
-                    onError = { cameraError = it },
-                )
-            }
-        }
+    Box(Modifier.fillMaxSize()) {
         cameraError?.let { message ->
-            Column(
-                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState()).padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                MessageCard(stringResource(R.string.camera_error_title), message, action = {
+            ScanStatePage(onSearch) {
+                MessageCard(stringResource(R.string.camera_error_title), message, icon = R.drawable.ic_scan, action = {
                     GoldButton(stringResource(R.string.try_again), {
                         cameraError = null
                         cameraAttempt++
-                    })
+                    }, icon = R.drawable.ic_refresh)
                 })
-                TextButton(onClick = onSearch, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.search_by_name), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                }
             }
             return@Box
         }
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ScreenHeader(stringResource(R.string.scan_title), null)
             ScanHeader(
                 games = games,
                 game = settings.game,
-                onGame = onGame,
                 onMore = { moreGames = true },
                 torch = torch.takeIf { torchAvailable },
                 onTorch = { torch = !torch },
             )
-            Viewfinder(state.phase, Modifier.weight(1f).fillMaxWidth())
+            // The camera in a dark 20 dp panel, the frame drawn over it.
+            Box(Modifier.weight(1f).fillMaxWidth().clip(CardShape).background(Color(0xFF14100E))) {
+                if (cameraOn) {
+                    key(cameraAttempt) {
+                        CameraPreview(
+                            settings.script,
+                            paused = state.phase != Phase.SCANNING,
+                            onFrame = scan::onFrame,
+                            onIdentify = scan::identify,
+                            onAsianFrame = scan::onAsianFrame,
+                            modifier = Modifier.fillMaxSize(),
+                            torch = torch && capturing,
+                            onTorchAvailable = { torchAvailable = it },
+                            glare = { scan.glare },
+                            wantPicture = { scan.wantsPicture },
+                            onError = { cameraError = it },
+                        )
+                    }
+                }
+                Viewfinder(state.phase, Modifier.fillMaxSize())
+            }
             if (state.phase != Phase.RESULT) {
                 StatusCard(
                     state,
@@ -211,10 +207,11 @@ fun ScanScreen(
                     torchAvailable && !torch,
                     onGame = onGame,
                     onRetry = { scan.resume(forgetCard = true) },
-                    onSearch = onSearch,
                     onScanNow = scan::scanNow,
                 )
             }
+            // Manual search stays one tap away, whatever the camera does.
+            OutlineAction(stringResource(R.string.search_by_name), onSearch, Modifier.fillMaxWidth().padding(bottom = 12.dp), icon = R.drawable.ic_search)
         }
 
         if (state.phase == Phase.RESULT) {
@@ -246,52 +243,49 @@ fun ScanScreen(
     }
 }
 
-/** Before the camera is allowed: why it is needed, and the one button to press. */
+/** A scan page without the camera (permission, camera error): title, the state and manual search. */
+@Composable
+private fun ScanStatePage(onSearch: () -> Unit, content: @Composable () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        ScreenHeader(stringResource(R.string.scan_title), null)
+        content()
+        OutlineAction(stringResource(R.string.search_by_name), onSearch, Modifier.fillMaxWidth(), icon = R.drawable.ic_search)
+    }
+}
+
+/** Before the camera is allowed (ref. 05): why it is needed, and the one button to press. */
 @Composable
 private fun CameraPermission(blocked: Boolean, onAllow: () -> Unit, onSettings: () -> Unit, onSearch: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    ScanStatePage(onSearch) {
         MessageCard(
             title = stringResource(R.string.camera_title),
             text = stringResource(if (blocked) R.string.camera_blocked else R.string.camera_needed),
-            picture = { Image(painterResource(R.drawable.zukan_mascot), contentDescription = null, modifier = Modifier.size(96.dp)) },
+            icon = R.drawable.ic_scan,
             action = {
                 GoldButton(stringResource(if (blocked) R.string.open_settings else R.string.allow_camera), if (blocked) onSettings else onAllow)
             },
         )
-        TextButton(onClick = onSearch, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.search_by_name), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        }
     }
 }
 
-/** Paper header over the camera: title, torch, and which game to look for. */
+/** Over the camera: which game to look for (a sheet) and the torch. */
 @Composable
 private fun ScanHeader(
     games: List<GameOut>,
     game: String?,
-    onGame: (String?) -> Unit,
     onMore: () -> Unit,
     // null: no torch on this phone.
     torch: Boolean?,
     onTorch: () -> Unit,
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        // Square: rounded corners showed the undimmed camera in their cut-outs.
-        shape = RectangleShape,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(start = 24.dp, end = 12.dp, top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.scan_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                )
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // Game filter: faster and more accurate than trying every game.
+            OutlineAction(games.firstOrNull { it.id == game }?.name ?: stringResource(R.string.any_game), onMore, icon = R.drawable.ic_filter)
+            Box(Modifier.weight(1f))
+            run {
                 if (torch != null) {
                     IconButton(
                         onClick = onTorch,
@@ -306,9 +300,6 @@ private fun ScanHeader(
                     ) { ZIcon(R.drawable.ic_flash, stringResource(if (torch) R.string.torch_off else R.string.torch_on)) }
                 }
             }
-            // Game filter: faster and more accurate than trying every game.
-            GameChips(games, game, onGame, onMore)
-        }
     }
 }
 
@@ -367,7 +358,6 @@ private fun StatusCard(
     torchHint: Boolean,
     onGame: (String?) -> Unit,
     onRetry: () -> Unit,
-    onSearch: () -> Unit,
     onScanNow: () -> Unit,
 ) {
     val result = state.result.takeIf { state.phase == Phase.NOT_FOUND }
@@ -419,18 +409,14 @@ private fun StatusCard(
     }
     val failed = state.phase == Phase.NOT_FOUND || state.phase == Phase.ERROR
 
-    Surface(
-        shape = RectangleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    run {
         Column(
-            Modifier.padding(horizontal = 24.dp, vertical = 20.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(48.dp).clip(CircleShape).background(
+                    Modifier.size(40.dp).clip(FieldShape).background(
                         if (failed) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,
                     ),
                     contentAlignment = Alignment.Center,
@@ -442,9 +428,9 @@ private fun StatusCard(
                         ZIcon(icon, null, tint = tint)
                     }
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(title, style = MaterialTheme.typography.titleLarge)
-                    Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (state.phase == Phase.SCANNING && state.stuck) {
@@ -459,10 +445,7 @@ private fun StatusCard(
                         onRetry()
                     })
                 } else {
-                    GoldButton(stringResource(R.string.try_again), onRetry)
-                }
-                TextButton(onClick = onSearch, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.search_by_name), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                    GoldButton(stringResource(R.string.try_again), onRetry, icon = R.drawable.ic_refresh)
                 }
             }
         }
