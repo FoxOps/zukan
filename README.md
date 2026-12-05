@@ -41,7 +41,8 @@ the product itself.
 - **Track the copies you actually own.** Record quantity, set, finish, condition,
   language, notes and an optional manual price. Quantity changes can be undone.
 - **Scan cards on Android.** Recognize card text with the camera, review matching
-  printings, then add or remove copies. Manual search is also available.
+  printings, then add or remove copies. Manual search is also available, and the app
+  has the web's overview, finance, decks, binder and shopping lists.
 - **Follow collection value.** View Cardmarket and CardNexus prices in EUR and TCGplayer
   prices in USD where available, with price history for cards in a collection.
 - **Import and export CSV.** Move collection data in or out, with import validation

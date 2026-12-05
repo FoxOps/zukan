@@ -13,6 +13,7 @@ import fr.zukan.app.data.GameOut
 import fr.zukan.app.data.LoginIn
 import fr.zukan.app.data.MeOut
 import fr.zukan.app.data.OidcExchangeIn
+import fr.zukan.app.data.PasswordChangeIn
 import fr.zukan.app.data.ProviderOut
 import fr.zukan.app.data.ProvidersOut
 import fr.zukan.app.data.RefreshIn
@@ -55,9 +56,20 @@ data class SessionState(
     val serverLanguage: String? = null,
     // False: never picked, the app follows the phone's language.
     val languageChosen: Boolean = true,
-    // Optional modules the user has on (server setting).
+    // Optional modules the user has on (server setting), those the user may turn on, and
+    // those an administrator gives through groups.
     val modules: List<String> = emptyList(),
+    val availableModules: List<String> = emptyList(),
+    val managedModules: List<String> = emptyList(),
+    val role: String = "user",
+    val email: String? = null,
+    val hasPassword: Boolean = true,
+    // Signed in through an identity provider: it owns the email and password.
+    val sso: Boolean = false,
+    val ssoAccountUrl: String? = null,
     val error: String? = null,
+    // A change done ("Password changed"), said once.
+    val notice: String? = null,
 ) {
     val loggedIn get() = username != null
 
@@ -101,7 +113,7 @@ class SessionViewModel(application: Application, private val saved: SavedStateHa
         }
     }
 
-    fun clearError() = _state.update { it.copy(error = null) }
+    fun clearError() = _state.update { it.copy(error = null, notice = null) }
 
     /** Check the server and load its login options. */
     fun connect(input: String) = work {
@@ -192,7 +204,20 @@ class SessionViewModel(application: Application, private val saved: SavedStateHa
     }
 
     private fun SessionState.withMe(me: MeOut) =
-        copy(priceSources = me.shownPriceSources, catalogGames = me.catalogGames, serverLanguage = me.language, languageChosen = me.languageChosen, modules = me.modules)
+        copy(
+            priceSources = me.shownPriceSources,
+            catalogGames = me.catalogGames,
+            serverLanguage = me.language,
+            languageChosen = me.languageChosen,
+            modules = me.modules,
+            availableModules = me.availableModules,
+            managedModules = me.managedModules,
+            role = me.role,
+            email = me.email,
+            hasPassword = me.hasPassword,
+            sso = me.sso,
+            ssoAccountUrl = me.ssoAccount?.accountUrl,
+        )
 
     /** Settings changed on the web meanwhile (back to the app). */
     fun refreshAccount() {
@@ -236,6 +261,36 @@ class SessionViewModel(application: Application, private val saved: SavedStateHa
         if (next.isEmpty()) return@work
         val me = requireClient().api.updateMe(SettingsIn(priceSources = next))
         _state.update { it.withMe(me) }
+    }
+
+    /** Turns an optional module on or off (the whole list is sent, as on the web). */
+    fun setModule(module: String, on: Boolean) = work {
+        val current = _state.value.modules
+        val next = if (on) (current + module).distinct() else current - module
+        val me = requireClient().api.updateMe(SettingsIn(modules = next))
+        _state.update { it.withMe(me) }
+    }
+
+    /** New email ("" removes it), confirmed with the current password when there is one;
+     * local accounts only. [done] once saved. */
+    fun changeEmail(email: String, currentPassword: String?, done: () -> Unit) = work {
+        val body = JsonObject(
+            buildMap {
+                put("email", email.trim().ifEmpty { null }?.let(::JsonPrimitive) ?: JsonNull)
+                currentPassword?.takeIf { it.isNotEmpty() }?.let { put("current_password", JsonPrimitive(it)) }
+            },
+        )
+        val me = requireClient().api.changeEmail(body)
+        _state.update { it.withMe(me).copy(notice = app.getString(R.string.email_changed)) }
+        done()
+    }
+
+    /** New password (8 characters at least), the current one when the account has one. */
+    fun changePassword(currentPassword: String?, newPassword: String, done: () -> Unit) = work {
+        requireClient().api.changePassword(PasswordChangeIn(currentPassword?.takeIf { it.isNotEmpty() }, newPassword))
+        val me = requireClient().api.me()
+        _state.update { it.withMe(me).copy(notice = app.getString(R.string.password_changed)) }
+        done()
     }
 
     private fun requireClient(): ApiClient = app.client.value ?: error(app.getString(R.string.error_not_connected))

@@ -131,9 +131,19 @@ data class SearchQuery(
     val set: SetOut? = null,
     val colors: List<String> = emptyList(),
     val lang: String? = null,
+    // Cards of exactly these colors, not at least one of them.
+    val exactColors: Boolean = false,
+    // Game attribute filters (key -> value), with a game only.
+    val attrs: Map<String, String> = emptyMap(),
+    val owned: Boolean = false,
+    // "number_asc", "name_desc"... inside a set; null: best match.
+    val sort: String? = null,
 ) {
-    val filtered get() = set != null || colors.isNotEmpty() || lang != null
+    val filtered get() = set != null || colors.isNotEmpty() || lang != null || attrs.isNotEmpty() || owned
     val searching get() = text.trim().length >= 2 || filtered
+
+    /** `attr` query values ("types:Creature"). */
+    val attrParams get() = attrs.map { (k, v) -> "$k:$v" }.ifEmpty { null }
 }
 
 /** The search tab's query and results, kept while other tabs are open. */
@@ -143,7 +153,15 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
     val query: StateFlow<SearchQuery> = _query.asStateFlow()
     val pager = ListPager<SearchQuery, CardSummaryOut>(viewModelScope, SearchQuery(), { it.id }, { it.userMessage(app) }) { q, page ->
         val api = app.client.value?.api ?: error(app.getString(R.string.error_not_connected))
-        val out = api.searchCards(q.text.trim().ifEmpty { null }, q.game, q.set?.id, q.colors.ifEmpty { null }, q.lang, page, SEARCH_PAGE_SIZE)
+        val (sort, order) = q.sort?.split('_')?.let { it[0] to it.getOrNull(1) } ?: (null to null)
+        val out = api.searchCards(
+            q.text.trim().ifEmpty { null }, q.game, q.set?.id, q.colors.ifEmpty { null }, q.lang, page, SEARCH_PAGE_SIZE,
+            attrs = q.attrParams,
+            colorMode = if (q.exactColors && q.colors.isNotEmpty()) "exact" else null,
+            owned = q.owned.takeIf { it },
+            sort = sort,
+            order = order,
+        )
         out.items to out.total
     }
     private var started = false
@@ -168,10 +186,10 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setText(text: String) = set(_query.value.copy(text = text), typing = true)
 
-    fun setGame(game: String?) = set(_query.value.copy(game = game, set = null, colors = emptyList()))
+    fun setGame(game: String?) = set(_query.value.copy(game = game, set = null, colors = emptyList(), attrs = emptyMap(), sort = null))
 
-    fun setFilters(game: String?, set: SetOut?, colors: List<String>, lang: String?) =
-        set(SearchQuery(_query.value.text, game, set, colors, lang))
+    /** The filter sheet's choices (the text stays). */
+    fun setFilters(filters: SearchQuery) = set(filters.copy(text = _query.value.text))
 
     private fun set(next: SearchQuery, typing: Boolean = false) {
         if (next == _query.value) return

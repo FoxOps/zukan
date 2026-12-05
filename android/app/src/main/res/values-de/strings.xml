@@ -240,7 +240,6 @@
     <string name="shopping_title">Einkaufslisten</string>
     <string name="shopping_subtitle">Deine eigenen Listen und die deiner Decks und verfolgten Sets</string>
     <string name="shopping_empty">Noch keine Einkaufsliste</string>
-    <string name="shopping_empty_help">Öffne im Web die Einkaufsliste, um eine zu erstellen, oder nutze Liste erstellen bei einem Deck oder verfolgten Set.</string>
     <string name="shopping_progress">Gekauft: %1$d / %2$d</string>
     <string name="shopping_complete">Erledigt</string>
     <string name="shopping_delete">Löschen</string>

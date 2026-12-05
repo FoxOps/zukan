@@ -240,7 +240,6 @@
     <string name="shopping_title">Shopping lists</string>
     <string name="shopping_subtitle">Your own lists, and those of your decks and followed sets</string>
     <string name="shopping_empty">No shopping list yet</string>
-    <string name="shopping_empty_help">On the web, open Shopping list to make one, or use Create list on a deck or a followed set.</string>
     <string name="shopping_progress">Bought: %1$d / %2$d</string>
     <string name="shopping_complete">Complete</string>
     <string name="shopping_delete">Delete</string>
