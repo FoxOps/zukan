@@ -3018,3 +3018,47 @@ bottom bar unchanged.
   dev builds are downloaded from their GitHub pre-release and installed by hand (user's choice).
   The old "Zukan dev" app can be uninstalled.
 - [ ] User: try the app on a phone: Lists with long names, side menu, each new screen; French texts.
+
+### Report server 0.34.0 + Android 0.22.0-dev: L'Album design for Android (user, 2026-12-05)
+Branch `2026-12-05-000-android-album-design` from `dev` (PR #89 merged: the designer kit was built on
+its tip `10b8980`), pull request into `dev`. Designer kit "Zukan GUI/Android GUI v2" (28 screens, 12 state
+variants, light / dark, Compose starter and patch). User choices: every screen group; keep the side menu
+(☰ opens it) and add the More tab. Presentation only: ViewModels, API calls and stock / reservation /
+purchase writes unchanged. Versions stay server 0.34.1 / Android 0.22.0 (unreleased); `.env.example`
+unchanged (no server change).
+- [x] Starter applied as delivered (`AlbumComponents.kt`, `AlbumScreen.kt`, signatures, album strings,
+  patch on MainActivity / Components / Search / Binder / ResultPanel).
+- [x] Shared frame, built once: `PageTopRow` ("‹ Back" + ☰) and `ScreenHeader` (Nunito 32 sp, subtitle),
+  `BackRow` on inner pages; 12 / 16 / 20 dp shapes; bordered `SettingsGroup` + `SettingsRow` (icon tile),
+  `AlbumValueRow` ("label … value ›"), `AlbumStatusPill`, `OutlineAction`, `groupSegment` (one panel
+  across lazy rows), `MessageCard` / `ErrorCard` / `Loading` restyled as the states page; 16 dp margins.
+- [x] Navigation (`Navigation.kt`): Album / Catalogue / Purchases / More; More and the drawer share
+  three groups gated by modules; Back goes to the parent (More or Album) then the Album.
+- [x] Album home (ref. 01): hero panel with the latest cards and gold Scan, shelf of 3 + View all, decks /
+  binder buttons by module, "Estimated value · source · currency ›" to Finance (other currencies under it),
+  empty collection "Scan my first card".
+- [x] Collection: count subtitle, search, "Filter by game" (names the game) + Gallery / List, "My copies"
+  with sort and export, rows in one panel (reference · finish · language, −/+ and price kept); empty
+  collection vs. empty filter told apart. Catalogue: same frame, results in one panel with "from" price.
+- [x] Card page / add sheet (refs. 03, 08, 09, 32): identity panel, "My copies", "Prices by finish"
+  (missing price: "Unavailable"), market links; printing / finish / language / condition as value rows
+  opening pickers; quantity 1–99; "Estimated value of the addition" (unit trend × copies); Add / Remove.
+- [x] Scan (refs. 04–06): page frame, game filter button and torch, camera in a 20 dp panel, compact
+  status line, "Search by name" always shown; permission and camera error pages in the same frame.
+- [x] Finance (refs. 12–15): one breakdown at a time ("Show: By game ›" picker), Rankings group opening
+  Most expensive / Multiples / Price movers pages (Back closes them first). Overview inherits the panels.
+- [x] Decks: bordered deck cards with "n of m cards set aside" progress; deck page with "game · format",
+  format row, rules status pill, progress panel, Manage the deck (add, import, export, list). Binder:
+  bordered set cards, set page with progress panel and the checklist in one panel. Purchases: lists with
+  bought progress, list page with its progress panel and item cards.
+- [x] Settings (ref. 24): Display first, label / value rows opening the existing sheets, App and About as
+  navigation rows. Sign-in (ref. 26): theme's signature, "Sign in", gold action, outlined Change server.
+- [x] Texts: 21 strings + 2 plurals in en / fr / de / es (`album_strings.xml`); 13 strings and 4 drawables
+  no longer used removed (old logo, mascot, search picture, tagline…).
+- [x] Verified: assembleDebug, 105 unit tests (new `AlbumTest`: tabs, module groups, Back, progress
+  bounds, value of an addition), lintDebug (no new warning). Emulator: sign-in page in light and dark.
+  Signed-in screens not captured: the local test server's Docker port forwarding answers nothing on
+  this host (the API answers inside its container).
+- [ ] User: on a phone, compare with the kit's references (320 / 390 dp, light / dark), text at 200 %,
+  TalkBack, theme change with a sheet open; walk the RECETTE cases (add and undo two Foil, release one of
+  four set-aside copies, tick a purchase, binder +1 for a new reference only, missing price, currencies).

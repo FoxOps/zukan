@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -93,36 +96,35 @@ fun SearchScreen(
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
     ) {
-        item { ScreenHeader(stringResource(R.string.search_title), stringResource(R.string.search_subtitle)) }
+        // Rows form one continuous panel: the spacing lives in the other items.
+        val gap = Modifier.padding(bottom = 16.dp)
+        item { ScreenHeader(stringResource(R.string.search_title), stringResource(R.string.search_subtitle), gap) }
+        item { PillSearchField(query, model::setText, stringResource(R.string.search_hint), gap.fillMaxWidth()) }
         item {
-            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                PillSearchField(query, model::setText, stringResource(R.string.search_hint), Modifier.weight(1f))
-                FilterButton(filtered) { showFilters = true }
-            }
-        }
-        item {
-            GameChips(games, game, model::setGame, { showFilters = true })
+            // Game and the other filters share the sheet; the button names the chosen game.
+            val filtersOn = stringResource(R.string.filters_on)
+            OutlineAction(
+                games.firstOrNull { it.id == game }?.name ?: stringResource(R.string.album_filter_game), { showFilters = true },
+                gap.semantics { if (filtered) stateDescription = filtersOn }, icon = R.drawable.ic_filter,
+            )
         }
         when {
-            !searching -> item { SearchIntro(onScan, Modifier.padding(top = 12.dp)) }
-            error != null -> item {
-                MessageCard(stringResource(R.string.error_title), error, action = {
-                    OutlinedButton(onClick = model.pager::retry) { Text(stringResource(R.string.try_again)) }
-                })
-            }
-            results.isEmpty() && loading -> item {
-                Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            }
+            !searching -> item { SearchIntro(onScan) }
+            error != null -> item { ErrorCard(error, model.pager::retry) }
+            results.isEmpty() && loading -> item { Loading() }
             results.isEmpty() -> item {
-                MessageCard(stringResource(R.string.search_no_result), stringResource(R.string.search_no_result_help), action = {
-                    OutlinedButton(onClick = onScan) { Text(stringResource(R.string.scan_a_card)) }
-                })
+                MessageCard(
+                    stringResource(R.string.search_no_result), stringResource(R.string.search_no_result_help), icon = R.drawable.ic_search,
+                    action = { OutlineAction(stringResource(R.string.scan_a_card), onScan, icon = R.drawable.ic_scan) },
+                )
             }
+            else -> item { AlbumSectionHeading(stringResource(R.string.album_catalog_cards), gap) }
         }
-        items(results, key = { it.id }) { card -> ResultCard(card, games, imageUrl, imageLoader, onPick) }
+        itemsIndexed(results, key = { _, it -> it.id }) { index, card ->
+            ResultCard(card, games, imageUrl, imageLoader, onPick, Modifier.groupSegment(index == 0, index == results.lastIndex))
+        }
         if (rows.loaded && rows.error != null) {
             item {
                 Text(rows.error.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
@@ -153,9 +155,9 @@ private fun SearchIntro(onScan: () -> Unit, modifier: Modifier = Modifier) {
         MessageCard(
             stringResource(R.string.search_intro_title),
             stringResource(R.string.search_intro_text),
-            picture = { Image(painterResource(R.drawable.illus_card_search), null, Modifier.size(96.dp)) },
+            icon = R.drawable.ic_search,
         )
-        GoldButton(stringResource(R.string.scan_a_card), onScan)
+        GoldButton(stringResource(R.string.scan_a_card), onScan, icon = R.drawable.ic_scan)
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionLabel(stringResource(R.string.how_it_works))
             listOf(R.string.search_step_game, R.string.search_step_filters).forEachIndexed { i, step ->
@@ -171,14 +173,26 @@ private fun SearchIntro(onScan: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ResultCard(card: CardSummaryOut, games: List<GameOut>, imageUrl: (String?) -> String?, imageLoader: ImageLoader, onPick: (CardSummaryOut) -> Unit) {
+private fun ResultCard(
+    card: CardSummaryOut,
+    games: List<GameOut>,
+    imageUrl: (String?) -> String?,
+    imageLoader: ImageLoader,
+    onPick: (CardSummaryOut) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val game = games.firstOrNull { it.id == card.gameId }
     val name = shownName(card.name, card.translation)
-    Surface(onClick = { onPick(card) }, shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            CardPicture(thumbLink(card.image), imageUrl, imageLoader, Modifier.width(52.dp), landscape = card.orientation == "landscape", contentDescription = name.text)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(name, style = MaterialTheme.typography.titleMedium, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Row(
+        modifier.fillMaxWidth().clickable(onClickLabel = name.text) { onPick(card) }.padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+            CardIdentityRow(
+                name = name,
+                modifier = Modifier.weight(1f),
+                thumbnail = { CardPicture(thumbLink(card.image), imageUrl, imageLoader, Modifier.width(44.dp), landscape = card.orientation == "landscape") },
+            ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     ColorSymbols(game, card.colors, imageUrl, imageLoader, size = 14)
                     RarityBadge(game, card.rarity, card.rarityCode, imageUrl, imageLoader)
@@ -190,13 +204,9 @@ private fun ResultCard(card: CardSummaryOut, games: List<GameOut>, imageUrl: (St
                 )
             }
             card.priceMin?.let {
-                Text(
-                    stringResource(R.string.price_from, money(it, card.currency)),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
+                Text(stringResource(R.string.price_from, money(it, card.currency)), style = MaterialTheme.typography.titleSmall)
             }
-        }
+            ZIcon(R.drawable.ic_chevron, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

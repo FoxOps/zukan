@@ -10,10 +10,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
@@ -24,7 +22,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
@@ -83,6 +80,18 @@ import fr.zukan.app.ui.SettingsScreen
 import fr.zukan.app.ui.ShoppingScreen
 import fr.zukan.app.ui.UpdateDialog
 import fr.zukan.app.ui.UpdateViewModel
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Surface
+import fr.zukan.app.ui.AlbumBrandSignature
+import fr.zukan.app.ui.AlbumScreen
+import fr.zukan.app.ui.AlbumSectionHeading
+import fr.zukan.app.ui.LocalBack
+import fr.zukan.app.ui.ScreenHeader
+import fr.zukan.app.ui.SettingsGroup
+import fr.zukan.app.ui.SettingsRow
 import fr.zukan.app.ui.ZIcon
 
 class MainActivity : ComponentActivity() {
@@ -104,38 +113,14 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Screens of the app: the five of the bottom bar, the others in the drawer (☰), like the
- * web's sidebar. [module]: shown only when the user has that optional module on. */
-private enum class Tab(
-    @StringRes val label: Int,
-    @DrawableRes val icon: Int,
-    val bottom: Boolean = true,
-    val module: String? = null,
-    @StringRes val drawerLabel: Int = label,
-) {
-    OVERVIEW(R.string.nav_overview, R.drawable.ic_home, bottom = false),
-    COLLECTION(R.string.tab_collection, R.drawable.ic_collection),
-    FINANCE(R.string.nav_finance, R.drawable.ic_finance, bottom = false),
-    DECKS(R.string.nav_decks, R.drawable.ic_deck, bottom = false, module = "decks"),
-    BINDER(R.string.nav_binder, R.drawable.ic_binder, bottom = false, module = "binder"),
-    SCAN(R.string.tab_scan, R.drawable.ic_scan),
-    SEARCH(R.string.tab_search, R.drawable.ic_search),
-    // Every account (servers before 0.33: Decks module only, they refuse others).
-    SHOPPING(R.string.tab_shopping, R.drawable.ic_checklist, drawerLabel = R.string.nav_lists),
-    SETTINGS(R.string.tab_settings, R.drawable.ic_settings),
-}
-
-/** Drawer order: the web sidebar's (scan and search stay on the bottom bar only). */
-private val DRAWER = listOf(Tab.OVERVIEW, Tab.COLLECTION, Tab.FINANCE, Tab.DECKS, Tab.BINDER, Tab.SHOPPING, Tab.SETTINGS)
-
+/** Side menu (☰): the signature, then the More screen's destinations in the same order. */
 @Composable
 private fun ZukanDrawer(tab: Tab, modules: List<String>, onTab: (Tab) -> Unit) {
     ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Row(Modifier.padding(horizontal = 28.dp, vertical = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.zukan_mascot), contentDescription = null, modifier = Modifier.size(40.dp))
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 12.dp))
+        Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            AlbumBrandSignature()
         }
-        DRAWER.filter { it.module == null || it.module in modules }.forEach { t ->
+        visibleGroups(modules).flatMap { it.tabs }.forEach { t ->
             NavigationDrawerItem(
                 label = { Text(stringResource(t.drawerLabel), fontWeight = if (tab == t) FontWeight.Bold else null) },
                 icon = { ZIcon(t.icon, contentDescription = null) },
@@ -153,19 +138,38 @@ private fun ZukanDrawer(tab: Tab, modules: List<String>, onTab: (Tab) -> Unit) {
     }
 }
 
-/** Four or five destinations on paper / chocolate, the current one on a gold pill. */
+/** More: every section in titled groups (ref. 27-more), gated by the account's modules. */
+@Composable
+private fun AlbumDestinations(modules: List<String>, onTab: (Tab) -> Unit) {
+    LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        item { ScreenHeader(stringResource(R.string.album_sections), null) }
+        visibleGroups(modules).forEach { group ->
+            item(key = group.title) { AlbumSectionHeading(stringResource(group.title)) }
+            item(key = "${group.title}-rows") {
+                SettingsGroup {
+                    group.tabs.forEachIndexed { i, destination ->
+                        SettingsRow(destination.icon, stringResource(destination.drawerLabel), null, { onTab(destination) }, divider = i < group.tabs.lastIndex)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Keep the parent destination selected while its secondary screen is open. */
 @Composable
 private fun ZukanNavigationBar(tab: Tab, tabs: List<Tab>, onTab: (Tab) -> Unit) {
+    val selected = parentTab(tab)
     Column {
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
         NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
             tabs.forEach { t ->
                 NavigationBarItem(
-                    selected = tab == t,
+                    selected = selected == t,
                     onClick = { onTab(t) },
                     icon = { ZIcon(t.icon, contentDescription = null) },
                     // One line: long labels (German "Einstellungen") on big fonts end with "…".
-                    label = { Text(stringResource(t.label), fontWeight = if (tab == t) FontWeight.Bold else null, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    label = { Text(stringResource(t.label), fontWeight = if (selected == t) FontWeight.Bold else null, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     colors = NavigationBarItemDefaults.colors(
                         indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                         selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -222,12 +226,14 @@ private fun App(
         state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         !state.loggedIn -> Scaffold { padding -> Box(Modifier.padding(padding)) { LoginScreen(session, state) } }
         else -> {
-            // The collection is the home screen; back from another tab returns to it.
-            var tab by rememberSaveable { mutableStateOf(Tab.COLLECTION) }
+            // The album is the home screen; back from another tab returns to it.
+            var tab by rememberSaveable { mutableStateOf(Tab.ALBUM) }
             val tabs = Tab.entries.filter { it.bottom }
             // A module turned off (here or on the web): its screen goes.
-            LaunchedEffect(state.modules) { tab.module?.let { if (it !in state.modules) tab = Tab.COLLECTION } }
-            BackHandler(enabled = tab != Tab.COLLECTION) { tab = Tab.COLLECTION }
+            LaunchedEffect(state.modules) { tab.module?.let { if (it !in state.modules) tab = Tab.ALBUM } }
+            // Back: a section goes to its parent (More or the Album), then to the Album.
+            val goBack = { backTarget(tab)?.let { tab = it } }
+            BackHandler(enabled = tab != Tab.ALBUM) { goBack() }
             val drawer = rememberDrawerState(DrawerValue.Closed)
             val drawerScope = rememberCoroutineScope()
             BackHandler(enabled = drawer.isOpen) { drawerScope.launch { drawer.close() } }
@@ -292,7 +298,10 @@ private fun App(
                     }
                 },
             ) {
-            CompositionLocalProvider(LocalOpenMenu provides { drawerScope.launch { drawer.open() } }) {
+            CompositionLocalProvider(
+                LocalOpenMenu provides { drawerScope.launch { drawer.open() } },
+                LocalBack provides (if (tab == Tab.ALBUM) null else ({ goBack() })),
+            ) {
             Scaffold(
                 snackbarHost = { SnackbarHost(snackbar) },
                 bottomBar = { ZukanNavigationBar(tab, tabs) { tab = it } },
@@ -302,6 +311,12 @@ private fun App(
                     // another one is shown.
                     tabStates.SaveableStateProvider(tab.name) {
                     when (tab) {
+                        Tab.ALBUM -> AlbumScreen(env,
+                            onScan = { tab = Tab.SCAN }, onCollection = { tab = Tab.COLLECTION },
+                            onFinance = { tab = Tab.FINANCE }, onDecks = { tab = Tab.DECKS },
+                            onBinder = { tab = Tab.BINDER }, onCard = scan::openItem,
+                        )
+                        Tab.MORE -> AlbumDestinations(state.modules) { tab = it }
                         Tab.SCAN -> ScanScreen(scan, scanState, state.catalog, settings, state.priceSources, imageUrl, imageLoader, snackbar, onSearch = { tab = Tab.SEARCH }) { game ->
                             session.updateSettings { it.copy(game = game) }
                         }

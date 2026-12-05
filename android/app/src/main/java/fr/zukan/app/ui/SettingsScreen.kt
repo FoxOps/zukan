@@ -91,91 +91,78 @@ fun SettingsScreen(
     val shownGames = state.catalog.takeIf { state.catalogGames != null }?.joinToString(", ") { it.name } ?: stringResource(R.string.all_games)
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ScreenHeader(stringResource(R.string.settings), stringResource(R.string.settings_subtitle))
         ProfileCard(state.username.orEmpty(), state.serverUrl, Modifier.padding(top = 12.dp)) { sheet = SettingsSheet.APP }
 
+        // Display first (ref. 24): appearance, interface language and games shown.
+        AlbumSectionHeading(stringResource(R.string.group_display), Modifier.padding(top = 16.dp))
+        SettingsGroup {
+            AlbumValueRow(stringResource(R.string.appearance), themeName(settings.theme), { sheet = SettingsSheet.THEME }, divider = true)
+            AlbumValueRow(stringResource(R.string.interface_language), languageName(interfaceLanguage), { sheet = SettingsSheet.LANGUAGE }, divider = true)
+            AlbumValueRow(stringResource(R.string.games_shown), shownGames, { sheet = SettingsSheet.GAMES })
+        }
+
         // Email and password: local accounts only (an identity provider owns those of SSO
         // accounts); optional modules the user may turn on.
-        SectionLabel(stringResource(R.string.group_account), Modifier.padding(top = 16.dp))
+        AlbumSectionHeading(stringResource(R.string.group_account), Modifier.padding(top = 16.dp))
         SettingsGroup {
             val modulesShown = state.availableModules.isNotEmpty()
-            SettingsRow(
-                R.drawable.ic_globe,
-                stringResource(R.string.email),
+            AlbumValueRow(stringResource(R.string.email),
                 (state.email ?: stringResource(R.string.no_email)) + if (state.sso) " · " + stringResource(R.string.sso_managed) else "",
                 { sheet = SettingsSheet.EMAIL },
                 divider = !state.sso || modulesShown,
             )
             if (!state.sso) {
-                SettingsRow(
-                    R.drawable.ic_settings,
-                    stringResource(R.string.password_label),
+                AlbumValueRow(stringResource(R.string.password_label),
                     stringResource(if (state.hasPassword) R.string.change_password else R.string.set_password),
                     { sheet = SettingsSheet.PASSWORD },
                     divider = modulesShown,
                 )
             }
             if (modulesShown) {
-                SettingsRow(
-                    R.drawable.ic_deck,
-                    stringResource(R.string.modules_title),
+                AlbumValueRow(stringResource(R.string.modules_title),
                     state.modules.filter { it in state.availableModules }.map { moduleName(it) }.ifEmpty { listOf(stringResource(R.string.modules_none)) }.joinToString(", "),
                     { sheet = SettingsSheet.MODULES },
                 )
             }
         }
 
-        SectionLabel(stringResource(R.string.group_scan), Modifier.padding(top = 16.dp))
+        AlbumSectionHeading(stringResource(R.string.group_scan), Modifier.padding(top = 16.dp))
         SettingsGroup {
-            SettingsRow(R.drawable.ic_scan, stringResource(R.string.text_recognition), stringResource(settings.script.label), { sheet = SettingsSheet.SCRIPT }, divider = true)
-            SettingsRow(
-                R.drawable.ic_plus,
-                stringResource(R.string.after_add),
+            AlbumValueRow(stringResource(R.string.text_recognition), stringResource(settings.script.label), { sheet = SettingsSheet.SCRIPT }, divider = true)
+            AlbumValueRow(stringResource(R.string.after_add),
                 stringResource(if (settings.autoNext) R.string.after_add_next else R.string.after_add_stay),
                 { sheet = SettingsSheet.AFTER_ADD },
                 divider = true,
             )
-            SettingsRow(R.drawable.ic_card, stringResource(R.string.default_values), "${settings.condition} · $defaultLanguage", { sheet = SettingsSheet.DEFAULTS }, divider = true)
-            SettingsRow(
-                R.drawable.ic_spark,
-                stringResource(R.string.finish_guess),
+            AlbumValueRow(stringResource(R.string.default_values), "${settings.condition} · $defaultLanguage", { sheet = SettingsSheet.DEFAULTS }, divider = true)
+            AlbumValueRow(stringResource(R.string.finish_guess),
                 stringResource(if (settings.glareFinish) R.string.finish_guess_on else R.string.finish_guess_off),
                 { sheet = SettingsSheet.FINISH_GUESS },
             )
         }
 
-        SectionLabel(stringResource(R.string.group_display), Modifier.padding(top = 16.dp))
-        SettingsGroup {
-            SettingsRow(R.drawable.ic_search, stringResource(R.string.games_shown), shownGames, { sheet = SettingsSheet.GAMES }, divider = true)
-            SettingsRow(R.drawable.ic_globe, stringResource(R.string.interface_language), languageName(interfaceLanguage), { sheet = SettingsSheet.LANGUAGE }, divider = true)
-            SettingsRow(R.drawable.ic_spark, stringResource(R.string.appearance), themeName(settings.theme), { sheet = SettingsSheet.THEME })
-        }
-
         if (sources.size > 1) {
-            SectionLabel(stringResource(R.string.group_prices), Modifier.padding(top = 16.dp))
+            AlbumSectionHeading(stringResource(R.string.group_prices), Modifier.padding(top = 16.dp))
             SettingsGroup {
-                SettingsRow(
-                    R.drawable.ic_globe,
-                    stringResource(R.string.price_sources),
+                AlbumValueRow(stringResource(R.string.price_sources),
                     shownSources.joinToString(", ") { it.name },
                     { sheet = SettingsSheet.SOURCES },
                     divider = state.priceSources.size > 1,
                 )
                 if (state.priceSources.size > 1) {
-                    SettingsRow(
-                        R.drawable.ic_spark,
-                        stringResource(R.string.price_source),
-                        mainSource?.let { "${it.name} · ${it.currency}" },
+                    AlbumValueRow(stringResource(R.string.price_source),
+                        mainSource?.let { "${it.name} · ${it.currency}" } ?: "",
                         { sheet = SettingsSheet.MAIN_SOURCE },
                     )
                 }
             }
         }
 
-        SectionLabel(stringResource(R.string.group_app), Modifier.padding(top = 16.dp))
+        AlbumSectionHeading(stringResource(R.string.group_app), Modifier.padding(top = 16.dp))
         SettingsGroup {
             SettingsRow(R.drawable.ic_settings, stringResource(R.string.app_and_connection), stringResource(R.string.app_and_connection_value), { sheet = SettingsSheet.APP }, divider = true)
             SettingsRow(R.drawable.ic_card, stringResource(R.string.about), state.serverVersion?.let { "v$it" }, { sheet = SettingsSheet.ABOUT })
@@ -426,9 +413,15 @@ private fun InfoLine(label: String, value: String) {
 @Composable
 private fun ProfileCard(username: String, serverUrl: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val host = runCatching { URI(serverUrl).host }.getOrNull() ?: serverUrl
-    Surface(onClick = onClick, shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier.fillMaxWidth()) {
+    Surface(
+        onClick = onClick,
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = modifier.fillMaxWidth(),
+    ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Box(Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
                 Text(username.take(1).uppercase(), style = MaterialTheme.typography.headlineSmall)
             }
             Column(Modifier.weight(1f)) {

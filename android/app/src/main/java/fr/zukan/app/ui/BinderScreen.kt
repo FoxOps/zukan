@@ -15,10 +15,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -92,18 +95,9 @@ private fun filterLabel(env: Env, binder: BinderOut): String {
 
 @Composable
 private fun BinderProgress(binder: BinderOut) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        LinearProgressIndicator(
-            progress = { if (binder.total > 0) binder.owned.toFloat() / binder.total else 0f },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            stringResource(R.string.binder_progress, binder.owned, binder.total) +
-                if (binder.total > 0 && binder.owned >= binder.total) " · " + stringResource(R.string.shopping_complete) else "",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    val label = stringResource(R.string.binder_progress, binder.owned, binder.total) +
+        if (binder.total > 0 && binder.owned >= binder.total) " · " + stringResource(R.string.shopping_complete) else ""
+    LabeledProgress(label, binder.owned, binder.total)
 }
 
 @Composable
@@ -122,7 +116,7 @@ private fun BinderList(env: Env, onOpen: (Int) -> Unit) {
     }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { ScreenHeader(stringResource(R.string.nav_binder), stringResource(R.string.binder_subtitle)) }
@@ -131,11 +125,20 @@ private fun BinderList(env: Env, onOpen: (Int) -> Unit) {
         when {
             error != null -> item { ErrorCard(error) { reload++ } }
             shown == null -> item { Loading() }
-            shown.isEmpty() -> item { MessageCard(stringResource(R.string.binder_empty), null) }
+            shown.isEmpty() -> item { MessageCard(stringResource(R.string.binder_empty), null, icon = R.drawable.ic_binder) }
             else -> items(shown, key = { it.id }) { b ->
-                Surface(shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth().clickable { onOpen(b.id) }) {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(b.set.name, style = MaterialTheme.typography.titleMedium)
+                Surface(
+                    onClick = { onOpen(b.id) },
+                    shape = CardShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(b.set.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                            ZIcon(R.drawable.ic_chevron, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         Text(
                             listOf(env.gameName(b.gameId), b.set.code, filterLabel(env, b)).joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall,
@@ -242,28 +245,27 @@ private fun BinderDetail(env: Env, id: Int, onBack: () -> Unit) {
     val d = detail
     val binder = d?.binder
     val game = env.game(binder?.gameId)
+    // The card rows form one continuous panel: the other items carry their own spacing.
+    val gap = Modifier.padding(bottom = 12.dp)
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
     ) {
         item { BackRow(stringResource(R.string.nav_binder), onBack) }
-        error?.let { e -> item { ErrorCard(e) { error = null; reload++ } } }
+        error?.let { e -> item { Box(gap) { ErrorCard(e) { error = null; reload++ } } } }
         if (d == null || binder == null) {
             if (error == null) item { Loading() }
             return@LazyColumn
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SectionLabel(stringResource(R.string.binder_followed))
-                Text(binder.set.name, style = MaterialTheme.typography.headlineMedium)
-                Text("${env.gameName(binder.gameId)} · ${binder.set.code} · ${filterLabel(env, binder)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                BinderProgress(binder)
+            Column(gap, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ScreenHeader(binder.set.name, "${env.gameName(binder.gameId)} · ${binder.set.code} · ${filterLabel(env, binder)}", mascot = false)
+                AlbumSurface { BinderProgress(binder) }
             }
         }
         if (game != null) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(gap, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         PillChip(stringResource(R.string.binder_any_language), binder.language == null, { if (!busy) run { api!!.updateBinder(id, filters(null, binder.finish)); reload++ } })
                         game.languages.forEach { l ->
@@ -280,8 +282,8 @@ private fun BinderDetail(env: Env, id: Int, onBack: () -> Unit) {
             }
         }
         item {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(enabled = !busy, onClick = {
+            FlowRow(gap, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(enabled = !busy, shape = FieldShape, modifier = Modifier.heightIn(min = 48.dp), onClick = {
                     run {
                         val synced = api!!.binderShoppingList(id)
                         when (synced.status) {
@@ -292,26 +294,27 @@ private fun BinderDetail(env: Env, id: Int, onBack: () -> Unit) {
                         }
                         reload++
                     }
-                }) { Text(stringResource(if (d.shoppingListId != null) R.string.shopping_update else R.string.shopping_create)) }
-                d.shoppingListId?.let { listId ->
-                    OutlinedButton(onClick = { env.openList(listId) }) { Text(stringResource(R.string.nav_lists)) }
+                }) {
+                    ZIcon(R.drawable.ic_checklist, null, Modifier.padding(end = 8.dp).size(20.dp))
+                    Text(stringResource(if (d.shoppingListId != null) R.string.shopping_update else R.string.shopping_create), style = MaterialTheme.typography.labelLarge)
                 }
-                TextButton(onClick = { unfollowing = true }) { Text(stringResource(R.string.binder_stop), color = MaterialTheme.colorScheme.error) }
+                d.shoppingListId?.let { listId -> OutlineAction(stringResource(R.string.nav_lists), { env.openList(listId) }, icon = R.drawable.ic_list) }
+                TextButton(onClick = { unfollowing = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.binder_stop), color = MaterialTheme.colorScheme.error) }
             }
         }
         item {
             val counts = mapOf("all" to d.rows.size, "owned" to binder.owned, "missing" to binder.total - binder.owned)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(gap.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 PillChip(stringResource(R.string.shown_all, counts["all"]!!), shown == "all", { shown = "all" })
                 PillChip(stringResource(R.string.shown_missing, counts["missing"]!!), shown == "missing", { shown = "missing" })
                 PillChip(stringResource(R.string.shown_owned, counts["owned"]!!), shown == "owned", { shown = "owned" })
             }
         }
-        item { PillSearchField(search, { search = it }, stringResource(R.string.binder_search), Modifier.fillMaxWidth()) }
+        item { PillSearchField(search, { search = it }, stringResource(R.string.binder_search), gap.fillMaxWidth()) }
         val rows = binderRows(d.rows, shown, search)
-        if (rows.isEmpty()) item { Muted(stringResource(R.string.binder_no_card)) }
-        items(rows, key = { it.printingId }) { row ->
-            BinderRow(env, binder, row) {
+        if (rows.isEmpty()) item { MessageCard(stringResource(R.string.binder_no_card), null, icon = R.drawable.ic_search) }
+        itemsIndexed(rows, key = { _, it -> it.printingId }) { index, row ->
+            BinderRow(env, binder, row, Modifier.groupSegment(index == 0, index == rows.lastIndex)) {
                 // Ticking a missing card opens it to choose finish, language and condition;
                 // unticking an owned one removes a copy after a confirm.
                 if (row.quantity > 0) removing = row else env.openCard(row.cardId, row.printingId)
@@ -365,11 +368,11 @@ private fun filters(language: String?, finish: String?) = JsonObject(
 )
 
 @Composable
-private fun BinderRow(env: Env, binder: BinderOut, row: BinderRowOut, onTick: () -> Unit) {
+private fun BinderRow(env: Env, binder: BinderOut, row: BinderRowOut, modifier: Modifier = Modifier, onTick: () -> Unit) {
     val owned = row.quantity > 0
     val label = if (owned) stringResource(R.string.binder_remove_named, row.name) else stringResource(R.string.binder_add_named, row.name)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

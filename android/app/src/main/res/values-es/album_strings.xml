@@ -1,0 +1,40 @@
+<resources>
+    <string name="album_nav">Álbum</string>
+    <string name="album_catalog">Catálogo</string>
+    <string name="album_shopping">Compras</string>
+    <string name="album_cards">Mis cartas</string>
+    <string name="album_view_all">Ver todas</string>
+    <string name="album_storage">Organizar mi colección</string>
+    <string name="album_sections">Todas las secciones</string>
+    <string name="back">Atrás</string>
+    <string name="loading_label">Cargando</string>
+    <string name="album_group_collection">Colección</string>
+    <string name="album_group_organise">Organizar</string>
+    <string name="album_group_tracking">Seguimiento y preferencias</string>
+    <string name="album_value_estimated">Valor estimado</string>
+    <string name="album_scan_first">Escanear mi primera carta</string>
+    <string name="album_filter_game">Filtrar por juego</string>
+    <string name="album_my_copies">Mis ejemplares</string>
+    <string name="album_catalog_cards">Cartas del catálogo</string>
+    <string name="album_prices_by_finish">Precios por acabado</string>
+    <string name="album_rankings">Clasificaciones</string>
+    <string name="album_show">Mostrar</string>
+    <string name="album_manage_deck">Gestionar el mazo</string>
+    <string name="album_unavailable">No disponible</string>
+    <string name="album_gallery">Galería</string>
+    <string name="album_printing">Edición</string>
+    <string name="album_breakdown">Distribución</string>
+    <string name="album_sign_in">Iniciar sesión</string>
+    <string name="album_sign_in_help">Accede a tu colección en tu servidor Zukan.</string>
+    <string name="album_add_value">Valor estimado de lo añadido</string>
+    <plurals name="album_deck_reserved">
+        <item quantity="one">%1$d de %2$d carta reservada</item>
+        <item quantity="many">%1$d de %2$d cartas reservadas</item>
+        <item quantity="other">%1$d de %2$d cartas reservadas</item>
+    </plurals>
+    <plurals name="album_bought">
+        <item quantity="one">%1$d de %2$d comprada</item>
+        <item quantity="many">%1$d de %2$d compradas</item>
+        <item quantity="other">%1$d de %2$d compradas</item>
+    </plurals>
+</resources>

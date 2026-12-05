@@ -157,7 +157,6 @@
     <string name="binder_subtitle">Suivez des extensions et cochez les cartes que vous possédez.</string>
     <string name="binder_follow">Suivre une extension</string>
     <string name="binder_follow_action">Suivre</string>
-    <string name="binder_followed">Extension suivie</string>
     <string name="binder_empty">Aucune extension suivie. Suivez-en une pour voir les cartes qui vous manquent.</string>
     <string name="binder_filter_help">Seuls les exemplaires dans cette langue et cette finition cochent une carte.</string>
     <string name="binder_any_both">Toutes langues et finitions</string>

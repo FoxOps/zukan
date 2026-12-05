@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- German. Same keys as values/strings.xml; words as on the web interface (web/src/locales/de.json). -->
 <resources>
-    <string name="tagline">図鑑 · Karten-Enzyklopädie</string>
 
     <!-- Tabs -->
     <string name="tab_scan">Scannen</string>
-    <string name="tab_search">Suche</string>
     <string name="tab_settings">Einstellungen</string>
     <string name="undo">Rückgängig</string>
 
@@ -155,7 +153,6 @@
     <string name="apply_filters">Filter anwenden</string>
     <string name="collection_title">Meine Sammlung</string>
     <string name="collection_subtitle">Alle deine Karten an einem Ort</string>
-    <string name="all_cards">Alle Karten</string>
     <string name="error_title">Etwas ist schiefgelaufen</string>
     <string name="collection_empty_help">Scanne eine Karte oder finde sie in der Suche, um sie hinzuzufügen.</string>
     <string name="no_price">Kein Preis</string>
@@ -216,7 +213,6 @@
     <string name="remove_from_collection">Aus meiner Sammlung entfernen</string>
     <string name="copies">Exemplare</string>
     <string name="finish">Ausführung</string>
-    <string name="view_grid">Bildraster</string>
     <string name="view_list">Liste</string>
     <string name="export_csv">Exportieren (CSV)</string>
     <string name="export_failed">Export fehlgeschlagen: %1$s</string>
@@ -236,11 +232,9 @@
     <string name="interface_language">Sprache der Oberfläche</string>
     <string name="interface_language_help">Kartennamen und -bilder folgen ihr ebenfalls. Wird mit der Weboberfläche geteilt.</string>
     <!-- Shopping lists (Decks module) -->
-    <string name="tab_shopping">Listen</string>
     <string name="shopping_title">Einkaufslisten</string>
     <string name="shopping_subtitle">Deine eigenen Listen und die deiner Decks und verfolgten Sets</string>
     <string name="shopping_empty">Noch keine Einkaufsliste</string>
-    <string name="shopping_progress">Gekauft: %1$d / %2$d</string>
     <string name="shopping_complete">Erledigt</string>
     <string name="shopping_delete">Löschen</string>
     <string name="shopping_delete_title">Diese Liste löschen?</string>
