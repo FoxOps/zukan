@@ -33,6 +33,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 
 /**
  * Shared identity for holdings, printings, deck entries and binder entries.
@@ -133,6 +145,83 @@ fun AlbumSectionHeading(title: String, modifier: Modifier = Modifier, action: @C
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         action()
+    }
+}
+
+/**
+ * A setting or a choice shown as "label … value ›" (Settings, Finance breakdown, review of a
+ * copy). Tapping opens the owner's picker. Inside a [SettingsGroup], pass [inGroup] for the
+ * inner padding; [divider] draws the inset line under it.
+ */
+@Composable
+fun AlbumValueRow(
+    label: String,
+    value: String,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    inGroup: Boolean = true,
+    divider: Boolean = false,
+) {
+    val row = modifier.fillMaxWidth().let { if (onClick != null) it.clickable(role = Role.Button, onClick = onClick) else it }
+        .heightIn(min = 56.dp).padding(horizontal = if (inGroup) 16.dp else 0.dp, vertical = 12.dp)
+    Row(row, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false))
+        if (onClick != null) ZIcon(R.drawable.ic_chevron, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (divider) {
+        if (inGroup) GroupDivider() else HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+    }
+}
+
+/**
+ * One row of a bordered 20 dp panel drawn across the items of a lazy list: only the [first]
+ * row has the top corners, only the [last] one the bottom corners, and an inset divider
+ * separates the rows. Keep no spacing between the items of the group.
+ */
+@Composable
+fun Modifier.groupSegment(first: Boolean, last: Boolean): Modifier {
+    val fill = MaterialTheme.colorScheme.surfaceContainerLow
+    val line = MaterialTheme.colorScheme.outline
+    val radius = 20.dp
+    val shape = RoundedCornerShape(
+        topStart = if (first) radius else 0.dp, topEnd = if (first) radius else 0.dp,
+        bottomStart = if (last) radius else 0.dp, bottomEnd = if (last) radius else 0.dp,
+    )
+    return this
+        .drawBehind {
+            val r = radius.toPx()
+            val stroke = 1.dp.toPx()
+            val inset = 16.dp.toPx()
+            // A rounded box running past the open edges, cut at the row: side lines only.
+            val top = if (first) 0f else -2 * r
+            val bottom = if (last) size.height else size.height + 2 * r
+            clipRect {
+                drawRoundRect(fill, Offset(0f, top), Size(size.width, bottom - top), CornerRadius(r))
+                drawRoundRect(
+                    line, Offset(stroke / 2, top + stroke / 2), Size(size.width - stroke, bottom - top - stroke),
+                    CornerRadius(r), style = Stroke(stroke),
+                )
+            }
+            if (!last) drawLine(line, Offset(inset, size.height - stroke / 2), Offset(size.width - inset, size.height - stroke / 2), stroke)
+        }
+        .clip(shape)
+}
+
+/** Written state with an icon (deck rules, completion): leaf when [ok], error colours otherwise. */
+@Composable
+fun AlbumStatusPill(text: String, ok: Boolean, modifier: Modifier = Modifier) {
+    val leaf = Color(0xFF3C7255)
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = if (ok) leaf else MaterialTheme.colorScheme.errorContainer,
+        contentColor = if (ok) Color.White else MaterialTheme.colorScheme.onErrorContainer,
+        modifier = modifier,
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ZIcon(if (ok) R.drawable.ic_check else R.drawable.ic_close, null, Modifier.size(20.dp))
+            Text(text, style = MaterialTheme.typography.labelLarge)
+        }
     }
 }
 

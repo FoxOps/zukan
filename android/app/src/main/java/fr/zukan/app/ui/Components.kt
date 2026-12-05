@@ -61,13 +61,13 @@ import androidx.compose.ui.unit.sp
 import fr.zukan.app.R
 import fr.zukan.app.data.GameOut
 
-// Building blocks of the 2026-10 redesign (maquettes "Zukan GUI/Android GUI"): pill fields
-// and chips, gold actions, grouped settings rows, bottom sheets. Touch targets stay 48 dp
-// even where the drawn shape is smaller.
+// Building blocks of the L'Album design (designer kit "Android GUI v2"): 12 dp controls,
+// 16 dp cards, 20 dp panels, gold actions, grouped rows, bottom sheets. Touch targets stay
+// 48 dp even where the drawn shape is smaller.
 
-val CardShape = RoundedCornerShape(24.dp)
-val FieldShape = RoundedCornerShape(24.dp)
-private val RowShape = RoundedCornerShape(16.dp)
+val CardShape = RoundedCornerShape(20.dp)
+val FieldShape = RoundedCornerShape(12.dp)
+private val RowShape = RoundedCornerShape(12.dp)
 
 /** One of the redesign's line icons (res/drawable/ic_*.xml), in the content colour. */
 @Composable
@@ -78,24 +78,42 @@ fun ZIcon(@DrawableRes id: Int, contentDescription: String?, modifier: Modifier 
 /** Opens the side menu (☰): set by the app around its screens, null on the login screen. */
 val LocalOpenMenu = staticCompositionLocalOf<(() -> Unit)?> { null }
 
-/** Big title, short subtitle and the mascot, on top of each tab (pages inside a tab leave
- * the mascot out); tabs also get the menu button (☰) above the title. */
+/** Goes back from a top-level screen (to the Album): set by the app, null on the Album itself. */
+val LocalBack = staticCompositionLocalOf<(() -> Unit)?> { null }
+
+/** "‹ Back" on the left, the menu (☰) on the right: the top of every L'Album page. */
+@Composable
+fun PageTopRow(onBack: (() -> Unit)?, backLabel: String? = null, actions: @Composable () -> Unit = {}) {
+    val openMenu = LocalOpenMenu.current
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) {
+            TextButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp).heightIn(min = 48.dp)) {
+                ZIcon(R.drawable.ic_chevron, null, Modifier.size(20.dp).graphicsLayer { rotationZ = 180f }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    backLabel ?: stringResource(R.string.back),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Box(Modifier.weight(1f))
+        actions()
+        if (openMenu != null) {
+            IconButton(onClick = openMenu, modifier = Modifier.offset(x = 12.dp)) { ZIcon(R.drawable.ic_menu, stringResource(R.string.menu_open)) }
+        }
+    }
+}
+
+/** Page title (Nunito 800, 32 sp, two lines allowed) and a short subtitle. [mascot] (top-level
+ * screens): the "‹ Back / ☰" row above; pages inside a screen put their own [BackRow] there. */
 @Composable
 fun ScreenHeader(title: String, subtitle: String?, modifier: Modifier = Modifier, mascot: Boolean = true) {
-    val openMenu = LocalOpenMenu.current.takeIf { mascot }
-    Column(modifier.fillMaxWidth()) {
-        if (openMenu != null) {
-            IconButton(onClick = openMenu, modifier = Modifier.padding(top = 8.dp).offset(x = (-12).dp)) {
-                ZIcon(R.drawable.ic_menu, stringResource(R.string.menu_open))
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(top = if (openMenu != null) 0.dp else 16.dp), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.displaySmall, modifier = Modifier.semantics { heading() })
-                subtitle?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            }
-            if (mascot) Image(painterResource(R.drawable.zukan_mascot), contentDescription = null, modifier = Modifier.size(56.dp))
-        }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (mascot) PageTopRow(LocalBack.current)
+        Text(title, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.semantics { heading() })
+        subtitle?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -117,7 +135,7 @@ fun PillSearchField(value: String, onValueChange: (String) -> Unit, placeholder:
         colors = OutlinedTextFieldDefaults.colors(
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+            unfocusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
             focusedBorderColor = MaterialTheme.colorScheme.onSurface,
             unfocusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
             focusedLeadingIconColor = MaterialTheme.colorScheme.onSurface,
@@ -137,7 +155,7 @@ fun FilterButton(active: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.size(56.dp).clip(FieldShape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .border(1.dp, MaterialTheme.colorScheme.outline, FieldShape)
+            .border(1.dp, MaterialTheme.colorScheme.onSurfaceVariant, FieldShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics {
                 contentDescription = label
@@ -164,7 +182,7 @@ fun PillChip(
     Surface(
         selected = selected,
         onClick = onClick,
-        shape = CircleShape,
+        shape = FieldShape,
         color = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
         contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
         border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
@@ -212,30 +230,49 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Rounded card holding settings rows. */
+/** Bordered 20 dp panel holding rows (settings, sections, rankings). */
 @Composable
 fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
-    Surface(shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Column(content = content)
     }
 }
 
-/** Setting name with its current value and a chevron; a divider under all but the last. */
+/** Icon on a tinted tile, title, optional value under it and a chevron; a divider under all
+ * but the last. */
 @Composable
 fun SettingsRow(@DrawableRes icon: Int, title: String, value: String?, onClick: () -> Unit, divider: Boolean = false) {
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ZIcon(icon, null)
+        IconTile(icon)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontSize = 18.sp)
+            Text(title, style = MaterialTheme.typography.titleLarge, fontSize = 18.sp)
             value?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
-        ZIcon(R.drawable.ic_chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        ZIcon(R.drawable.ic_chevron, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if (divider) HorizontalDivider(Modifier.padding(start = 56.dp, end = 16.dp), color = MaterialTheme.colorScheme.outline)
+    if (divider) GroupDivider()
+}
+
+/** Inset divider between the rows of a [SettingsGroup]. */
+@Composable
+fun GroupDivider() = HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outline)
+
+/** A line icon on a 48 dp tinted tile (rows of More, Finance rankings, Settings). */
+@Composable
+fun IconTile(@DrawableRes icon: Int) {
+    Box(
+        Modifier.size(48.dp).clip(FieldShape).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        contentAlignment = Alignment.Center,
+    ) { ZIcon(icon, null) }
 }
 
 /** Field-like row opening a list of choices (language, sort, set). */
@@ -283,7 +320,7 @@ fun ChoiceRow(text: String, selected: Boolean, onClick: () -> Unit, enabled: Boo
     }
 }
 
-/** − quantity + on a cream pill (48 dp buttons). */
+/** − quantity + in a bordered 12 dp box (48 dp buttons). */
 @Composable
 fun QuantityStepper(
     quantity: Int,
@@ -294,11 +331,12 @@ fun QuantityStepper(
     canIncrease: Boolean = true,
 ) {
     Row(
-        modifier.clip(RowShape).background(MaterialTheme.colorScheme.background),
+        modifier.clip(RowShape).background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .border(1.dp, MaterialTheme.colorScheme.onSurfaceVariant, RowShape),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onMinus, enabled = canDecrease) { ZIcon(R.drawable.ic_minus, stringResource(R.string.less)) }
-        Text("$quantity", style = MaterialTheme.typography.labelLarge, modifier = Modifier.sizeIn(minWidth = 20.dp))
+        Text("$quantity", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.sizeIn(minWidth = 28.dp))
         IconButton(onClick = onPlus, enabled = canIncrease) { ZIcon(R.drawable.ic_plus, stringResource(R.string.more)) }
     }
 }
@@ -379,27 +417,54 @@ fun ColumnScope.FilterFooter(onReset: () -> Unit, onApply: () -> Unit) {
     GoldButton(stringResource(R.string.apply_filters), onApply)
 }
 
-/** Rounded card for empty and error states. */
+/** Empty, error and info states: bordered panel, icon (or small picture) beside the title,
+ * text and the recovery action under it. */
 @Composable
-fun MessageCard(title: String, text: String?, modifier: Modifier = Modifier, picture: (@Composable () -> Unit)? = null, action: (@Composable () -> Unit)? = null) {
-    Surface(shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier.fillMaxWidth()) {
-        Column(
-            Modifier.padding(horizontal = 24.dp, vertical = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            picture?.invoke()
-            Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-            text?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
+fun MessageCard(
+    title: String,
+    text: String?,
+    modifier: Modifier = Modifier,
+    picture: (@Composable () -> Unit)? = null,
+    @DrawableRes icon: Int? = null,
+    action: (@Composable () -> Unit)? = null,
+) {
+    Surface(
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(horizontal = 20.dp, vertical = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            when {
+                icon != null -> ZIcon(icon, null)
+                picture != null -> Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { picture() }
             }
-            action?.invoke()
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                text?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                action?.invoke()
+            }
         }
+    }
+}
+
+/** Secondary action of the design: outlined 12 dp button with an optional icon. */
+@Composable
+fun OutlineAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null, enabled: Boolean = true) {
+    androidx.compose.material3.OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = FieldShape,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant),
+        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        modifier = modifier.heightIn(min = 48.dp),
+    ) {
+        if (icon != null) ZIcon(icon, null, Modifier.padding(end = 8.dp).size(20.dp))
+        Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
 

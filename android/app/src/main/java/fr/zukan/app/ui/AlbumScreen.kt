@@ -1,5 +1,6 @@
 package fr.zukan.app.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
@@ -11,9 +12,11 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -26,7 +29,8 @@ import kotlinx.coroutines.coroutineScope
 
 private data class AlbumSnapshot(val value: ValueOut, val shelf: List<ItemOut>)
 
-/** Stock and market data are read from the signed-in instance. Opening a tile preserves its lot. */
+/** Home (ref. 01-album). Stock and market data are read from the signed-in instance; opening a
+ * tile opens that exact lot. ☰ opens the side menu. */
 @Composable
 fun AlbumScreen(
     env: Env,
@@ -35,7 +39,6 @@ fun AlbumScreen(
     onFinance: () -> Unit,
     onDecks: () -> Unit,
     onBinder: () -> Unit,
-    onMenu: () -> Unit,
     onCard: (ItemOut) -> Unit,
 ) {
     val api = env.api
@@ -56,30 +59,38 @@ fun AlbumScreen(
         }.onSuccess { snapshot = it }.onFailure { failure = message(it) }
     }
     val data = snapshot
+    val openMenu = LocalOpenMenu.current
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                AlbumBrandSignature()
-                IconButton(onClick = onMenu) { ZIcon(R.drawable.ic_menu, stringResource(R.string.menu_open)) }
+                AlbumBrandSignature(Modifier.weight(1f, fill = false))
+                if (openMenu != null) IconButton(onClick = openMenu) { ZIcon(R.drawable.ic_menu, stringResource(R.string.menu_open)) }
             }
         }
         item {
             AlbumSurface {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.collection_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
-                        data?.value?.quantity?.let { Text(pluralStringResource(R.plurals.cards_count, it, it)) }
+                        data?.value?.quantity?.let {
+                            Text(pluralStringResource(R.plurals.cards_count, it, it), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
+                    // Decorative fan of the latest cards; big fonts give its room to the text.
                     if (data != null && LocalDensity.current.fontScale < 1.5f) {
                         val art = data.shelf.filter { it.image != null }
-                        if (art.isNotEmpty()) Box(Modifier.width(116.dp).height(104.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+                        if (art.isNotEmpty()) Box(Modifier.width(124.dp).height(112.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
                             art.forEachIndexed { index, item ->
                                 val offset = index - (art.size - 1) / 2f
-                                CardPicture(thumbLink(item.image), env.imageUrl, env.imageLoader, Modifier.offset(x = (offset * 22).dp).width(56.dp).rotate(offset * 12f))
+                                CardPicture(
+                                    thumbLink(item.image), env.imageUrl, env.imageLoader,
+                                    Modifier.offset(x = (offset * 24).dp).width(60.dp).rotate(offset * 12f),
+                                    landscape = item.orientation == "landscape",
+                                )
                             }
                         }
                     }
@@ -92,18 +103,30 @@ fun AlbumScreen(
         if (data != null) {
             item {
                 AlbumSectionHeading(stringResource(R.string.album_cards)) {
-                    TextButton(onClick = onCollection) { Text(stringResource(R.string.album_view_all)) }
+                    TextButton(onClick = onCollection, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.album_view_all), style = MaterialTheme.typography.labelLarge)
+                    }
                 }
             }
-            if (data.shelf.isEmpty()) item { MessageCard(stringResource(R.string.collection_empty), stringResource(R.string.collection_empty_help)) }
-            else item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    data.shelf.forEach { item ->
-                        AlbumShelfCard(
-                            shownName(item.name, item.translation),
-                            listOfNotNull(item.set?.code, item.collectorNumber).joinToString(" "),
-                            { onCard(item) }, Modifier.weight(1f),
-                        ) { CardPicture(thumbLink(item.image), env.imageUrl, env.imageLoader, Modifier.width(64.dp), landscape = item.orientation == "landscape") }
+            if (data.shelf.isEmpty()) {
+                item {
+                    MessageCard(
+                        stringResource(R.string.collection_empty), stringResource(R.string.collection_empty_help), icon = R.drawable.ic_collection,
+                        action = { GoldButton(stringResource(R.string.album_scan_first), onScan, Modifier.wrapContentWidth(), icon = R.drawable.ic_scan) },
+                    )
+                }
+            } else {
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        data.shelf.forEach { item ->
+                            AlbumShelfCard(
+                                shownName(item.name, item.translation),
+                                listOfNotNull(item.set?.code, item.collectorNumber).joinToString(" "),
+                                { onCard(item) }, Modifier.weight(1f),
+                            ) { CardPicture(thumbLink(item.image), env.imageUrl, env.imageLoader, Modifier.width(72.dp), landscape = item.orientation == "landscape") }
+                        }
+                        // Keep tiles the same width when there are fewer than three.
+                        repeat(3 - data.shelf.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
@@ -112,19 +135,40 @@ fun AlbumScreen(
             item { AlbumSectionHeading(stringResource(R.string.album_storage)) }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if ("decks" in env.modules) OutlinedButton(onClick = onDecks, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.nav_decks)) }
-                    if ("binder" in env.modules) OutlinedButton(onClick = onBinder, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.nav_binder)) }
+                    if ("decks" in env.modules) OutlineAction(stringResource(R.string.nav_decks), onDecks, Modifier.weight(1f), icon = R.drawable.ic_deck)
+                    if ("binder" in env.modules) OutlineAction(stringResource(R.string.nav_binder), onBinder, Modifier.weight(1f), icon = R.drawable.ic_binder)
                 }
             }
         }
         data?.value?.let { v ->
             item {
-                AlbumSectionHeading(stringResource(R.string.collection_value)) {
-                    TextButton(onClick = onFinance) { Text(stringResource(R.string.nav_finance)) }
-                }
-                Text(money(v.total, v.currency), style = MaterialTheme.typography.headlineSmall)
-                v.totals.filter { it.currency != v.currency }.forEach { Text(money(it.total, it.currency)) }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                ValueLine(v, env, onFinance)
             }
         }
+    }
+}
+
+/** "Estimated value · source · currency … amount ›" opening Finance; other currencies keep
+ * their own totals under it. */
+@Composable
+private fun ValueLine(v: ValueOut, env: Env, onFinance: () -> Unit) {
+    val source = env.games.flatMap { it.priceSources }.firstOrNull { it.id == env.priceSources.firstOrNull() }?.name
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onFinance).heightIn(min = 64.dp).padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.album_value_estimated), style = MaterialTheme.typography.titleMedium)
+            Text(listOfNotNull(source, v.currency).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(money(v.total, v.currency), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.End)
+            v.totals.filter { it.currency != v.currency }.forEach {
+                Text(money(it.total, it.currency), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        ZIcon(R.drawable.ic_chevron, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

@@ -30,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -47,25 +49,26 @@ import java.io.File
 
 // Pieces shared by the screens the web had first (Android 0.22).
 
-/** "← Back" and the page's actions, above a page inside a screen. */
+/** "‹ [label]", the page's actions and ☰, above a page inside a screen. */
 @Composable
 fun BackRow(label: String, onBack: () -> Unit, actions: @Composable () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = onBack) { Text("← $label") }
-        Box(Modifier.weight(1f))
-        actions()
+    PageTopRow(onBack, label, actions)
+}
+
+/** Loading state: a spinner on a gold track, announced by TalkBack. */
+@Composable
+fun Loading(modifier: Modifier = Modifier) {
+    val label = stringResource(R.string.loading_label)
+    Box(modifier.fillMaxWidth().padding(32.dp).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(color = MaterialTheme.colorScheme.onSurface, trackColor = MaterialTheme.colorScheme.primaryContainer)
     }
 }
 
-@Composable
-fun Loading(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-}
-
+/** Load error with "Try again" (the page keeps what was typed). */
 @Composable
 fun ErrorCard(message: String?, onRetry: () -> Unit) {
-    MessageCard(stringResource(R.string.error_title), message, action = {
-        OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.try_again)) }
+    MessageCard(stringResource(R.string.error_title), message, icon = R.drawable.ic_refresh, action = {
+        OutlineAction(stringResource(R.string.try_again), onRetry, icon = R.drawable.ic_refresh)
     })
 }
 
