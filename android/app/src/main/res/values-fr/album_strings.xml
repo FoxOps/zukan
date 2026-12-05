@@ -1,0 +1,9 @@
+<resources>
+    <string name="album_nav">Album</string>
+    <string name="album_catalog">Catalogue</string>
+    <string name="album_shopping">Achats</string>
+    <string name="album_cards">Mes cartes</string>
+    <string name="album_view_all">Tout voir</string>
+    <string name="album_storage">Mon rangement</string>
+    <string name="album_sections">Toutes les rubriques</string>
+</resources>

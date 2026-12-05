@@ -285,27 +285,43 @@ fun ChoiceRow(text: String, selected: Boolean, onClick: () -> Unit, enabled: Boo
 
 /** − quantity + on a cream pill (48 dp buttons). */
 @Composable
-fun QuantityStepper(quantity: Int, onMinus: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Modifier) {
+fun QuantityStepper(
+    quantity: Int,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit,
+    modifier: Modifier = Modifier,
+    canDecrease: Boolean = true,
+    canIncrease: Boolean = true,
+) {
     Row(
         modifier.clip(RowShape).background(MaterialTheme.colorScheme.background),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onMinus) { ZIcon(R.drawable.ic_minus, stringResource(R.string.less)) }
-        Text("$quantity", style = MaterialTheme.typography.titleMedium, modifier = Modifier.sizeIn(minWidth = 20.dp))
-        IconButton(onClick = onPlus) { ZIcon(R.drawable.ic_plus, stringResource(R.string.more)) }
+        IconButton(onClick = onMinus, enabled = canDecrease) { ZIcon(R.drawable.ic_minus, stringResource(R.string.less)) }
+        Text("$quantity", style = MaterialTheme.typography.labelLarge, modifier = Modifier.sizeIn(minWidth = 20.dp))
+        IconButton(onClick = onPlus, enabled = canIncrease) { ZIcon(R.drawable.ic_plus, stringResource(R.string.more)) }
     }
 }
 
-/** Full-width gold call to action. */
+/** Full-width gold call to action; optional decorative icon shares the adjacent label. */
 @Composable
-fun GoldButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun GoldButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    @DrawableRes icon: Int? = null,
+) {
     Button(
         onClick = onClick,
         enabled = enabled,
         colors = ctaColors(),
-        shape = FieldShape,
-        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
-    ) { Text(text, style = MaterialTheme.typography.titleMedium, fontSize = 18.sp) }
+        shape = MaterialTheme.shapes.small,
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+    ) {
+        if (icon != null) ZIcon(icon, null, Modifier.padding(end = 8.dp))
+        Text(text, style = MaterialTheme.typography.labelLarge)
+    }
 }
 
 /** Bottom sheet with a title, a close button, scrolling content and an optional footer. */

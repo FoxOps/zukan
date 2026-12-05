@@ -255,7 +255,10 @@ fun ResultPanel(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.copies), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            QuantityStepper(quantity, onMinus = { if (quantity > 1) quantity-- }, onPlus = { if (quantity < 99) quantity++ })
+            QuantityStepper(
+                quantity, onMinus = { if (quantity > 1) quantity-- }, onPlus = { if (quantity < 99) quantity++ },
+                canDecrease = quantity > 1, canIncrease = quantity < 99,
+            )
         }
         GoldButton(
             stringResource(R.string.add_to_collection),

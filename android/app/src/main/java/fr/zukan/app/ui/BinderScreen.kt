@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -92,18 +91,9 @@ private fun filterLabel(env: Env, binder: BinderOut): String {
 
 @Composable
 private fun BinderProgress(binder: BinderOut) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        LinearProgressIndicator(
-            progress = { if (binder.total > 0) binder.owned.toFloat() / binder.total else 0f },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            stringResource(R.string.binder_progress, binder.owned, binder.total) +
-                if (binder.total > 0 && binder.owned >= binder.total) " · " + stringResource(R.string.shopping_complete) else "",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    val label = stringResource(R.string.binder_progress, binder.owned, binder.total) +
+        if (binder.total > 0 && binder.owned >= binder.total) " · " + stringResource(R.string.shopping_complete) else ""
+    LabeledProgress(label, binder.owned, binder.total)
 }
 
 @Composable

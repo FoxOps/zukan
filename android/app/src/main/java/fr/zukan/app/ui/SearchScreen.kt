@@ -176,9 +176,11 @@ private fun ResultCard(card: CardSummaryOut, games: List<GameOut>, imageUrl: (St
     val name = shownName(card.name, card.translation)
     Surface(onClick = { onPick(card) }, shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            CardPicture(thumbLink(card.image), imageUrl, imageLoader, Modifier.width(52.dp), landscape = card.orientation == "landscape", contentDescription = name.text)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(name, style = MaterialTheme.typography.titleMedium, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            CardIdentityRow(
+                name = name,
+                modifier = Modifier.weight(1f),
+                thumbnail = { CardPicture(thumbLink(card.image), imageUrl, imageLoader, Modifier.width(52.dp), landscape = card.orientation == "landscape") },
+            ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     ColorSymbols(game, card.colors, imageUrl, imageLoader, size = 14)
                     RarityBadge(game, card.rarity, card.rarityCode, imageUrl, imageLoader)
