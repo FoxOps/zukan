@@ -17,7 +17,7 @@ from sqlalchemy.orm import selectinload
 
 from app.api.catalog import back_image_link, load_names, orientation, show_card, show_printing
 from app.api.collection import copy_image
-from app.api.deps import SessionDep
+from app.api.deps import SessionDep, conflict
 from app.api.shopping import ShoppingSyncOut, sync_out
 from app.models import (
     Card,
@@ -127,7 +127,7 @@ class DeckIn(BaseModel):
     format: FormatId
 
     @model_validator(mode="after")
-    def _format_of_game(self) -> "DeckIn":
+    def _format_of_game(self) -> DeckIn:
         if self.format not in GAMES[self.game_id]:
             raise ValueError(f"Format '{self.format}' is not a format of {self.game_id}")
         return self
@@ -651,20 +651,31 @@ async def _own(session: SessionDep, user: User, deck_id: int, lock: bool = False
     return found
 
 
+async def _deck_cards(
+    session: SessionDep, deck: Deck
+) -> tuple[dict[int, Card], dict[int, list[DeckCard]]]:
+    """The deck's cards (with printings and sets) and each card's lines, in display order."""
+    by_card: dict[int, list[DeckCard]] = {}
+    for e in deck.cards:
+        by_card.setdefault(e.card_id, []).append(e)
+    cards = {
+        c.id: c
+        for c in await session.scalars(
+            select(Card)
+            .where(Card.id.in_(by_card))
+            .options(selectinload(Card.printings).selectinload(Printing.set))
+        )
+    }
+    return cards, {card_id: _sorted_lines(lines) for card_id, lines in by_card.items()}
+
+
 async def _detail(session: SessionDep, user: User, deck_id: int) -> DeckDetailOut:
     deck = await _own(session, user, deck_id)
     report, rule_entries = await _check(session, deck)
     rule_cards = {e.card.card_id: e.card for e in rule_entries}
     fmt = FORMATS.get(deck.format)
-    card_ids = {e.card_id for e in deck.cards}
-    cards = {
-        c.id: c
-        for c in await session.scalars(
-            select(Card)
-            .where(Card.id.in_(card_ids))
-            .options(selectinload(Card.printings).selectinload(Printing.set))
-        )
-    }
+    cards, lines_by_card = await _deck_cards(session, deck)
+    card_ids = set(lines_by_card)
     stock = await decks.stock(session, deck, card_ids)
     card_names, printing_names = await load_names(session, card_ids)
     allocated_images, printing_images = await _allocated_images(session, deck, user.language)
@@ -676,7 +687,7 @@ async def _detail(session: SessionDep, user: User, deck_id: int) -> DeckDetailOu
         front, front_printing = allocated_images.get(card_id, (shown.image, shown.printing))
         counts = stock[card_id]
         quantities: dict[str, int] = {}
-        card_lines = _sorted_lines([e for e in deck.cards if e.card_id == card_id])
+        card_lines = lines_by_card[card_id]
         for e in card_lines:
             quantities[e.section] = quantities.get(e.section, 0) + e.quantity
         allocated = decks.line_allocations(
@@ -764,10 +775,6 @@ async def _detail(session: SessionDep, user: User, deck_id: int) -> DeckDetailOu
             )
         ),
     )
-
-
-def _conflict(exc: Exception) -> HTTPException:
-    return HTTPException(status.HTTP_409_CONFLICT, str(exc))
 
 
 def _format_out(fmt: deck_rules.Format) -> DeckFormatOut:
@@ -947,7 +954,7 @@ async def allocate(
         await decks.allocate(session, deck, body.card_id, body.quantity, body.item_id)
     except decks.AllocationError as exc:
         await session.rollback()
-        raise _conflict(exc) from exc
+        raise conflict(exc) from exc
     await session.commit()
     return await _detail(session, user, deck_id)
 
@@ -962,7 +969,7 @@ async def release(
         await decks.release(session, deck, body.card_id, body.quantity, body.item_id)
     except decks.AllocationError as exc:
         await session.rollback()
-        raise _conflict(exc) from exc
+        raise conflict(exc) from exc
     await session.commit()
     return await _detail(session, user, deck_id)
 
@@ -1061,15 +1068,8 @@ async def export_deck(
     any printing take their allocated copies' printings, Pokémon ones the newest printing
     for the copies not allocated (Pokémon TCG Live needs one)."""
     deck = await _own(session, user, deck_id)
-    card_ids = {e.card_id for e in deck.cards}
-    cards = {
-        c.id: c
-        for c in await session.scalars(
-            select(Card)
-            .where(Card.id.in_(card_ids))
-            .options(selectinload(Card.printings).selectinload(Printing.set))
-        )
-    }
+    cards, lines_by_card = await _deck_cards(session, deck)
+    card_ids = set(lines_by_card)
     printings = {p.id: p for c in cards.values() for p in c.printings}
     stock = await decks.stock(session, deck, card_ids)
     pokemon = deck.game_id.startswith("pokemon")
@@ -1079,7 +1079,7 @@ async def export_deck(
         card_ids, key=lambda c: (order.index(_group(cards[c])), cards[c].name.casefold())
     ):
         card = cards[card_id]
-        card_lines = _sorted_lines([e for e in deck.cards if e.card_id == card_id])
+        card_lines = lines_by_card[card_id]
         parts = decks.line_printings(
             [(e.printing_id, e.quantity) for e in card_lines],
             stock[card_id].allocated_by_printing,
@@ -1133,15 +1133,8 @@ async def _shopping_lines(
 ) -> list[shopping.ShoppingLine]:
     """Copies the deck misses (`decks.line_missing`), by card in the decklist's order:
     one line per printing asked for, or for any printing."""
-    card_ids = {e.card_id for e in deck.cards}
-    cards = {
-        c.id: c
-        for c in await session.scalars(
-            select(Card)
-            .where(Card.id.in_(card_ids))
-            .options(selectinload(Card.printings).selectinload(Printing.set))
-        )
-    }
+    cards, lines_by_card = await _deck_cards(session, deck)
+    card_ids = set(lines_by_card)
     stock = await decks.stock(session, deck, card_ids)
     card_names, printing_names = await load_names(session, card_ids)
     order = _groups(deck.game_id)
@@ -1153,7 +1146,7 @@ async def _shopping_lines(
         if not counts.missing:
             continue
         card = cards[card_id]
-        card_lines = _sorted_lines([e for e in deck.cards if e.card_id == card_id])
+        card_lines = lines_by_card[card_id]
         wanted = [(e.printing_id, e.quantity) for e in card_lines]
         missing = decks.line_missing(
             wanted,
@@ -1291,9 +1284,11 @@ async def import_cards(
     if body.replace:
         await session.execute(delete(DeckCard).where(DeckCard.deck_id == deck.id))
         current = {}
-    for (card_id, section, printing_id), quantity in wanted.items():
-        total = min(MAX_COPIES, current.get((card_id, section, printing_id), 0) + quantity)
-        await decks.set_line(session, deck, card_id, section, printing_id, total)
+    await decks.set_lines(
+        session,
+        deck,
+        {key: min(MAX_COPIES, current.get(key, 0) + quantity) for key, quantity in wanted.items()},
+    )
     if body.replace:
         await decks.release_excess(session, deck, before | card_ids)
     deck.updated_at = func.now()

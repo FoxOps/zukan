@@ -17,13 +17,13 @@ TCGplayer from tcgcsv (gap source, TCGplayer ids).
 import logging
 import re
 from collections.abc import AsyncIterator
-from datetime import date
 from pathlib import Path
 from typing import Any
 
 import httpx
 
 from app.core.http import get_with_retry
+from app.core.values import parse_date
 from app.games import cardmarket
 from app.games.base import (
     CardData,
@@ -89,13 +89,6 @@ def rules_text(text: str | None) -> str | None:
     for symbol, word in _SYMBOLS.items():
         text = text.replace(symbol, word)
     return text
-
-
-def _date(value: str | None) -> date | None:
-    try:
-        return date.fromisoformat(value) if value else None
-    except ValueError:
-        return None
 
 
 def _finishes(foil_types: list[str]) -> list[str]:
@@ -172,7 +165,7 @@ def build_catalog(by_lang: dict[str, dict[str, Any]]) -> CatalogBatch:
             code=code,
             name=raw.get("name") or code,
             lang="en",
-            release_date=_date(raw.get("releaseDate")),
+            release_date=parse_date(raw.get("releaseDate")),
             total=(raw.get("cardCounts") or {}).get("base") or None,
         )
     translated = {
@@ -222,7 +215,7 @@ def build_catalog(by_lang: dict[str, dict[str, Any]]) -> CatalogBatch:
                 code=set_code,
                 name=f"Promos {set_code}",
                 lang="en",
-                release_date=_date(raw.get("allowedInTournamentsFromDate")),
+                release_date=parse_date(raw.get("allowedInTournamentsFromDate")),
             )
         links = raw.get("externalLinks") or {}
         market_ids = {

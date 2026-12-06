@@ -38,16 +38,6 @@ def display_name(lang: str) -> ColumnElement[str]:
     return func.coalesce(best, Card.name)
 
 
-async def display_names(
-    session: AsyncSession, card_ids: Iterable[int], lang: str
-) -> dict[int, str]:
-    ids = set(card_ids)
-    if not ids:
-        return {}
-    rows = await session.execute(select(Card.id, display_name(lang)).where(Card.id.in_(ids)))
-    return {card_id: name for card_id, name in rows}
-
-
 def sort_name_query(game_id: str | None = None, card_ids: Iterable[int] | None = None) -> Update:
     """UPDATE setting `Card.sort_name` of a game's cards, of some cards, or of all: its
     Latin name in the "first available language" order (`scripts.LANG_ORDER`), names of

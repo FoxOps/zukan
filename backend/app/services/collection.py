@@ -453,8 +453,7 @@ async def value_history(
     history = []
     day = start
     while day <= end:
-        for key, trend in changes.get(day, []):
-            current[key] = trend
+        current.update(changes.get(day, []))
         total = Decimal(0)
         for item in items:
             price = item.manual_price

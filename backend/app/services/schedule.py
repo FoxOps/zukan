@@ -89,7 +89,7 @@ def default_timezone() -> str:
     name = get_settings().schedule_timezone
     try:
         ZoneInfo(name)
-    except (ZoneInfoNotFoundError, ValueError):
+    except ZoneInfoNotFoundError, ValueError:
         log.warning("TCG_SCHEDULE_TIMEZONE %r unknown, using UTC", name)
         return "UTC"
     return name

@@ -11,8 +11,9 @@ Each source lists the games it covers by its own key (TCGplayer category 89, slu
 override that mapping, so a new game needs no change here.
 """
 
+import logging
 import re
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from functools import lru_cache
@@ -23,6 +24,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
+from app.core.budget import BudgetSpent
 from app.core.db import get_sessionmaker
 from app.games.base import (
     CardData,
@@ -38,6 +40,8 @@ from app.games.base import (
     registry,
 )
 from app.models import GapCheck
+
+log = logging.getLogger(__name__)
 
 ENTRY_POINT_GROUP = "zukan.sources"
 
@@ -452,3 +456,31 @@ async def remember(source_id: str, game_id: str, set_ext: str, gaps: int) -> Non
             )
         )
         await session.commit()
+
+
+async def check_gap_sets(
+    source_id: str,
+    label: str,
+    game_id: str,
+    index: CatalogIndex,
+    gaps: dict[str, int],
+    read_sets: Callable[[], Awaitable[list[ExternalSet]]],
+    read_cards: Callable[[Any], Awaitable[list[ExternalPrinting]]],
+    retry: str,
+) -> AsyncIterator[SecondaryBatch]:
+    """Run of a gap source with a request quota: its sets matched to ours, then those
+    with gaps checked (most gaps first, in case the quota runs out) and remembered. Stops
+    when the quota is spent; `retry` says when the rest is tried."""
+    try:
+        matches = match_sets(index.sets, await read_sets(), game_id)
+        stored = stored_by_set(index)
+        wanted = sorted(
+            ((key, ext) for key, ext in matches.items() if ext in gaps),
+            key=lambda pair: -gaps[pair[1]],
+        )
+        log.info("%s %s: %s sets with gaps matched", label, game_id, len(wanted))
+        for key, set_ext in wanted:
+            yield check_set(game_id, source_id, stored[set_ext], await read_cards(key))
+            await remember(source_id, game_id, set_ext, gaps[set_ext])
+    except BudgetSpent as exc:
+        log.warning("%s; the rest waits for %s", exc, retry)

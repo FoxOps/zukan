@@ -13,8 +13,6 @@ quotes for printings no other source priced today (`app.prices.tcgplayer`).
 import asyncio
 import logging
 from collections.abc import AsyncIterator
-from datetime import datetime
-from decimal import Decimal
 from typing import Any
 
 import httpx
@@ -23,6 +21,7 @@ from sqlalchemy import select
 from app.core.db import get_sessionmaker
 from app.core.http import get_with_retry
 from app.core.text import plain_text
+from app.core.values import parse_date, to_price
 from app.games.base import CatalogIndex, PriceQuote, SecondaryBatch, SetData, registry
 from app.models import CardSet
 from app.prices.base import MarketTarget
@@ -50,17 +49,13 @@ CATEGORIES = {"mtg": 1, "pokemon": 3, "sorcery": 77, "riftbound": 89}
 _TEXT_FIELDS = ("OracleText", "Description", "CardText")
 
 
-def _released(value: str | None):
-    return datetime.fromisoformat(value).date() if value else None
-
-
 def parse_groups(raw: list[dict[str, Any]]) -> list[ExternalSet]:
     return [
         ExternalSet(
             key=g["groupId"],
             name=g["name"],
             codes=[g["abbreviation"]] if g.get("abbreviation") else [],
-            release_date=_released(g.get("publishedOn")),
+            release_date=parse_date(g.get("publishedOn")),
         )
         for g in raw
     ]
@@ -130,10 +125,6 @@ class TcgcsvSource:
             )
 
 
-def _price(value: Any) -> Decimal | None:
-    return Decimal(str(value)) if value else None
-
-
 async def fetch_prices(
     http: httpx.AsyncClient, game_id: str, targets: list[MarketTarget]
 ) -> AsyncIterator[list[PriceQuote]]:
@@ -175,9 +166,9 @@ async def fetch_prices(
                         target.set_external_id,
                         target.printing_external_id,
                         finish,
-                        trend=_price(price.get("marketPrice")),
-                        low=_price(price.get("lowPrice")),
-                        avg=_price(price.get("midPrice")),
+                        trend=to_price(price.get("marketPrice")),
+                        low=to_price(price.get("lowPrice")),
+                        avg=to_price(price.get("midPrice")),
                         currency="USD",
                         source="tcgplayer",
                     )

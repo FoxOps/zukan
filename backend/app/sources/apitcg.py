@@ -9,25 +9,22 @@ incomplete first.
 
 import logging
 from collections.abc import AsyncIterator
-from datetime import datetime
 from typing import Any
 
 import httpx
 
-from app.core.budget import BudgetSpent, RequestBudget
+from app.core.budget import RequestBudget
 from app.core.config import api_token, get_settings
 from app.core.text import plain_text
+from app.core.values import parse_date
 from app.games.base import CatalogIndex, SecondaryBatch
 from app.sources.base import (
     BoundSource,
     ExternalPrinting,
     ExternalSet,
-    check_set,
+    check_gap_sets,
     game_key,
-    match_sets,
-    remember,
     sets_with_gaps,
-    stored_by_set,
     unchecked,
 )
 
@@ -38,33 +35,14 @@ PAGE_SIZE = 100
 # Their slug of each game we have.
 GAMES = {"mtg": "magic", "pokemon": "pokemon", "riftbound": "riftbound"}
 # Every game they have (for future games: map our id to one of these in GAMES, or set
-# the provider's `source_keys`).
-SLUGS = (
-    "cardfight-vanguard",
-    "digimon",
-    "dragon-ball-super-fusion-world",
-    "dragon-ball-super-masters",
-    "flesh-and-blood",
-    "gundam",
-    "hololive",
-    "lorcana",
-    "magic",
-    "mitos-y-leyendas",
-    "one-piece",
-    "pokemon",
-    "riftbound",
-    "star-wars-unlimited",
-    "union-arena",
-    "yugioh",
-)
+# the provider's `source_keys`):
+# cardfight-vanguard, digimon, dragon-ball-super-fusion-world, dragon-ball-super-masters,
+# flesh-and-blood, gundam, hololive, lorcana, magic, mitos-y-leyendas, one-piece, pokemon,
+# riftbound, star-wars-unlimited, union-arena, yugioh.
 
 
 def token() -> str | None:
     return api_token("GAMES", "APITCG")
-
-
-def _released(value: str | None):
-    return datetime.fromisoformat(value.replace("Z", "+00:00")).date() if value else None
 
 
 def parse_set(raw: dict[str, Any]) -> ExternalSet:
@@ -72,7 +50,7 @@ def parse_set(raw: dict[str, Any]) -> ExternalSet:
         key=raw["_id"],
         name=raw["name"],
         codes=[raw["code"]] if raw.get("code") else [],
-        release_date=_released(raw.get("release_date")),
+        release_date=parse_date(raw.get("release_date")),
     )
 
 
@@ -133,31 +111,21 @@ class ApiTcgSource:
             return
         slug = game_key(self, game_id)
         budget = RequestBudget(self.id, "month", get_settings().apitcg_monthly_requests, 60)
-        try:
-            theirs = [
-                parse_set(raw)
-                async for page in self._pages(http, budget, f"{BASE_URL}/{slug}/sets")
-                for raw in page
-            ]
-            matches = match_sets(index.sets, theirs, game_id)
-            stored = stored_by_set(index)
-            wanted = sorted(
-                ((key, ext) for key, ext in matches.items() if ext in gaps),
-                key=lambda pair: -gaps[pair[1]],
+
+        async def read_sets() -> list[ExternalSet]:
+            pages = self._pages(http, budget, f"{BASE_URL}/{slug}/sets")
+            return [parse_set(raw) async for page in pages for raw in page]
+
+        async def read_cards(key: Any) -> list[ExternalPrinting]:
+            pages = self._pages(
+                http, budget, f"{BASE_URL}/products", tcg=slug, set=key, type="card"
             )
-            log.info("apitcg %s: %s sets with gaps matched", game_id, len(wanted))
-            for key, set_ext in wanted:
-                cards = [
-                    parse_product(raw)
-                    async for page in self._pages(
-                        http, budget, f"{BASE_URL}/products", tcg=slug, set=key, type="card"
-                    )
-                    for raw in page
-                ]
-                yield check_set(game_id, self.id, stored[set_ext], cards)
-                await remember(self.id, game_id, set_ext, gaps[set_ext])
-        except BudgetSpent as exc:
-            log.warning("%s; the rest waits for next month", exc)
+            return [parse_product(raw) async for page in pages for raw in page]
+
+        async for batch in check_gap_sets(
+            self.id, "apitcg", game_id, index, gaps, read_sets, read_cards, "next month"
+        ):
+            yield batch
 
 
 source = ApiTcgSource()

@@ -15,18 +15,18 @@ yugioh = importlib.import_module("app.games.yugioh.provider")
 
 
 def test_release_empties_the_catalog_caches():
-    yugioh._cached = (0.0, object())
-    yugioh_shared._cards = (0.0, [{}])
-    yugioh_shared._ygojson = (0.0, None)
-    sorcery._cached_catalog = (0.0, object())
-    riftbound._cached = (0.0, object(), {})
-    pokemon_shared._cached = (0.0, object())
+    caches = [
+        yugioh.CATALOG,
+        yugioh_shared._CARDS,
+        yugioh_shared._YGOJSON,
+        sorcery.CATALOG,
+        riftbound.CATALOG,
+        pokemon_shared._INTERNATIONAL,
+    ]
+    for cache in caches:
+        cache.put(object())
     memory.release()
-    assert yugioh._cached is None
-    assert yugioh_shared._cards is None and yugioh_shared._ygojson is None
-    assert sorcery._cached_catalog is None
-    assert riftbound._cached is None
-    assert pokemon_shared._cached is None
+    assert all(cache.value is None for cache in caches)
     assert memory.rss_mb() is None or memory.rss_mb() > 0
 
 

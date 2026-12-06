@@ -22,8 +22,7 @@ import logging
 import re
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
-from decimal import Decimal, InvalidOperation
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +30,7 @@ import httpx
 
 from app.core.budget import BudgetSpent, RequestBudget
 from app.core.config import api_token, get_settings
+from app.core.values import parse_date, to_price
 from app.games.base import (
     CardData,
     CatalogIndex,
@@ -208,13 +208,6 @@ def budget() -> RequestBudget:
     return RequestBudget(SOURCE, "day", get_settings().cardnexus_daily_requests, 50)
 
 
-def _date(value: str | None) -> date | None:
-    try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00")).date() if value else None
-    except ValueError:
-        return None
-
-
 _PREFIX = re.compile(r"^([A-Za-z0-9.]+):\s+(.+)$")
 
 
@@ -229,7 +222,7 @@ def parse_expansion(raw: dict[str, Any]) -> ExternalSet:
         key=raw["id"],
         name=name,
         codes=[c for c in codes if c],
-        release_date=_date(raw.get("releaseDate")),
+        release_date=parse_date(raw.get("releaseDate")),
     )
 
 
@@ -442,18 +435,6 @@ class CardNexusSource:
             log.warning("%s; the rest waits for the next run", exc)
 
 
-def _money(value: Any) -> Decimal | None:
-    if isinstance(value, dict):
-        value = value.get("amount")
-    if value is None:
-        return None
-    try:
-        found = Decimal(str(value))
-    except InvalidOperation:
-        return None
-    return found if found > 0 else None
-
-
 def quotes_for(
     game_id: str, target: MarketTarget, prices: dict[str, Any], today: date
 ) -> list[PriceQuote]:
@@ -465,7 +446,7 @@ def quotes_for(
         if finish is None or finish not in target.finishes:
             continue
         nexus = markets.get("cardnexus") or {}
-        if low := _money(nexus.get("low")):
+        if low := to_price(nexus.get("low")):
             out.append(
                 PriceQuote(
                     target.set_external_id,
@@ -481,10 +462,10 @@ def quotes_for(
             price = markets.get(market)
             if not price or market in target.quoted:
                 continue
-            day = _date(price.get("date"))
+            day = parse_date(price.get("date"))
             if day is None or today - day > MAX_PRICE_AGE:
                 continue
-            trend = _money(price.get("marketValue")) or _money(price.get("mid"))
+            trend = to_price(price.get("marketValue")) or to_price(price.get("mid"))
             if trend is None:
                 continue
             out.append(
@@ -493,8 +474,8 @@ def quotes_for(
                     target.printing_external_id,
                     finish,
                     trend=trend,
-                    low=_money(price.get("low")),
-                    avg=_money(price.get("mid")),
+                    low=to_price(price.get("low")),
+                    avg=to_price(price.get("mid")),
                     currency=price.get("currency") or currency,
                     source=market,
                 )

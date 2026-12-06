@@ -7,6 +7,7 @@ emptied, unreachable objects collected, and glibc returns its free pages to the 
 (`malloc_trim`), so the process does not stay at its peak size until a restart.
 """
 
+import contextlib
 import ctypes
 import gc
 import logging
@@ -36,10 +37,8 @@ def rss_mb() -> float | None:
 
 
 def _malloc_trim() -> None:
-    try:
+    with contextlib.suppress(OSError, AttributeError):  # AttributeError: not glibc
         ctypes.CDLL("libc.so.6").malloc_trim(0)
-    except (OSError, AttributeError):
-        pass  # not glibc
 
 
 def release() -> None:

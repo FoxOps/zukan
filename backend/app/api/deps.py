@@ -89,3 +89,8 @@ async def require_admin(user: CurrentUser) -> User:
 
 
 AdminUser = Annotated[User, Depends(require_admin)]
+
+
+def conflict(exc: Exception) -> HTTPException:
+    """409 answer carrying the message of a refused change."""
+    return HTTPException(status.HTTP_409_CONFLICT, str(exc))

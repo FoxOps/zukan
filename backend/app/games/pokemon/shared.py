@@ -12,15 +12,13 @@ Digital sets (Pokémon TCG Pocket) and their cards are left out, as the internat
 catalog skips them.
 """
 
-import asyncio
-import time
 from collections import Counter, defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 import httpx
 
-from app.core import memory
+from app.core.cache import TtlCache
 from app.core.http import get_with_retry
 
 TTL = 6 * 3600
@@ -36,8 +34,7 @@ class International:
     latin_names: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
 
 
-_cached: tuple[float, International] | None = None
-_lock = asyncio.Lock()
+_INTERNATIONAL: TtlCache[International] = TtlCache(TTL)
 
 
 async def _get(http: httpx.AsyncClient, url: str, missing=None):
@@ -85,14 +82,8 @@ async def _read(http: httpx.AsyncClient, api_url: str, digital_series: set[str])
 async def international(
     http: httpx.AsyncClient, api_url: str, digital_series: set[str]
 ) -> International:
-    global _cached
-    async with _lock:
-        if _cached is None or time.monotonic() - _cached[0] > TTL:
-            _cached = (time.monotonic(), await _read(http, api_url, digital_series))
-        return _cached[1]
+    return await _INTERNATIONAL.get(lambda: _read(http, api_url, digital_series))
 
 
-@memory.releasable
 def clear() -> None:
-    global _cached
-    _cached = None
+    _INTERNATIONAL.clear()

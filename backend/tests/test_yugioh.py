@@ -108,7 +108,7 @@ def by_card(batch):
 
 @pytest.fixture(autouse=True)
 def isolated(monkeypatch, tmp_path):
-    monkeypatch.setattr(yugioh, "_cached", None)
+    yugioh.CATALOG.clear()
     monkeypatch.setattr(get_settings(), "image_dir", tmp_path / "images")
     shared.clear()
     yield
@@ -402,7 +402,7 @@ async def router():
 
 
 def catalog_batch():
-    return yugioh._cached[1]
+    return yugioh.CATALOG.value
 
 
 async def test_sync_catalog_and_prices(session, router):
