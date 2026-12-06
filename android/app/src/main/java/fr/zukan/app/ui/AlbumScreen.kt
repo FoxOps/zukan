@@ -25,12 +25,26 @@ import fr.zukan.app.data.ItemOut
 import fr.zukan.app.data.ValueOut
 import fr.zukan.app.data.runCatchingCancellable
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 
 private data class AlbumSnapshot(val value: ValueOut?, val shelf: List<ItemOut>)
 
 /** Longest wait for one of the Album's calls before offering "Try again". */
 private const val ALBUM_TIMEOUT_MS = 20_000L
+
+/** One home screen call: its result, or a failure (also when it takes too long: a timeout is
+ * a cancellation, which [runCatchingCancellable] would let through and leave the spinner). */
+private suspend fun <T> albumCall(name: String, block: suspend () -> T): Result<T> {
+    debugLog("$name: loading")
+    val result = runCatchingCancellable {
+        withTimeoutOrNull(ALBUM_TIMEOUT_MS) { block() } ?: throw java.io.InterruptedIOException("timeout")
+    }
+    result.onSuccess { debugLog("$name: loaded") }.onFailure { debugLog("$name: failed: $it") }
+    return result
+}
+
+/** Dev builds: the home screen's steps in logcat ("adb logcat -s ZukanHome"). */
+private fun debugLog(text: String) = fr.zukan.app.data.debugLog(fr.zukan.app.data.LogTag.HOME, text)
 
 /** Home (ref. 01-album). Stock and market data are read from the signed-in instance; opening a
  * tile opens that exact lot. ☰ opens the side menu. */
@@ -54,14 +68,18 @@ fun AlbumScreen(
     val message = errorText()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reload++ }
     LaunchedEffect(api, env.stockVersion, reload) {
-        if (api == null) return@LaunchedEffect
+        if (api == null) {
+            debugLog("no server client yet")
+            return@LaunchedEffect
+        }
         failure = null
+        debugLog("load: client ${System.identityHashCode(api)}, stock ${env.stockVersion}, reload $reload")
         launch {
-            runCatchingCancellable { withTimeout(ALBUM_TIMEOUT_MS) { api.collectionValue() } }
+            albumCall("value") { api.collectionValue() }
                 .onSuccess { value = it }
                 .onFailure { if (value == null) failure = message(it) }
         }
-        runCatchingCancellable { withTimeout(ALBUM_TIMEOUT_MS) { api.collection(sort = CollectionSort.UPDATED.api, pageSize = 3).items } }
+        albumCall("shelf") { api.collection(sort = CollectionSort.UPDATED.api, pageSize = 3).items }
             .onSuccess { shelf = it }
             .onFailure { if (shelf == null) failure = message(it) }
     }

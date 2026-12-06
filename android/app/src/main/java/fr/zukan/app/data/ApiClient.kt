@@ -30,6 +30,9 @@ private const val IDENTIFY_TIMEOUT_SECONDS = 90
 
 private val NO_REFRESH = listOf("/api/auth/login", "/api/auth/refresh", "/exchange")
 
+/** Logcat tag of the dev builds' call log. */
+const val HTTP_TAG = LogTag.HTTP
+
 val json = Json {
     // Send default values too (e.g. `source = "scan"`); the server has its own defaults.
     encodeDefaults = true
@@ -106,6 +109,31 @@ class ApiClient(
         }
     }
 
+    // Dev builds only: one logcat line per call ("adb logcat -s ZukanHttp"), path only (no
+    // query, no headers: neither tokens nor typed text reach the log).
+    private val debugLog = Interceptor { chain ->
+        val request = chain.request()
+        val what = "${request.method} ${request.url.encodedPath}"
+        val start = System.nanoTime()
+        try {
+            chain.proceed(request).also {
+                val took = (System.nanoTime() - start) / 1_000_000
+                if (it.code < 400) {
+                    debugLog(HTTP_TAG, "$what -> ${it.code} in $took ms")
+                } else {
+                    // The server's own words (FastAPI "detail"); never the auth endpoints'.
+                    val path = request.url.encodedPath
+                    val body = if (NO_REFRESH.any { p -> path.endsWith(p) }) "" else
+                        runCatching { it.peekBody(300).string().replace('\n', ' ') }.getOrDefault("")
+                    debugWarn(HTTP_TAG, "$what -> ${it.code} in $took ms $body")
+                }
+            }
+        } catch (e: Exception) {
+            debugWarn(HTTP_TAG, "$what failed after ${(System.nanoTime() - start) / 1_000_000} ms: $e")
+            throw e
+        }
+    }
+
     private val refresher = object : Authenticator {
         override fun authenticate(route: Route?, response: Response): Request? {
             // A 401 from login/refresh endpoints means bad credentials, not an expired token.
@@ -113,25 +141,32 @@ class ApiClient(
             if (NO_REFRESH.any { path.endsWith(it) }) return null
             if (response.priorResponse != null) return null // already retried once
             synchronized(this) {
-                val current = tokens() ?: return null
+                val current = tokens() ?: return null.also { debugLog(LogTag.SESSION, "401 on $path, no session: not retried") }
                 val sent = response.request.header("Authorization")?.removePrefix("Bearer ")
                 // Another request refreshed meanwhile: just retry with the new token.
                 if (sent != current.access) return response.request.withToken(current.access)
+                debugLog(LogTag.SESSION, "401 on $path: refreshing the access token")
                 val renewed = try {
                     runBlocking { refreshApi.refresh(RefreshIn(current.refresh)) }
                 } catch (e: HttpException) {
                     // Only a refused refresh token ends the session (and only this one).
+                    debugWarn(LogTag.SESSION, "refresh refused: ${e.code()}")
                     if (e.code() == 401 || e.code() == 403) {
                         if (runBlocking { store.replaceIf(generation, current, null) }) onSessionExpired()
                     }
                     return null
                 } catch (e: Exception) {
                     // No network, timeout, server down: the session stays, only this call fails.
+                    debugWarn(LogTag.SESSION, "refresh failed, session kept", e)
                     return null
                 }
                 val tokens = Tokens(renewed.accessToken, renewed.refreshToken)
                 // Kept only if nothing changed meanwhile (logout, another account or server).
-                if (!runBlocking { store.replaceIf(generation, current, tokens) }) return null
+                if (!runBlocking { store.replaceIf(generation, current, tokens) }) {
+                    debugLog(LogTag.SESSION, "refreshed, but the session changed meanwhile: dropped")
+                    return null
+                }
+                debugLog(LogTag.SESSION, "access token refreshed")
                 return response.request.withToken(tokens.access)
             }
         }
@@ -139,13 +174,17 @@ class ApiClient(
 
     /** Also used by the image loader, so card pictures carry the token too. */
     val http: OkHttpClient = plain.newBuilder()
+        .apply { if (fr.zukan.app.BuildConfig.DEBUG) addInterceptor(debugLog) }
         .addInterceptor(slowScan)
         .addInterceptor(language)
         .addInterceptor(bearer)
         .authenticator(refresher)
         .build()
 
-    val api: ZukanApi = retrofit(http)
+    // Retrofit's proxy is not equal to itself (equals goes to its handler), and screens key
+    // their loads on `api`: each redraw restarted them, cancelling the call in flight (the
+    // home screen never loaded on a phone). A plain object keeps the identity equality.
+    val api: ZukanApi = object : ZukanApi by retrofit(http) {}
 
     /**
      * The base URL the server really answers on: follows a proxy redirect such as
@@ -181,7 +220,10 @@ class ApiClient(
 }
 
 /** Human-readable message from a failed call, in the app's language except for server details. */
-fun Throwable.userMessage(context: Context): String {
+fun Throwable.userMessage(context: Context): String =
+    shownMessage(context).also { debugWarn(LogTag.ERROR, "shown: $it", this) }
+
+private fun Throwable.shownMessage(context: Context): String {
     if (this is HttpException) return serverDetail() ?: context.getString(R.string.error_server, code())
     return when (this) {
         is java.net.UnknownHostException -> context.getString(R.string.error_unknown_host)

@@ -6,6 +6,9 @@ import coil3.disk.DiskCache
 import coil3.disk.directory
 import coil3.memory.MemoryCache
 import fr.zukan.app.data.ApiClient
+import fr.zukan.app.data.LogTag
+import fr.zukan.app.data.debugLog
+import fr.zukan.app.data.debugWarn
 import fr.zukan.app.data.AppLanguage
 import fr.zukan.app.data.SessionStore
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +33,33 @@ class ZukanApp : Application() {
     override fun onCreate() {
         super.onCreate()
         store = SessionStore(this)
+        if (BuildConfig.DEBUG) startDebugLog()
+    }
+
+    /** Dev builds: what runs where, app in front or not, and crashes under the Zukan tags. */
+    private fun startDebugLog() {
+        debugLog(
+            LogTag.APP,
+            "start ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}, ${BuildConfig.BUILD_TYPE}) on Android " +
+                "${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT}), " +
+                "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, ${java.util.Locale.getDefault().toLanguageTag()}",
+        )
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            debugWarn(LogTag.ERROR, "crash on thread ${thread.name}", error)
+            previous?.uncaughtException(thread, error)
+        }
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityCreated(activity: android.app.Activity, saved: android.os.Bundle?) =
+                debugLog(LogTag.APP, "${activity.javaClass.simpleName} created${if (saved != null) " (restored)" else ""}")
+            override fun onActivityStarted(activity: android.app.Activity) = debugLog(LogTag.APP, "in front")
+            override fun onActivityResumed(activity: android.app.Activity) = Unit
+            override fun onActivityPaused(activity: android.app.Activity) = Unit
+            override fun onActivityStopped(activity: android.app.Activity) = debugLog(LogTag.APP, "in the background")
+            override fun onActivitySaveInstanceState(activity: android.app.Activity, state: android.os.Bundle) = Unit
+            override fun onActivityDestroyed(activity: android.app.Activity) =
+                debugLog(LogTag.APP, "${activity.javaClass.simpleName} destroyed${if (activity.isChangingConfigurations) " (configuration change)" else ""}")
+        })
     }
 
     /** The current session ([SessionStore.generation]): what is shown for one account or
@@ -66,6 +96,7 @@ class ZukanApp : Application() {
         }
         client.value = fresh
         session.value = generation
+        debugLog(LogTag.SESSION, "new server client (session $generation)${if (old != null) ", the previous one closed" else ""}")
         old?.close()
         return fresh
     }

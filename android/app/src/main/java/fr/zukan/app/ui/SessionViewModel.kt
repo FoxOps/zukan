@@ -9,6 +9,9 @@ import fr.zukan.app.ZukanApp
 import fr.zukan.app.R
 import fr.zukan.app.auth.SsoLogin
 import fr.zukan.app.data.ApiClient
+import fr.zukan.app.data.LogTag
+import fr.zukan.app.data.debugLog
+import fr.zukan.app.data.debugWarn
 import fr.zukan.app.data.GameOut
 import fr.zukan.app.data.LoginIn
 import fr.zukan.app.data.MeOut
@@ -104,6 +107,7 @@ class SessionViewModel(application: Application, private val saved: SavedStateHa
         viewModelScope.launch {
             app.sessionExpired.collect { expired ->
                 if (expired) {
+                    debugWarn(LogTag.SESSION, "session expired: signed out")
                     app.sessionExpired.value = false
                     // A new session: what the scanner and lists showed for the account goes.
                     app.endSession()
@@ -124,11 +128,19 @@ class SessionViewModel(application: Application, private val saved: SavedStateHa
         val providers = client.api.providers()
         app.store.update { it.copy(serverUrl = url) }
         _state.update { it.copy(serverUrl = url, providers = providers, serverVersion = health.version) }
+        // The scheme, not the address: the log may be shared.
+        debugLog(
+            LogTag.SESSION,
+            "connected (${url.substringBefore(':')}), server ${health.version}, local login ${providers.localLoginEnabled}, " +
+                "${providers.providers.size} SSO provider(s)",
+        )
     }
 
     fun login(username: String, password: String) = work {
         val client = requireClient()
+        debugLog(LogTag.SESSION, "local login")
         signIn(client, client.api.login(LoginIn(username.trim(), password)))
+        debugLog(LogTag.SESSION, "local login done")
     }
 
     /** The browser login of [provider]; the provider and server are kept with the activity's
@@ -161,12 +173,15 @@ class SessionViewModel(application: Application, private val saved: SavedStateHa
         val provider = loaded.providers?.providers?.firstOrNull { it.name == name }
         // Started for another server (changed meanwhile): not for this one.
         if (provider == null || server != loaded.serverUrl) error(app.getString(R.string.error_no_login))
+        debugLog(LogTag.SESSION, "SSO answer from ${provider.name}")
         val result = sso.complete(data)
         val client = requireClient()
         signIn(client, client.api.exchange(provider.name, OidcExchangeIn(result.idToken, result.nonce, result.accessToken)))
+        debugLog(LogTag.SESSION, "SSO login done")
     }
 
     fun logout() = work {
+        debugLog(LogTag.SESSION, "logout")
         val refresh = app.store.tokens?.refresh
         // The session ends here first: nothing still running can bring it back.
         app.endSession()
@@ -175,6 +190,7 @@ class SessionViewModel(application: Application, private val saved: SavedStateHa
     }
 
     fun disconnect() = work {
+        debugLog(LogTag.SESSION, "disconnect from the server")
         app.endSession(baseUrl = null)
         app.store.update { it.copy(serverUrl = "") }
         _state.update { SessionState(loading = false) }

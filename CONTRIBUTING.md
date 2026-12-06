@@ -72,6 +72,31 @@ For a bug, include:
 - Relevant logs or screenshots, with passwords, tokens, personal information, and
   private collection data removed.
 
+### Android debug log
+
+Android dev builds (debug build type, version ending in `-dev`) write a log of what the app
+does; release builds write none. Every line has a tag starting with `Zukan`:
+
+| Tag | What it records |
+|---|---|
+| `ZukanApp` | Start (version, Android version, phone model, language), foreground and background, crashes |
+| `ZukanNav` | Screens opened, Back, inner pages (list, deck, binder), card pages |
+| `ZukanHttp` | Each server call: method, path, status, duration; for 4xx/5xx, the start of the server's answer |
+| `ZukanSession` | Connection (scheme and server version), login, token refresh, expiry, logout |
+| `ZukanError` | Every error shown on screen, with its stack trace |
+| `ZukanScan` | Scanner: what was read, candidates, adds, removals and undo |
+| `ZukanImage` | Card pictures that fail to load |
+| `ZukanHome` | Home screen loading steps |
+
+With USB debugging on, reproduce the problem, then:
+
+```bash
+adb logcat -d -v threadtime | grep -E " Zukan[A-Za-z]+ *:" > zukan-log.txt
+```
+
+The log never contains tokens, passwords, headers, query strings (typed searches) or the
+server's address. Card names and IDs do appear; check the file before posting it publicly.
+
 For a feature, describe the collecting or administration problem you want to solve,
 how it would help, and any alternatives you have considered. Mockups and concrete
 examples are useful, but a complete technical design is not required.

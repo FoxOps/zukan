@@ -3065,6 +3065,18 @@ unchanged (no server change).
   was shown stays while reloading. If it happens again, the error text names the cause.
 - [x] Home tab renamed (user, 2026-12-06: "Album" did not sound right): Home / Accueil / Start / Inicio in
   the bottom bar, side menu and More page (code names stay `album_*`).
+- [x] Home spinner, root cause (2026-12-06, found with the new debug log on the emulator): Retrofit's
+  `api` proxy is not equal to itself (equals goes to its handler). Screens key `LaunchedEffect` /
+  `remember` on `api` (14 places, 9 screens): each redraw restarted the load and cancelled the call in
+  flight; the home screen also dropped what it had loaded, so on a phone it never finished. `api` is now
+  a plain delegating object (`object : ZukanApi by retrofit(http)`); test `ApiClientTest.apiEqualsItself`.
+  The 20 s limit now really ends in "Try again" (a timeout is a cancellation: `withTimeoutOrNull`).
+- [x] Dev builds' debug log (user, 2026-12-06), tags `ZukanApp`, `ZukanNav`, `ZukanHttp`, `ZukanSession`,
+  `ZukanError`, `ZukanScan`, `ZukanImage`, `ZukanHome` (`data/DebugLog.kt`): start and device, foreground,
+  crashes, screens, each call (path, status, time, start of 4xx/5xx answers except auth), token refresh,
+  every error shown with its stack, scanner reads and stock changes, failed pictures. Gated by
+  `BuildConfig.DEBUG` (false constant in release, code removed by R8). No tokens, passwords, headers,
+  query strings or server address. How to capture: CONTRIBUTING "Android debug log".
 - [ ] User: on a phone, compare with the kit's references (320 / 390 dp, light / dark), text at 200 %,
   TalkBack, theme change with a sheet open; walk the RECETTE cases (add and undo two Foil, release one of
   four set-aside copies, tick a purchase, binder +1 for a new reference only, missing price, currencies).

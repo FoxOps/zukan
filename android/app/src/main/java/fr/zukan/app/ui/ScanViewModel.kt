@@ -207,6 +207,10 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
         val guess = glare?.guess()
         glare?.reset()
         _state.update { it.copy(phase = Phase.IDENTIFYING, message = null, error = null, stuck = false) }
+        fr.zukan.app.data.debugLog(
+            fr.zukan.app.data.LogTag.SCAN,
+            "identify #$id: game ${game ?: "any"}, ${sent.size} text lines, picture ${picture != null}, finish guess ${guess ?: "none"}",
+        )
         identifyJob = sessionScope.launch {
             runCatchingCancellable {
                 val image = picture?.let { withContext(Dispatchers.Default) { runCatching { it.toJpegBase64() }.getOrNull() } }
@@ -215,6 +219,16 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
                 .onSuccess { answer ->
                     // A card the server returns without printings cannot be shown.
                     val result = answer.copy(candidates = answer.candidates.filter { it.printings.isNotEmpty() })
+                    val read = answer.detected
+                    fr.zukan.app.data.debugLog(
+                        fr.zukan.app.data.LogTag.SCAN,
+                        "identify #$id: read name=${read.name} set=${read.setCode} number=${read.collectorNumber} lang=${read.lang}; " +
+                            "${answer.candidates.size} candidate(s), ${result.candidates.size} with printings" +
+                            (result.candidates.firstOrNull()?.let { c -> "; best ${c.card.name} (${c.card.gameId}) ${c.match} ${"%.2f".format(c.score)}" } ?: "") +
+                            (if (answer.fetched) "; fetched from its source" else "") +
+                            (if (answer.status.isNotEmpty()) "; status ${answer.status}" else "") +
+                            (if (!current(id, _state.value)) "; no longer awaited" else ""),
+                    )
                     _state.update {
                         if (!current(id, it)) return@update it
                         it.copy(
@@ -253,6 +267,7 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
         val client = app.client.value ?: return
         detailsJob?.cancel()
         val id = ++detailsRequest
+        fr.zukan.app.data.debugLog(fr.zukan.app.data.LogTag.NAV, "card page: card $cardId printing ${printingId ?: "default"}${if (variant != null) " (owned copy)" else ""}")
         _details.value = DetailsState(cardId, printingId, variant)
         detailsJob = sessionScope.launch {
             runCatchingCancellable { client.api.card(cardId) }
@@ -329,9 +344,14 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
         val delta = body.delta
         val manual = panel?.let(::panel)?.result?.candidates?.firstOrNull()?.match == "manual"
         panel?.let { updatePanel(it) { s -> s.copy(busy = true) } }
+        fr.zukan.app.data.debugLog(
+            fr.zukan.app.data.LogTag.SCAN,
+            "stock ${if (delta > 0) "+" else ""}$delta: printing ${body.printingId} ${body.finish} ${body.condition} ${body.language} from ${panel ?: "collection"}",
+        )
         sessionScope.launch {
             try {
                 val out = client.api.adjust(body)
+                fr.zukan.app.data.debugLog(fr.zukan.app.data.LogTag.SCAN, "stock changed: now ${out.item.quantity}, transaction ${out.transactionId}")
                 val text = if (delta > 0) {
                     app.getString(R.string.added, delta, out.item.name, out.item.quantity)
                 } else {
@@ -364,6 +384,7 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
         val client = app.client.value ?: return
         val undo = _state.value.undo ?: return
         _state.update { it.copy(undo = null) }
+        fr.zukan.app.data.debugLog(fr.zukan.app.data.LogTag.SCAN, "undo transaction ${undo.transactionId}")
         sessionScope.launch {
             runCatchingCancellable { client.api.undo(undo.transactionId) }
                 .onSuccess { item ->
@@ -392,6 +413,7 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Back to the camera. The same card is not identified again until it changes. */
     fun resume(forgetCard: Boolean = false) {
+        fr.zukan.app.data.debugLog(fr.zukan.app.data.LogTag.SCAN, "back to the camera (forget card: $forgetCard)")
         synchronized(this) {
             readingSince = 0L
             request++ // an identify still running is no longer awaited

@@ -60,6 +60,9 @@ import coil3.ImageLoader
 import coil3.svg.SvgDecoder
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import fr.zukan.app.data.AppLanguage
+import fr.zukan.app.data.LogTag
+import fr.zukan.app.data.debugLog
+import fr.zukan.app.data.debugWarn
 import fr.zukan.app.ui.BinderScreen
 import fr.zukan.app.ui.CardDetailsSheet
 import fr.zukan.app.ui.DecksScreen
@@ -212,6 +215,15 @@ private fun App(
                 // Game symbols and rarity pictograms are SVG files.
                 add(SvgDecoder.Factory())
             }
+            .apply {
+                // Dev builds: pictures that do not load (path only, no host or query).
+                if (BuildConfig.DEBUG) eventListener(object : coil3.EventListener() {
+                    override fun onError(request: coil3.request.ImageRequest, result: coil3.request.ErrorResult) {
+                        val path = request.data.toString().substringAfter("://").substringAfter('/').substringBefore('?')
+                        debugWarn(LogTag.IMAGE, "picture failed: /$path: ${result.throwable}")
+                    }
+                })
+            }
             .build()
     }
     // Not on leaving the screen (rotation): the memory cache is shared.
@@ -232,7 +244,8 @@ private fun App(
             // A module turned off (here or on the web): its screen goes.
             LaunchedEffect(state.modules) { tab.module?.let { if (it !in state.modules) tab = Tab.ALBUM } }
             // Back: a section goes to its parent (More or the Album), then to the Album.
-            val goBack = { backTarget(tab)?.let { tab = it } }
+            val goBack = { backTarget(tab)?.let { debugLog(LogTag.NAV, "back from $tab to $it"); tab = it } }
+            LaunchedEffect(tab) { debugLog(LogTag.NAV, "screen $tab") }
             BackHandler(enabled = tab != Tab.ALBUM) { goBack() }
             val drawer = rememberDrawerState(DrawerValue.Closed)
             val drawerScope = rememberCoroutineScope()
@@ -243,6 +256,9 @@ private fun App(
             var openDeck by rememberSaveable { mutableStateOf<Int?>(null) }
             var openBinder by rememberSaveable { mutableStateOf<Int?>(null) }
             var stockChanges by rememberSaveable { mutableIntStateOf(0) }
+            LaunchedEffect(openList, openDeck, openBinder) {
+                debugLog(LogTag.NAV, "inner pages: list ${openList ?: "-"}, deck ${openDeck ?: "-"}, binder ${openBinder ?: "-"}")
+            }
             val snackbar = remember { SnackbarHostState() }
             val tabStates = rememberSaveableStateHolder()
             // Offers a newer app (asks before downloading anything).
