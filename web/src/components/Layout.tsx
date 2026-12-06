@@ -253,7 +253,7 @@ export function Layout() {
         {/* App download, version and About: kept in view at the bottom of the screen, not
             only at the end of long pages. */}
         <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-1 border-t border-white/10 bg-neutral px-7 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 text-xs text-neutral-content/75">
-          <span aria-hidden className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-gradient-to-t from-neutral to-transparent" />
+          <span aria-hidden className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-linear-to-t from-neutral to-transparent" />
           {/* Phones: the language is chosen here (no room in the top bar). */}
           <div className="sm:hidden">
             <LanguageMenu up />

@@ -2,10 +2,11 @@ import { useTranslation } from 'react-i18next'
 import { useAndroidRelease, useGames, useHealth } from '../api/queries'
 import { Mascot } from '../components/Logo'
 import { PageHeader, Panel } from '../components/Page'
+import { formatDate } from '../lib/format'
 
 /** What Zukan is, where its data comes from, and the notices publishers ask fan tools to show. */
 export default function About() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const health = useHealth()
   const games = useGames()
   const android = useAndroidRelease()
@@ -40,7 +41,7 @@ export default function About() {
                 {t('Version {{version}} · {{size}} MB · {{date}}', {
                   version: android.data.version,
                   size: (android.data.size / 1_000_000).toFixed(1),
-                  date: new Date(android.data.published_at).toLocaleDateString(i18n.language),
+                  date: formatDate(android.data.published_at),
                 })}
               </p>
               <p className="text-sm text-base-content/70">{t('Scan cards with the phone camera. Updates are offered by the app itself.')}</p>

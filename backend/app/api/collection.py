@@ -17,7 +17,7 @@ from app.api.catalog import (
     rarity_code,
     show_printing,
 )
-from app.api.deps import CurrentUser, SessionDep
+from app.api.deps import CurrentUser, SessionDep, conflict
 from app.games.base import image_fallback, registry
 from app.models import (
     Card,
@@ -300,10 +300,6 @@ async def _own_item(session: SessionDep, user_id: int, item_id: int) -> Collecti
     return item
 
 
-def _conflict(exc: StockError) -> HTTPException:
-    return HTTPException(status.HTTP_409_CONFLICT, str(exc))
-
-
 @router.get("")
 async def list_items(
     user: CurrentUser,
@@ -418,7 +414,7 @@ async def adjust(body: AdjustIn, user: CurrentUser, session: SessionDep) -> Adju
         )
     except StockError as exc:
         await session.rollback()
-        raise _conflict(exc) from exc
+        raise conflict(exc) from exc
     item_id, transaction_id = item.id, transaction.id
     await session.commit()
     return AdjustOut(
@@ -450,7 +446,7 @@ async def update_item(
             await collection.set_quantity(session, item, body.quantity, "web")
         except StockError as exc:
             await session.rollback()
-            raise _conflict(exc) from exc
+            raise conflict(exc) from exc
     await session.commit()
     return await _item_out(session, item_id, user.language, user.price_source)
 
@@ -516,7 +512,7 @@ async def undo_transaction(transaction_id: int, user: CurrentUser, session: Sess
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
     except StockError as exc:
         await session.rollback()
-        raise _conflict(exc) from exc
+        raise conflict(exc) from exc
     item_id = item.id
     await session.commit()
     return await _item_out(session, item_id, user.language, user.price_source)
@@ -800,7 +796,7 @@ async def import_csv(
     stored quantities equal to the file's (and replaces decks of the same game and name)."""
     data = await file.read(MAX_CSV_BYTES + 1)
     if len(data) > MAX_CSV_BYTES:
-        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "File larger than 5 MB")
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "File larger than 5 MB")
     if export_bundle.is_zip(data):
         try:
             files = export_bundle.read_zip(data)

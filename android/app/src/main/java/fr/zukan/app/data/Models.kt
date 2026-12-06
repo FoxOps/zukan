@@ -408,9 +408,6 @@ data class CardOut(
     val attributes: JsonObject = JsonObject(emptyMap()),
 )
 
-@Serializable
-data class ErrorOut(val detail: kotlinx.serialization.json.JsonElement? = null)
-
 /** A shopping list, for every account (servers 0.33+; before, Decks module only): the
  * user's own list, or one made on the web from a deck or a followed set. Ticked while
  * buying; ticking does not change the collection. */

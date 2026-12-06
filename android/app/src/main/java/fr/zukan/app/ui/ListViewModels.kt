@@ -190,8 +190,6 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setText(text: String) = set(_query.value.copy(text = text), typing = true)
 
-    fun setGame(game: String?) = set(_query.value.copy(game = game, set = null, colors = emptyList(), attrs = emptyMap(), sort = null))
-
     /** The filter sheet's choices (the text stays). */
     fun setFilters(filters: SearchQuery) = set(filters.copy(text = _query.value.text))
 

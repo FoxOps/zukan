@@ -4,10 +4,6 @@
   themes: zukan --default, zukan-dark --prefersdark;
 }
 @plugin "@tailwindcss/typography";
-/* Class strategy: only `form-*` classes reset inputs, so daisyUI inputs stay untouched. */
-@plugin "@tailwindcss/forms" {
-  strategy: "class";
-}
 @plugin "tailwindcss-animate";
 
 /* Zukan identity v1.0: Nunito 800 for titles, Inter for text, data and actions (SIL OFL,
@@ -104,8 +100,7 @@
 h1,
 h2,
 h3,
-.card-title,
-.stat-value {
+.card-title {
   font-family: var(--font-display);
   font-weight: 800;
 }

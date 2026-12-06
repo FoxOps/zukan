@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { AdminHeader } from '../../components/AdminHeader'
 import { Navigate } from 'react-router'
 import { api, call, type Schemas } from '../../api/client'
-import { useMe, useProviders } from '../../api/queries'
+import { meQuery, useMe, useProviders, usersQuery } from '../../api/queries'
 import { useToast } from '../../components/toast'
 import { Select } from '../../components/Select'
 import { moduleInfo } from '../../lib/modules'
@@ -19,16 +19,14 @@ const parseIdp = (text: string) => [...new Set(text.split(',').map((s) => s.trim
  * members of some groups (on for them, administrators always). */
 function ModuleAccess({ groups }: { groups: Group[] }) {
   const { t } = useTranslation()
-  const toast = useToast()
   const client = useQueryClient()
   const access = useQuery({ queryKey: ['admin-modules'], queryFn: () => call(api.GET('/api/admin/modules')) })
   const save = useMutation({
     mutationFn: (body: Access) => call(api.PUT('/api/admin/modules', { body: [body] })),
     onSuccess: (data) => {
       client.setQueryData(['admin-modules'], data)
-      return client.invalidateQueries({ queryKey: ['me'] })
+      return client.invalidateQueries({ queryKey: meQuery.queryKey })
     },
-    onError: (e) => toast(e.message, 'error'),
   })
   const chosen = groups.filter((g) => !g.builtin)
 
@@ -97,8 +95,8 @@ function GroupCard({ group, users, ssoEnabled }: { group: Group; users: Schemas[
   const done = () =>
     Promise.all([
       client.invalidateQueries({ queryKey: ['groups'] }),
-      client.invalidateQueries({ queryKey: ['users'] }),
-      client.invalidateQueries({ queryKey: ['me'] }),
+      client.invalidateQueries({ queryKey: usersQuery.queryKey }),
+      client.invalidateQueries({ queryKey: meQuery.queryKey }),
     ])
   const path = { params: { path: { group_id: group.id } } }
   const update = useMutation({
@@ -107,7 +105,6 @@ function GroupCard({ group, users, ssoEnabled }: { group: Group; users: Schemas[
       toast(t('Group updated'))
       return done()
     },
-    onError: (e) => toast(e.message, 'error'),
   })
   const member = useMutation({
     mutationFn: ({ userId, add }: { userId: number; add: boolean }) => {
@@ -122,7 +119,6 @@ function GroupCard({ group, users, ssoEnabled }: { group: Group; users: Schemas[
       setAdding('')
       return done()
     },
-    onError: (e) => toast(e.message, 'error'),
   })
   const remove = useMutation({
     mutationFn: () => call(api.DELETE('/api/admin/groups/{group_id}', path)),
@@ -130,7 +126,6 @@ function GroupCard({ group, users, ssoEnabled }: { group: Group; users: Schemas[
       toast(t('Group deleted'), 'info')
       return Promise.all([done(), client.invalidateQueries({ queryKey: ['admin-modules'] })])
     },
-    onError: (e) => toast(e.message, 'error'),
   })
 
   const linked = group.idp_groups.length > 0
@@ -245,7 +240,7 @@ export default function Groups() {
   const client = useQueryClient()
   const admin = me.data?.role === 'admin'
   const groups = useQuery({ queryKey: ['groups'], queryFn: () => call(api.GET('/api/admin/groups')), enabled: admin })
-  const users = useQuery({ queryKey: ['users'], queryFn: () => call(api.GET('/api/users')), enabled: admin })
+  const users = useQuery({ ...usersQuery, enabled: admin })
   const [name, setName] = useState('')
   const [idp, setIdp] = useState('')
   const ssoEnabled = (providers.data?.providers.length ?? 0) > 0
@@ -255,9 +250,8 @@ export default function Groups() {
       toast(t('Group {{name}} created', { name: name.trim() }))
       setName('')
       setIdp('')
-      return Promise.all([client.invalidateQueries({ queryKey: ['groups'] }), client.invalidateQueries({ queryKey: ['users'] })])
+      return Promise.all([client.invalidateQueries({ queryKey: ['groups'] }), client.invalidateQueries({ queryKey: usersQuery.queryKey })])
     },
-    onError: (e) => toast(e.message, 'error'),
   })
 
   if (!admin) return <Navigate to="/" replace />

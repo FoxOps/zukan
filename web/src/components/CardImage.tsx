@@ -36,7 +36,7 @@ const GAME_TINTS: Record<string, string> = {
 
 /** Stand-in for a missing picture: a card back in the game's color with the Zukan mark,
  * the card's name, set and number (text hidden on thumbnails too small to read it). */
-export function CardPlaceholder({ name, game, setCode, number, className = '' }: { name: string; game?: string; setCode?: string | null; number?: string | null; className?: string }) {
+function CardPlaceholder({ name, game, setCode, number, className = '' }: { name: string; game?: string; setCode?: string | null; number?: string | null; className?: string }) {
   const { t } = useTranslation()
   const tint = GAME_TINTS[game?.split('-')[0] ?? ''] ?? 'var(--color-neutral)'
   const where = [setCode, number].filter(Boolean).join(' · ')
@@ -61,7 +61,7 @@ export function CardPlaceholder({ name, game, setCode, number, className = '' }:
 }
 
 /** Two circular arrows around a card: "turn this card over". */
-export function FlipIcon({ className = 'h-4 w-4' }: { className?: string }) {
+function FlipIcon({ className = 'h-4 w-4' }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={`fill-none stroke-current stroke-2 ${className}`} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <rect x="8.5" y="7" width="7" height="10" rx="1.2" />

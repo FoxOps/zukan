@@ -15,9 +15,9 @@ import { Select } from '../../components/Select'
 import { SetIcon } from '../../components/SetIcon'
 import { ShownName } from '../../components/ShownName'
 import { StockDialog, type StockTarget } from '../../components/StockDialog'
-import { useToast } from '../../components/toast'
 import { finishName, languageName, normalize } from '../../lib/format'
 import { BinderFilters, BinderProgress } from '../Binder'
+import { ConfirmDialog, Modal } from '../../components/Modal'
 
 type Row = Schemas['BinderRowOut']
 type Shown = 'all' | 'missing' | 'owned'
@@ -39,7 +39,6 @@ export default function BinderDetail() {
   const binder = query.data?.binder
   const game = useGame(binder?.game_id)
   const adjust = useAdjust()
-  const toast = useToast()
   const client = useQueryClient()
   const navigate = useNavigate()
   const [shown, setShown] = useState<Shown>('all')
@@ -52,7 +51,6 @@ export default function BinderDetail() {
     mutationFn: (body: Schemas['BinderUpdateIn']) =>
       call(api.PATCH('/api/binder/{binder_id}', { params: { path: { binder_id: Number(binderId) } }, body })),
     onSuccess: () => client.invalidateQueries({ queryKey: ['binder'] }),
-    onError: (e) => toast(e.message, 'error'),
   })
   const unfollow = useMutation({
     mutationFn: () => call(api.DELETE('/api/binder/{binder_id}', { params: { path: { binder_id: Number(binderId) } } })),
@@ -60,7 +58,6 @@ export default function BinderDetail() {
       await client.invalidateQueries({ queryKey: ['binder'] })
       navigate('/binder')
     },
-    onError: (e) => toast(e.message, 'error'),
   })
 
   if (me && !me.modules?.includes('binder')) return <Navigate to="/settings" replace />
@@ -226,55 +223,41 @@ export default function BinderDetail() {
 
       <StockDialog game={game} target={adding} onClose={() => setAdding(null)} />
 
-      <dialog className={`modal ${removing ? 'modal-open' : ''}`} onClose={() => setRemoving(null)}>
-        {removing && (
-          <div className="modal-box rounded-[20px] animate-in fade-in zoom-in-95 duration-200">
-            <h3 className="text-2xl">{t('Remove a copy of {{name}}?', { name: removing.name })}</h3>
-            <p className="py-2 text-sm">{t('One copy is removed from your collection.')}</p>
-            <ul className="flex flex-col gap-2">
-              {removing.items.map((item) => (
-                <li key={item.id} className="flex items-center gap-2 rounded-box bg-base-200 px-3 py-2">
-                  <FinishBadge game={game} finish={item.finish} />
-                  <ConditionBadge condition={item.condition} />
-                  <LangFlag lang={item.language} />
-                  <span className="text-sm">× {item.quantity}</span>
-                  <button className="btn btn-error btn-sm ml-auto" disabled={adjust.isPending} onClick={() => removeOne(removing, item)}>
-                    {t('Remove one')}
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <div className="modal-action">
-              <button className="btn btn-ghost" onClick={() => setRemoving(null)}>
-                {t('Cancel')}
-              </button>
-            </div>
+      {removing && (
+        <Modal open onClose={() => setRemoving(null)}>
+          <h3 className="text-2xl">{t('Remove a copy of {{name}}?', { name: removing.name })}</h3>
+          <p className="py-2 text-sm">{t('One copy is removed from your collection.')}</p>
+          <ul className="flex flex-col gap-2">
+            {removing.items.map((item) => (
+              <li key={item.id} className="flex items-center gap-2 rounded-box bg-base-200 px-3 py-2">
+                <FinishBadge game={game} finish={item.finish} />
+                <ConditionBadge condition={item.condition} />
+                <LangFlag lang={item.language} />
+                <span className="text-sm">× {item.quantity}</span>
+                <button className="btn btn-error btn-sm ml-auto" disabled={adjust.isPending} onClick={() => removeOne(removing, item)}>
+                  {t('Remove one')}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="modal-action">
+            <button className="btn btn-ghost" onClick={() => setRemoving(null)}>
+              {t('Cancel')}
+            </button>
           </div>
-        )}
-        <form method="dialog" className="modal-backdrop">
-          <button onClick={() => setRemoving(null)}>{t('Close')}</button>
-        </form>
-      </dialog>
+        </Modal>
+      )}
 
-      <dialog className={`modal ${unfollowing ? 'modal-open' : ''}`} onClose={() => setUnfollowing(false)}>
-        {unfollowing && (
-          <div className="modal-box rounded-[20px]">
-            <h3 className="text-2xl">{t('Stop following {{set}}?', { set: binder.set.name })}</h3>
-            <p className="py-2 text-sm">{t('Your collection is not changed.')}</p>
-            <div className="modal-action">
-              <button className="btn btn-ghost" onClick={() => setUnfollowing(false)}>
-                {t('Cancel')}
-              </button>
-              <button className="btn btn-error" disabled={unfollow.isPending} onClick={() => unfollow.mutate()}>
-                {t('Stop following')}
-              </button>
-            </div>
-          </div>
-        )}
-        <form method="dialog" className="modal-backdrop">
-          <button onClick={() => setUnfollowing(false)}>{t('Close')}</button>
-        </form>
-      </dialog>
+      <ConfirmDialog
+        open={unfollowing}
+        onClose={() => setUnfollowing(false)}
+        title={t('Stop following {{set}}?', { set: binder.set.name })}
+        confirmLabel={t('Stop following')}
+        pending={unfollow.isPending}
+        onConfirm={() => unfollow.mutate()}
+      >
+        <p className="py-2 text-sm">{t('Your collection is not changed.')}</p>
+      </ConfirmDialog>
     </div>
   )
 }

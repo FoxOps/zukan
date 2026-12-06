@@ -6,6 +6,9 @@ function formatters() {
   const locale = currentLanguage()
   return {
     money: new Map<string, Intl.NumberFormat>(),
+    share: new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0, roundingMode: 'floor' }),
+    change: new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }),
+    number: new Intl.NumberFormat(locale),
     day: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }),
     moment: new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }),
     languages: new Intl.DisplayNames([locale], { type: 'language' }),
@@ -20,7 +23,16 @@ function format() {
 /** Share from 0 to 1 as a whole percentage ("96 %" in French). Rounded down: 99.6 % is not
  * every card. */
 export function formatShare(share: number): string {
-  return new Intl.NumberFormat(currentLanguage(), { style: 'percent', maximumFractionDigits: 0, roundingMode: 'floor' }).format(share)
+  return format().share.format(share)
+}
+
+/** Relative change (0.015 = "+1.5 %"), signed. */
+export function formatChange(change: number): string {
+  return format().change.format(change)
+}
+
+export function formatNumber(value: number): string {
+  return format().number.format(value)
 }
 
 /** API decimals arrive as strings ("12.50"). Currency: ISO code of the price source. */
@@ -52,15 +64,15 @@ export function languageName(code: string): string {
   }
 }
 
-/** Cardmarket grading scale, with Cardmarket's badge colors. */
+/** Cardmarket grading scale, with Cardmarket's badge colors and the text readable on them. */
 export const CONDITIONS = [
-  { code: 'MT', name: 'Mint', color: '#17a2b8' },
-  { code: 'NM', name: 'Near Mint', color: '#3caf56' },
-  { code: 'EX', name: 'Excellent', color: '#82891e' },
-  { code: 'GD', name: 'Good', color: '#ffc107' },
-  { code: 'LP', name: 'Light Played', color: '#fd8b2b' },
-  { code: 'PL', name: 'Played', color: '#e56874' },
-  { code: 'PO', name: 'Poor', color: '#dc3545' },
+  { code: 'MT', name: 'Mint', color: '#17a2b8', text: 'text-white' },
+  { code: 'NM', name: 'Near Mint', color: '#3caf56', text: 'text-white' },
+  { code: 'EX', name: 'Excellent', color: '#82891e', text: 'text-white' },
+  { code: 'GD', name: 'Good', color: '#ffc107', text: 'text-neutral-900' },
+  { code: 'LP', name: 'Light Played', color: '#fd8b2b', text: 'text-white' },
+  { code: 'PL', name: 'Played', color: '#e56874', text: 'text-white' },
+  { code: 'PO', name: 'Poor', color: '#dc3545', text: 'text-white' },
 ] as const
 
 /** Cardmarket page of a product, in the interface language (Cardmarket redirects the

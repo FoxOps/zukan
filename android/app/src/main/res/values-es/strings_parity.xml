@@ -144,7 +144,6 @@
     <string name="password_changed">Contraseña cambiada</string>
     <string name="edit_profile">Editar mi perfil</string>
     <string name="sso_managed">El correo y la contraseña los gestiona tu proveedor de inicio de sesión.</string>
-    <string name="password_label">Contraseña</string>
     <string name="appearance">Apariencia</string>
     <string name="theme_system">Como el teléfono</string>
     <string name="theme_light">Claro</string>
@@ -154,7 +153,6 @@
     <string name="about_prices">Los precios proceden de Cardmarket y TCGplayer. Los detalles de carta que faltan se completan con tcgcsv.com, tcg-api.eu y apitcg.com.</string>
     <string name="about_owners">Los nombres, textos, imágenes y símbolos de las cartas pertenecen a sus editores. Zukan no está afiliado a ninguno de ellos.</string>
     <string name="trademarks">Marcas y datos de cartas</string>
-    <string name="binder_subtitle">Sigue expansiones y marca las cartas que tienes.</string>
     <string name="binder_follow">Seguir una expansión</string>
     <string name="binder_follow_action">Seguir</string>
     <string name="binder_empty">Aún no sigues ninguna expansión. Sigue una para ver qué cartas te faltan.</string>
@@ -242,7 +240,6 @@
     <string name="rule_yorion">el mazo necesita al menos 20 cartas más que el mínimo</string>
     <string name="rule_zirda">cada carta de permanente necesita una habilidad activada</string>
     <string name="not_verified">No verificado (%1$s)</string>
-    <string name="decks_subtitle">Construye mazos para tus juegos, comprueba las reglas del formato y reserva tus copias para cada mazo.</string>
     <string name="deck_new">Nuevo mazo</string>
     <string name="deck_none">Aún no hay mazos. Crea uno y añade cartas del catálogo o pega una lista.</string>
     <string name="deck_format">Formato</string>
@@ -252,7 +249,6 @@
     <string name="deck_owned_badge">%1$s/%2$s cartas en posesión</string>
     <string name="deck_assigned_badge">Asignadas aquí: %1$s/%2$s</string>
     <string name="deck_value">Valor del mazo</string>
-    <string name="deck_allocated">Asignado</string>
     <string name="deck_to_get_cheapest">Por conseguir (más barato)</string>
     <string name="deck_totals">Copias necesarias: %1$s · Asignadas a este mazo: %2$s · Pendientes: %3$s</string>
     <string name="deck_held_elsewhere">En otros mazos: %1$s</string>
@@ -280,7 +276,6 @@
     <string name="deck_item_counts">%1$s en propiedad · %2$s aquí · %3$s en otros mazos · %4$s libres</string>
     <string name="deck_release">Liberar</string>
     <string name="deck_allocate">Asignar</string>
-    <string name="deck_owned">En posesión</string>
     <string name="deck_available">Disponibles</string>
     <string name="deck_here">Aquí</string>
     <string name="deck_choose_copies">Elegir copias…</string>

@@ -15,16 +15,15 @@ Prices: Cardmarket publishes daily product and price guide files per game
 """
 
 import logging
-import time
 from collections.abc import AsyncIterator
-from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
 import httpx
 
-from app.core import memory
+from app.core.cache import TtlCache
 from app.core.http import get_with_retry
+from app.core.values import parse_date
 from app.games import cardmarket
 from app.games.base import (
     CardData,
@@ -73,12 +72,6 @@ CARDMARKET_EXPANSIONS = {
 
 _FINISHES = {"Standard": "standard", "Foil": "foil", "Rainbow": "rainbow"}
 _ELEMENTS = ("air", "earth", "fire", "water")
-
-
-def _parse_date(value: str | None) -> date | None:
-    if not value:
-        return None
-    return datetime.fromisoformat(value.replace("Z", "+00:00")).date()
 
 
 def _printing_key(slug: str) -> tuple[str, str]:
@@ -135,7 +128,7 @@ def parse_cards(raw: list[dict[str, Any]]) -> CatalogBatch:
                 SetData(external_id=set_code, code=set_code, name=set_info["name"], lang="en"),
             )
             # Earliest printing date is the closest thing to a release date the API gives.
-            printed = _parse_date(raw_printing.get("printedAt"))
+            printed = parse_date(raw_printing.get("printedAt"))
             if printed and (set_data.release_date is None or printed < set_data.release_date):
                 set_data.release_date = printed
             finish = _FINISHES.get(meta.get("finish"), str(meta.get("finish", "")).lower())
@@ -182,15 +175,8 @@ def match_cardmarket(
     )
 
 
-# Catalog kept for card refreshes: (time.monotonic() of download, catalog).
-CATALOG_TTL = 3600
-_cached_catalog: tuple[float, CatalogBatch] | None = None
-
-
-@memory.releasable
-def _clear() -> None:
-    global _cached_catalog
-    _cached_catalog = None
+# Catalog kept for card refreshes.
+CATALOG: TtlCache[CatalogBatch] = TtlCache(3600)
 
 
 class SorceryProvider:
@@ -248,10 +234,7 @@ class SorceryProvider:
     async def _cached(self, http: httpx.AsyncClient) -> CatalogBatch:
         # No single card endpoint: the whole catalog (one call), kept a while so
         # refreshing cards one by one does not download it every time.
-        global _cached_catalog
-        if _cached_catalog is None or time.monotonic() - _cached_catalog[0] > CATALOG_TTL:
-            _cached_catalog = (time.monotonic(), await self._catalog(http))
-        return _cached_catalog[1]
+        return await CATALOG.get(lambda: self._catalog(http))
 
     async def lookup(self, http: httpx.AsyncClient, hints: OcrHints) -> CatalogBatch | None:
         """A scanned card missing from the catalog, by exact name (accents, case and

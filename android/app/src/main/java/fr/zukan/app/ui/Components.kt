@@ -2,15 +2,14 @@ package fr.zukan.app.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -40,6 +40,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,14 +54,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.zukan.app.R
-import fr.zukan.app.data.GameOut
+import fr.zukan.app.data.ItemOut
 
 // Building blocks of the L'Album design (designer kit "Android GUI v2"): 12 dp controls,
 // 16 dp cards, 20 dp panels, gold actions, grouped rows, bottom sheets. Touch targets stay
@@ -147,29 +148,6 @@ fun PillSearchField(value: String, onValueChange: (String) -> Unit, placeholder:
     )
 }
 
-/** Square button next to the search field opening the filter sheet; a gold dot when filters apply. */
-@Composable
-fun FilterButton(active: Boolean, onClick: () -> Unit) {
-    val label = stringResource(R.string.filters)
-    val state = stringResource(if (active) R.string.filters_on else R.string.filters_off)
-    Box(
-        Modifier.size(56.dp).clip(FieldShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .border(1.dp, MaterialTheme.colorScheme.onSurfaceVariant, FieldShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics {
-                contentDescription = label
-                stateDescription = state
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        ZIcon(R.drawable.ic_filter, null)
-        if (active) {
-            Box(Modifier.align(Alignment.TopEnd).padding(12.dp).size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer))
-        }
-    }
-}
-
 /** Gold when selected, outlined otherwise (games, conditions, colours). */
 @Composable
 fun PillChip(
@@ -195,25 +173,6 @@ fun PillChip(
         ) {
             leading?.invoke()
             Text(label, style = MaterialTheme.typography.labelLarge, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        }
-    }
-}
-
-/** "All games" and the games; past [shown] games a "…" chip opens the filter sheet. */
-@Composable
-fun GameChips(games: List<GameOut>, selected: String?, onSelect: (String?) -> Unit, onMore: () -> Unit, shown: Int = 2) {
-    val visible = games.take(shown).let { first ->
-        if (selected != null && first.none { it.id == selected }) first + games.filter { it.id == selected } else first
-    }
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        PillChip(stringResource(R.string.any_game), selected == null, { onSelect(null) })
-        visible.forEach { g -> PillChip(g.name, selected == g.id, { onSelect(g.id) }) }
-        if (games.size > visible.size) {
-            val more = stringResource(R.string.more_games)
-            PillChip("…", false, onMore, Modifier.semantics { contentDescription = more })
         }
     }
 }
@@ -483,3 +442,45 @@ val CONDITION_NAMES = mapOf(
     "MT" to "Mint", "NM" to "Near Mint", "EX" to "Excellent", "GD" to "Good",
     "LP" to "Light Played", "PL" to "Played", "PO" to "Poor",
 )
+
+/** A collection item on one line (opens its card): name, set, copies and an amount. */
+@Composable
+fun ItemLine(env: Env, item: ItemOut, amount: String, detail: String? = null) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { env.openCard(item.cardId, item.printingId) }.padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(shownName(item.name, item.translation), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                detail ?: listOfNotNull(item.set?.code, item.collectorNumber, "× ${item.quantity}".takeIf { item.quantity > 1 }).joinToString(" "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Text(amount, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Bordered 20 dp panel with a title (the web's panels). */
+@Composable
+fun Panel(title: String, modifier: Modifier = Modifier, subtitle: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { heading() })
+            subtitle?.let { Muted(it) }
+            content()
+        }
+    }
+}
+
+@Composable
+fun Muted(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}

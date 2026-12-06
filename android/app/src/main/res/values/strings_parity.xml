@@ -144,7 +144,6 @@
     <string name="password_changed">Password changed</string>
     <string name="edit_profile">Edit my profile</string>
     <string name="sso_managed">Email and password are managed by your sign-in provider.</string>
-    <string name="password_label">Password</string>
     <string name="appearance">Appearance</string>
     <string name="theme_system">Like the phone</string>
     <string name="theme_light">Light theme</string>
@@ -154,7 +153,6 @@
     <string name="about_prices">Prices come from Cardmarket and TCGplayer. Missing card details are filled from tcgcsv.com, tcg-api.eu and apitcg.com.</string>
     <string name="about_owners">Card names, texts, pictures and symbols belong to their publishers. Zukan is not affiliated with any of them.</string>
     <string name="trademarks">Trademarks and card data</string>
-    <string name="binder_subtitle">Follow sets and check off the cards you own.</string>
     <string name="binder_follow">Follow a set</string>
     <string name="binder_follow_action">Follow</string>
     <string name="binder_empty">No set followed yet. Follow one to see which of its cards you are missing.</string>
@@ -242,7 +240,6 @@
     <string name="rule_yorion">the deck needs at least 20 cards more than the minimum</string>
     <string name="rule_zirda">every permanent card needs an activated ability</string>
     <string name="not_verified">Not verified (%1$s)</string>
-    <string name="decks_subtitle">Build decks for your games, check format rules and set owned copies aside for each deck.</string>
     <string name="deck_new">New deck</string>
     <string name="deck_none">No deck yet. Create one, then add cards from the catalog or paste a decklist.</string>
     <string name="deck_format">Format</string>
@@ -252,7 +249,6 @@
     <string name="deck_owned_badge">%1$s/%2$s cards owned</string>
     <string name="deck_assigned_badge">Assigned here: %1$s/%2$s</string>
     <string name="deck_value">Deck value</string>
-    <string name="deck_allocated">Allocated</string>
     <string name="deck_to_get_cheapest">To get (cheapest)</string>
     <string name="deck_totals">Deck requirement: %1$s · Assigned here: %2$s · Still needed for this deck: %3$s</string>
     <string name="deck_held_elsewhere">Held in other decks: %1$s</string>
@@ -280,7 +276,6 @@
     <string name="deck_item_counts">%1$s owned · %2$s here · %3$s in other decks · %4$s free</string>
     <string name="deck_release">Release</string>
     <string name="deck_allocate">Allocate</string>
-    <string name="deck_owned">Owned</string>
     <string name="deck_available">Available</string>
     <string name="deck_here">Here</string>
     <string name="deck_choose_copies">Choose copies…</string>

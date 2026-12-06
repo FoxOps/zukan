@@ -144,7 +144,6 @@
     <string name="password_changed">Passwort geändert</string>
     <string name="edit_profile">Mein Profil bearbeiten</string>
     <string name="sso_managed">E-Mail und Passwort werden von deinem Anmeldedienst verwaltet.</string>
-    <string name="password_label">Passwort</string>
     <string name="appearance">Erscheinungsbild</string>
     <string name="theme_system">Wie das Telefon</string>
     <string name="theme_light">Hell</string>
@@ -154,7 +153,6 @@
     <string name="about_prices">Preise stammen von Cardmarket und TCGplayer. Fehlende Kartendetails werden aus tcgcsv.com, tcg-api.eu und apitcg.com ergänzt.</string>
     <string name="about_owners">Kartennamen, Texte, Bilder und Symbole gehören ihren Verlagen. Zukan steht mit keinem von ihnen in Verbindung.</string>
     <string name="trademarks">Marken und Kartendaten</string>
-    <string name="binder_subtitle">Verfolge Sets und hake die Karten ab, die du besitzt.</string>
     <string name="binder_follow">Set verfolgen</string>
     <string name="binder_follow_action">Verfolgen</string>
     <string name="binder_empty">Noch kein Set verfolgt. Verfolge eins, um zu sehen, welche Karten dir fehlen.</string>
@@ -242,7 +240,6 @@
     <string name="rule_yorion">das Deck braucht mindestens 20 Karten mehr als das Minimum</string>
     <string name="rule_zirda">jede bleibende Karte braucht eine aktivierte Fähigkeit</string>
     <string name="not_verified">Nicht geprüft (%1$s)</string>
-    <string name="decks_subtitle">Baue Decks für deine Spiele, prüfe die Formatregeln und lege eigene Exemplare für jedes Deck zurück.</string>
     <string name="deck_new">Neues Deck</string>
     <string name="deck_none">Noch kein Deck. Erstelle eines und füge Karten aus dem Katalog hinzu oder füge eine Deckliste ein.</string>
     <string name="deck_format">Format</string>
@@ -252,7 +249,6 @@
     <string name="deck_owned_badge">%1$s/%2$s Karten im Besitz</string>
     <string name="deck_assigned_badge">Hier zugeteilt: %1$s/%2$s</string>
     <string name="deck_value">Deckwert</string>
-    <string name="deck_allocated">Zugeteilt</string>
     <string name="deck_to_get_cheapest">Zu besorgen (günstigste)</string>
     <string name="deck_totals">Benötigte Exemplare: %1$s · Diesem Deck zugeteilt: %2$s · Noch benötigt: %3$s</string>
     <string name="deck_held_elsewhere">In anderen Decks: %1$s</string>
@@ -280,7 +276,6 @@
     <string name="deck_item_counts">%1$s im Besitz · %2$s hier · %3$s in anderen Decks · %4$s frei</string>
     <string name="deck_release">Freigeben</string>
     <string name="deck_allocate">Zuteilen</string>
-    <string name="deck_owned">Im Besitz</string>
     <string name="deck_available">Verfügbar</string>
     <string name="deck_here">Hier</string>
     <string name="deck_choose_copies">Exemplare wählen…</string>

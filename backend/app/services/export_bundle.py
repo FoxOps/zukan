@@ -708,19 +708,25 @@ async def import_bundle(
             ]
             return report
         report.imported = cards_report.imported
-    for follow in follows:
-        existing = await session.scalar(
-            select(BinderSet).where(BinderSet.user_id == user_id, BinderSet.set_id == follow.set_id)
-        )
-        if existing is None:
-            session.add(
-                BinderSet(
-                    user_id=user_id,
-                    set_id=follow.set_id,
-                    language=follow.language,
-                    finish=follow.finish,
-                )
+    followed = {
+        b.set_id: b
+        for b in await session.scalars(
+            select(BinderSet).where(
+                BinderSet.user_id == user_id,
+                BinderSet.set_id.in_({f.set_id for f in follows}),
             )
+        )
+    }
+    for follow in follows:
+        existing = followed.get(follow.set_id)
+        if existing is None:
+            followed[follow.set_id] = BinderSet(
+                user_id=user_id,
+                set_id=follow.set_id,
+                language=follow.language,
+                finish=follow.finish,
+            )
+            session.add(followed[follow.set_id])
         else:
             existing.language, existing.finish = follow.language, follow.finish
     await session.flush()
@@ -776,9 +782,14 @@ async def _write_deck(session: AsyncSession, user_id: int, row: _DeckRow, set_mo
                 (e.card_id, e.section, e.printing_id): e.quantity
                 for e in await session.scalars(select(DeckCard).where(DeckCard.deck_id == deck.id))
             }
-    for (card_id, section, printing_id), quantity in row.lines.items():
-        total = min(MAX_COPIES, current.get((card_id, section, printing_id), 0) + quantity)
-        await decks.set_line(session, deck, card_id, section, printing_id, total)
+    await decks.set_lines(
+        session,
+        deck,
+        {
+            key: min(MAX_COPIES, current.get(key, 0) + quantity)
+            for key, quantity in row.lines.items()
+        },
+    )
     await session.flush()
     for line, printing, finish, condition, language, quantity in row.allocations:
         item_id = await session.scalar(

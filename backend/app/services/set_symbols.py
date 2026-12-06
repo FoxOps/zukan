@@ -57,7 +57,7 @@ def decode(data: str | None, box: list[float] | None) -> ScanPicture | None:
             return None
         image = Image.open(io.BytesIO(raw))
         image.load()
-    except (binascii.Error, ValueError, OSError, UnidentifiedImageError):
+    except binascii.Error, ValueError, OSError, UnidentifiedImageError:
         return None
     return ScanPicture(ImageOps.grayscale(image), (box[0], box[1], box[2], box[3]))
 

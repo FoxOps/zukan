@@ -28,8 +28,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import fr.zukan.app.R
 import fr.zukan.app.data.ChangeOut
 import fr.zukan.app.data.FinanceOut
@@ -55,11 +53,10 @@ fun FinanceScreen(env: Env) {
     val api = env.api
     var report by remember { mutableStateOf<FinanceOut?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var reload by remember { mutableIntStateOf(0) }
+    var reload by rememberReload()
     var game by rememberSaveable { mutableStateOf<String?>(null) }
     var days by rememberSaveable { mutableIntStateOf(365) }
     val message = errorText()
-    OnReturnToApp { reload++ }
     LaunchedEffect(api, reload, game, env.stockVersion) {
         if (api == null) return@LaunchedEffect
         runCatchingCancellable { api.finance(game) }
@@ -87,7 +84,7 @@ fun FinanceScreen(env: Env) {
         item { ScreenHeader(stringResource(R.string.nav_finance), stringResource(R.string.finance_subtitle)) }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillChip(stringResource(R.string.all_games), game == null, { game = null })
+                PillChip(stringResource(R.string.any_game), game == null, { game = null })
                 env.catalog.forEach { g -> PillChip(g.name, game == g.id, { game = g.id }) }
             }
         }
@@ -159,7 +156,7 @@ fun FinanceScreen(env: Env) {
                         Muted(stringResource(R.string.nothing_yet))
                     } else {
                         Box(Modifier.padding(top = 12.dp)) {
-                            ShareBars(shares.map { s -> Triple(label(s), money(s.value, r.currency) + " · " + pluralStringResource(R.plurals.cards_count, s.quantity, s.quantity), s.value.toDoubleOrNull() ?: 0.0) })
+                            ShareBars(shareRows(shares, r.currency, label))
                         }
                     }
                 }
@@ -278,10 +275,7 @@ private fun ChangeTile(change: ChangeOut, currency: String) {
     }
 }
 
+/** Bars of a breakdown: label, "value · N cards", value. */
 @Composable
-private fun Breakdown(title: String, shares: List<ShareOut>, currency: String, label: (ShareOut) -> String) {
-    if (shares.isEmpty()) return
-    Panel(title) {
-        ShareBars(shares.map { s -> Triple(label(s), money(s.value, currency) + " · " + pluralStringResource(R.plurals.cards_count, s.quantity, s.quantity), s.value.toDoubleOrNull() ?: 0.0) })
-    }
-}
+private fun shareRows(shares: List<ShareOut>, currency: String, label: (ShareOut) -> String): List<Triple<String, String, Double>> =
+    shares.map { s -> Triple(label(s), money(s.value, currency) + " · " + pluralStringResource(R.plurals.cards_count, s.quantity, s.quantity), s.value.toDoubleOrNull() ?: 0.0) }

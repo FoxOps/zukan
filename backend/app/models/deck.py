@@ -24,7 +24,7 @@ class Deck(TimestampMixin, Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
-    cards: Mapped[list["DeckCard"]] = relationship(
+    cards: Mapped[list[DeckCard]] = relationship(
         back_populates="deck", cascade="all, delete-orphan", passive_deletes=True
     )
 

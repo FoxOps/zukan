@@ -44,6 +44,8 @@ import fr.zukan.app.data.GameOut
 import fr.zukan.app.data.NeighborsOut
 import fr.zukan.app.data.PriceHistoryOut
 import fr.zukan.app.data.PrintingOut
+import fr.zukan.app.data.runCatchingCancellable
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -231,10 +233,10 @@ fun CardExtras(env: Env, cardId: Int, game: GameOut?, printing: PrintingOut, fin
     var days by remember { mutableStateOf<Int?>(365) }
     var addToList by remember { mutableStateOf(false) }
     val api = env.api ?: return
-    LaunchedEffect(cardId) { runCatching { api.card(cardId) }.onSuccess { card = it } }
+    LaunchedEffect(cardId) { runCatchingCancellable { api.card(cardId) }.onSuccess { card = it } }
     LaunchedEffect(printing.id) {
-        runCatching { api.neighbors(printing.id) }.onSuccess { neighbors = it }
-        runCatching { api.priceHistory(printing.id, 3650) }.onSuccess { history = it }
+        launch { runCatchingCancellable { api.neighbors(printing.id) }.onSuccess { neighbors = it } }
+        launch { runCatchingCancellable { api.priceHistory(printing.id, 3650) }.onSuccess { history = it } }
     }
     val finishName = { code: String -> game?.finishes?.firstOrNull { it.code == code }?.name ?: code }
     val source = shownSources(game, env.priceSources).firstOrNull()

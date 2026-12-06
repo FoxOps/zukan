@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { Schemas } from '../api/client'
+import { formatChange } from '../lib/format'
 
 type Trend = Schemas['TrendOut']
 type Trends = Schemas['TrendsOut']
@@ -21,7 +22,7 @@ export function TrendIcon({ trend, label }: { trend: Trend | null | undefined; l
     )
   }
   const shape = SHAPES[trend.direction]
-  const percent = `${trend.change > 0 ? '+' : ''}${(trend.change * 100).toFixed(1)} %`
+  const percent = formatChange(trend.change)
   return (
     <svg
       viewBox="0 0 24 24"

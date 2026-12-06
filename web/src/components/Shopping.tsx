@@ -3,10 +3,12 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { api, call } from '../api/client'
+import { cardQuery } from '../api/queries'
 import { useShoppingCache, useShoppingLists, type ShoppingSync } from '../api/shopping'
 import { Icon } from './Icon'
 import { Select } from './Select'
 import { useToast } from './toast'
+import { Modal } from './Modal'
 
 /** Create list / Update list of a deck or a followed set: the list is made from what the
  * source misses (and opened), rebuilt with the ticks kept, or deleted once nothing is
@@ -44,7 +46,6 @@ export function SourceListButton({
       else if (result.status === 'updated') toast(t('Shopping list updated.'), 'success')
       if (result.status === 'created' && result.list) navigate(`/shopping/${result.list.id}`)
     },
-    onError: (error) => toast(error.message, 'error'),
   })
   return (
     <button
@@ -72,10 +73,7 @@ export function EditionPicker({
   disabled?: boolean
 }) {
   const { t } = useTranslation()
-  const card = useQuery({
-    queryKey: ['card', cardId],
-    queryFn: () => call(api.GET('/api/cards/{card_id}', { params: { path: { card_id: cardId } } })),
-  })
+  const card = useQuery(cardQuery(cardId))
   const printings = card.data?.printings ?? []
   if (card.isPending) return <span className="loading loading-dots loading-sm" />
   const toggle = (id: number) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id])
@@ -150,68 +148,60 @@ export function AddToShoppingList({
       setNewName('')
       onClose()
     },
-    onError: (error) => toast(error.message, 'error'),
   })
   const ready = quantity >= 1 && (target !== 'new' || newName.trim().length > 0)
   return (
-    <dialog className={`modal ${open ? 'modal-open' : ''}`} onClose={onClose}>
-      {open && (
-        <form
-          className="modal-box rounded-[20px] animate-in fade-in zoom-in-95 duration-200"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (ready) add.mutate()
-          }}
-        >
-          <h3 className="text-2xl">{t('Add to shopping list')}</h3>
-          <div className="mt-4 flex flex-col gap-3">
-            <label className="fieldset py-0">
-              <span className="fieldset-legend">{t('Shopping list')}</span>
-              <Select
-                className="w-full"
-                value={target}
-                onChange={setChosen}
-                aria-label={t('Shopping list')}
-                options={[...gameLists.map((l) => ({ value: String(l.id), label: l.name })), { value: 'new', label: t('New list…') }]}
-              />
-            </label>
-            {target === 'new' && (
-              <label className="fieldset py-0">
-                <span className="fieldset-legend">{t('Name')}</span>
-                <input className="input w-full" value={newName} maxLength={100} autoFocus onChange={(e) => setNewName(e.target.value)} />
-              </label>
-            )}
-            <label className="fieldset py-0">
-              <span className="fieldset-legend">{t('Copies')}</span>
-              <input
-                type="number"
-                className="input w-28"
-                min={1}
-                max={999}
-                value={quantity}
-                onChange={(e) => setQuantity(Math.max(1, Math.min(999, Number(e.target.value) || 1)))}
-              />
-            </label>
-            <div className="fieldset py-0">
-              <span className="fieldset-legend">{t('Editions')}</span>
-              <EditionPicker cardId={cardId} value={shownEditions} onChange={setEditions} />
-            </div>
-          </div>
-          <div className="modal-action">
-            <button type="button" className="btn btn-ghost" onClick={onClose}>
-              {t('Cancel')}
-            </button>
-            <button type="submit" className="btn btn-primary" disabled={!ready || add.isPending}>
-              {add.isPending && <span className="loading loading-spinner loading-sm" />}
-              {t('Add')}
-            </button>
-          </div>
-        </form>
-      )}
-      <form method="dialog" className="modal-backdrop">
-        <button onClick={onClose}>{t('Close')}</button>
-      </form>
-    </dialog>
+    <Modal
+      open={open}
+      onClose={onClose}
+      onSubmit={() => {
+        if (ready) add.mutate()
+      }}
+    >
+      <h3 className="text-2xl">{t('Add to shopping list')}</h3>
+      <div className="mt-4 flex flex-col gap-3">
+        <label className="fieldset py-0">
+          <span className="fieldset-legend">{t('Shopping list')}</span>
+          <Select
+            className="w-full"
+            value={target}
+            onChange={setChosen}
+            aria-label={t('Shopping list')}
+            options={[...gameLists.map((l) => ({ value: String(l.id), label: l.name })), { value: 'new', label: t('New list…') }]}
+          />
+        </label>
+        {target === 'new' && (
+          <label className="fieldset py-0">
+            <span className="fieldset-legend">{t('Name')}</span>
+            <input className="input w-full" value={newName} maxLength={100} autoFocus onChange={(e) => setNewName(e.target.value)} />
+          </label>
+        )}
+        <label className="fieldset py-0">
+          <span className="fieldset-legend">{t('Copies')}</span>
+          <input
+            type="number"
+            className="input w-28"
+            min={1}
+            max={999}
+            value={quantity}
+            onChange={(e) => setQuantity(Math.max(1, Math.min(999, Number(e.target.value) || 1)))}
+          />
+        </label>
+        <div className="fieldset py-0">
+          <span className="fieldset-legend">{t('Editions')}</span>
+          <EditionPicker cardId={cardId} value={shownEditions} onChange={setEditions} />
+        </div>
+      </div>
+      <div className="modal-action">
+        <button type="button" className="btn btn-ghost" onClick={onClose}>
+          {t('Cancel')}
+        </button>
+        <button type="submit" className="btn btn-primary" disabled={!ready || add.isPending}>
+          {add.isPending && <span className="loading loading-spinner loading-sm" />}
+          {t('Add')}
+        </button>
+      </div>
+    </Modal>
   )
 }
 

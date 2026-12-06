@@ -21,7 +21,7 @@ export const LANGUAGES = [
   { code: 'de', label: 'Deutsch', short: 'DE' },
   { code: 'es', label: 'Español', short: 'ES' },
 ] as const
-export type Lang = (typeof LANGUAGES)[number]['code']
+type Lang = (typeof LANGUAGES)[number]['code']
 
 // Set when the language is chosen before signing in, to save it on the user afterwards.
 const PENDING_KEY = 'tcg.ui-language-pending'
@@ -82,7 +82,7 @@ void i18n
 
 export default i18n
 
-export function isLang(value: unknown): value is Lang {
+function isLang(value: unknown): value is Lang {
   return LANGUAGES.some((l) => l.code === value)
 }
 

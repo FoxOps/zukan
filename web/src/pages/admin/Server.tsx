@@ -7,6 +7,7 @@ import { api, call } from '../../api/client'
 import { useMe } from '../../api/queries'
 import { useToast } from '../../components/toast'
 import { formatDateTime } from '../../lib/format'
+import { ConfirmDialog } from '../../components/Modal'
 
 /** Server administration: maintenance page for users while administrators work on the
  * server (heavy imports, catalog resets, upgrades). */
@@ -30,7 +31,6 @@ export default function Server() {
       toast(enabled ? t('Maintenance started') : t('Maintenance stopped'))
       return client.invalidateQueries({ queryKey: ['health'] })
     },
-    onError: (e) => toast(e.message, 'error'),
   })
 
   if (me && me.role !== 'admin') return <Navigate to="/" replace />
@@ -83,28 +83,19 @@ export default function Server() {
         </div>
       </div>
 
-      <dialog className={`modal ${confirming ? 'modal-open' : ''}`} onClose={() => setConfirming(false)}>
-        {confirming && (
-          <div className="modal-box rounded-[20px]">
-            <h3 className="text-2xl">{t('Start maintenance?')}</h3>
-            <p className="py-2 text-sm">
-              {t('Signed-in users are sent to the maintenance page at once and wait until you stop it, even after a server restart.')}
-            </p>
-            <div className="modal-action">
-              <button className="btn btn-ghost" onClick={() => setConfirming(false)}>
-                {t('Cancel')}
-              </button>
-              <button className="btn btn-warning" disabled={turn.isPending} onClick={() => turn.mutate(true)}>
-                {turn.isPending && <span className="loading loading-spinner loading-sm" />}
-                {t('Start maintenance')}
-              </button>
-            </div>
-          </div>
-        )}
-        <form method="dialog" className="modal-backdrop">
-          <button onClick={() => setConfirming(false)}>{t('Close')}</button>
-        </form>
-      </dialog>
+      <ConfirmDialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        title={t('Start maintenance?')}
+        confirmLabel={t('Start maintenance')}
+        tone="warning"
+        pending={turn.isPending}
+        onConfirm={() => turn.mutate(true)}
+      >
+        <p className="py-2 text-sm">
+          {t('Signed-in users are sent to the maintenance page at once and wait until you stop it, even after a server restart.')}
+        </p>
+      </ConfirmDialog>
     </div>
   )
 }

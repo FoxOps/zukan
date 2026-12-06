@@ -284,19 +284,23 @@ class CatalogWriter:
 
     async def _move_items(self, from_id: int, to_id: int) -> None:
         await decks.move_lines(self.session, from_id, to_id)
-        items = await self.session.scalars(
-            select(CollectionItem).where(CollectionItem.printing_id == from_id)
+        items = list(
+            await self.session.scalars(
+                select(CollectionItem).where(CollectionItem.printing_id == from_id)
+            )
+        )
+        targets = (
+            {
+                (i.user_id, i.finish, i.condition, i.language): i
+                for i in await self.session.scalars(
+                    select(CollectionItem).where(CollectionItem.printing_id == to_id)
+                )
+            }
+            if items
+            else {}
         )
         for item in items:
-            same = await self.session.scalar(
-                select(CollectionItem).where(
-                    CollectionItem.user_id == item.user_id,
-                    CollectionItem.printing_id == to_id,
-                    CollectionItem.finish == item.finish,
-                    CollectionItem.condition == item.condition,
-                    CollectionItem.language == item.language,
-                )
-            )
+            same = targets.get((item.user_id, item.finish, item.condition, item.language))
             if same is None:
                 item.printing_id = to_id
                 continue

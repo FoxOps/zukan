@@ -43,9 +43,9 @@ def artists(names: list[str] | None) -> str | None:
     return text or None
 
 
-def number_key(number: str) -> str:
+def number_key(number: str | None) -> str:
     """Collector numbers compared across sources: "001" = "1"."""
-    return number.strip().lstrip("0").casefold() or "0"
+    return (number or "").strip().lstrip("0").casefold() or "0"
 
 
 @dataclass

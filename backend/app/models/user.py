@@ -52,7 +52,7 @@ class User(TimestampMixin, Base):
         """Main price source."""
         return self.price_sources[0] if self.price_sources else "cardmarket"
 
-    identities: Mapped[list["UserIdentity"]] = relationship(
+    identities: Mapped[list[UserIdentity]] = relationship(
         back_populates="user", cascade="all, delete-orphan", passive_deletes=True
     )
 

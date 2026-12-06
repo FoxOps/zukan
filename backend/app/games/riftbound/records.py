@@ -133,7 +133,7 @@ def symbol_text(rich: str | None) -> str | None:
 def as_int(value: Any) -> int | None:
     try:
         return int(value) if value not in (None, "") else None
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 

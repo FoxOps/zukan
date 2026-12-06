@@ -40,7 +40,7 @@ def printings(batch):
 
 @pytest.fixture(autouse=True)
 def fresh_catalog(monkeypatch):
-    monkeypatch.setattr(riftbound, "_cached", None)
+    riftbound.CATALOG.clear()
     monkeypatch.delenv("TCG_APITOKEN_GAMES_RFB_RIOT", raising=False)
 
 

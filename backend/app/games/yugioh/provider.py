@@ -21,17 +21,15 @@ only) and TCGplayer's market price from YGOPRODeck's `set_price` (USD).
 import html
 import logging
 import re
-import time
 from collections.abc import AsyncIterator
-from datetime import date
-from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
 import httpx
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from app.core import memory
+from app.core.cache import TtlCache
+from app.core.values import parse_date, to_price
 from app.games import cardmarket
 from app.games.base import (
     CardData,
@@ -63,21 +61,15 @@ LEGAL_NOTICE = (
     "endorsed, supported or affiliated with Konami. Card data from YGOPRODeck, YGOJSON and "
     "the official Yu-Gi-Oh! card database."
 )
-# Languages of each game ("en" of the OCG: Asian English printings, "-AE" codes).
-TCG_LANGUAGES = ["en", "fr", "de", "it", "pt", "es"]
+# Languages of each game: TCG printings (sold on Cardmarket and TCGplayer) and OCG ones
+# ("en" of the OCG: Asian English printings, "-AE" codes).
+EUROPEAN_LANGS = ["en", "fr", "de", "it", "pt", "es"]
 OCG_LANGUAGES = ["ja", "ko", "zh-hans", "zh-hant", "en"]
 ASIAN_LANGUAGES = {"ja", "ko", "zh-hans", "zh-hant"}
 # TCG printings whose editions no source gives.
 GUESSED_FINISHES = ["first", "unlimited"]
-CATALOG_TTL = 3600
 # The TCG catalog of the last sync, for price runs.
-_cached: tuple[float, CatalogBatch] | None = None
-
-
-@memory.releasable
-def _clear() -> None:
-    global _cached
-    _cached = None
+CATALOG: TtlCache[CatalogBatch] = TtlCache(3600)
 
 
 TCG, OCG = "tcg", "ocg"
@@ -86,8 +78,6 @@ TCG, OCG = "tcg", "ocg"
 # same ones, but refuses scripts). Drawn for Zukan as fallback (scripts/draw_color_symbols.py).
 KONAMI_ICON_URL = "https://www.db.yugioh-card.com/yugiohdb/external/image/parts/attribute"
 SYMBOLS = Path(__file__).parent / "symbols"
-# Languages of TCG printings, sold on Cardmarket and TCGplayer.
-EUROPEAN_LANGS = ["en", "fr", "de", "it", "pt", "es"]
 TCG_LANGS = set(EUROPEAN_LANGS)
 _PASSWORD = re.compile(r"^\s*([0-9]{8})\s*$")
 
@@ -97,14 +87,14 @@ class YugiohSettings(BaseSettings):
 
     # Languages of the TCG game. Asian languages listed here (one game had them all
     # before 0.17.0) are the OCG game's when `ocg_languages` is not set.
-    languages: list[str] = TCG_LANGUAGES
+    languages: list[str] = EUROPEAN_LANGS
     # Languages of the OCG game (~85k printings).
     ocg_languages: list[str] | None = None
     # Konami database pages read a day for cards newer than YGOJSON (0: never).
     konami_daily_requests: int = 300
 
     def tcg(self) -> list[str]:
-        return [lang for lang in TCG_LANGUAGES if lang in self.languages]
+        return [lang for lang in EUROPEAN_LANGS if lang in self.languages]
 
     def ocg(self) -> list[str]:
         if self.ocg_languages is not None:
@@ -115,21 +105,6 @@ class YugiohSettings(BaseSettings):
             if asian
             else (list(OCG_LANGUAGES))
         )
-
-
-def _decimal(value: Any) -> Decimal | None:
-    try:
-        price = Decimal(str(value))
-    except (InvalidOperation, TypeError):
-        return None
-    return price if price > 0 else None
-
-
-def _date(value: str | None) -> date | None:
-    try:
-        return date.fromisoformat(value[:10]) if value else None
-    except ValueError:
-        return None
 
 
 def _colors(card: dict[str, Any]) -> list[str]:
@@ -208,7 +183,7 @@ def build_tcg(
     raw_sets: list[dict[str, Any]],
     translations: dict[str, dict[int, str]] | None = None,
     yj: YgoJson | None = None,
-    languages: list[str] = TCG_LANGUAGES,
+    languages: list[str] = EUROPEAN_LANGS,
 ) -> CatalogBatch:
     """The TCG catalog: YGOPRODeck cards and sets, names by language, European languages
     and editions of the printings from YGOJSON. Sets stay keyed on their YGOPRODeck name."""
@@ -222,7 +197,7 @@ def build_tcg(
             code=raw.get("set_code") or name,
             name=tcg_name(name),
             lang="en",
-            release_date=_date(raw.get("tcg_date")),
+            release_date=parse_date(raw.get("tcg_date")),
             total=raw.get("num_of_cards"),
             icon_url=None,
         )
@@ -276,19 +251,19 @@ def build_tcg(
                 attributes=attributes,
             )
             card.printings.append(printing)
-            price = _decimal(entry.get("set_price"))
+            price = to_price(entry.get("set_price"))
             if price is not None:
-                for finish in printing.finishes:
-                    quotes.append(
-                        PriceQuote(
-                            set_name,
-                            external_id,
-                            finish,
-                            trend=price,
-                            currency="USD",
-                            source="tcgplayer",
-                        )
+                quotes.extend(
+                    PriceQuote(
+                        set_name,
+                        external_id,
+                        finish,
+                        trend=price,
+                        currency="USD",
+                        source="tcgplayer",
                     )
+                    for finish in printing.finishes
+                )
         cards[card.external_id] = card
         by_password[password] = card
     _yj_names(yj, by_password, wanted)
@@ -395,7 +370,9 @@ def build_ocg(
                     continue
                 prefix = prefix_of(pack.number)
                 rarity = KONAMI_CODES.get(pack.rarity or "", pack.rarity)
-                own_set = SetData(prefix, prefix, pack.name or prefix, lang, _date(pack.released))
+                own_set = SetData(
+                    prefix, prefix, pack.name or prefix, lang, parse_date(pack.released)
+                )
                 add(card, own_set, pack.number, rarity, lang, ["unlimited"], None)
 
     return CatalogBatch(sets=list(sets.values()), cards=[c for c in cards.values() if c.printings])
@@ -418,9 +395,8 @@ def konami_wanted(
         if not cid:
             continue
         released = info.get("ocg_date") or info.get("tcg_date") or ""
-        for lang in locales:
-            if lang not in have.get(raw["id"], set()):
-                found.append((released, int(cid), lang))
+        known = have.get(raw["id"], set())
+        found.extend((released, int(cid), lang) for lang in locales if lang not in known)
     found.sort(key=lambda f: f[0], reverse=True)
     return [(cid, lang) for _, cid, lang in found]
 
@@ -543,27 +519,27 @@ class YugiohProvider:
         return cardmarket.match_products(tcg, products, guides, {}, lambda finish: "", _price_order)
 
     async def fetch_catalog(self, http: httpx.AsyncClient) -> AsyncIterator[CatalogBatch]:
-        global _cached
         batch = await self._catalog(http)
         if self.region == TCG:
             try:
                 batch.prices += await self._cardmarket_quotes(http, batch)
             except httpx.HTTPError as exc:
                 log.warning("Cardmarket price guide unavailable: %s", exc)
-            _cached = (time.monotonic(), batch)
+            CATALOG.put(batch)
         yield batch
 
     async def fetch_prices(
         self, http: httpx.AsyncClient, owned: list[PriceTarget]
     ) -> AsyncIterator[list[PriceQuote]]:
-        global _cached
         if self.region != TCG:
             return
-        if _cached is None or time.monotonic() - _cached[0] > CATALOG_TTL:
+
+        async def load() -> CatalogBatch:
             # Prices concern the printings only: no translations or YGOJSON data needed.
             raw_cards, raw_sets = await shared.cards(http), await ygoprodeck.sets(http)
-            _cached = (time.monotonic(), build_tcg(raw_cards, raw_sets))
-        batch = _cached[1]
+            return build_tcg(raw_cards, raw_sets)
+
+        batch = await CATALOG.get(load)
         quotes = list(batch.prices)
         try:
             quotes += await self._cardmarket_quotes(http, batch)

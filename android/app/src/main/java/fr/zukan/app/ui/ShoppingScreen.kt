@@ -32,7 +32,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -50,10 +49,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import fr.zukan.app.R
-import fr.zukan.app.data.PrintingOut
 import fr.zukan.app.data.ShoppingItemAddIn
 import fr.zukan.app.data.ShoppingItemIn
 import fr.zukan.app.data.ShoppingItemOut
@@ -82,15 +78,14 @@ private fun ShoppingLists(env: Env, onOpen: (Int) -> Unit) {
     val api = env.api
     var lists by remember { mutableStateOf<List<ShoppingListOut>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var reload by remember { mutableIntStateOf(0) }
+    var reload by rememberReload()
     var creating by remember { mutableStateOf(false) }
     val message = errorText()
     val scope = rememberCoroutineScope()
-    // Lists sent from the web meanwhile.
-    OnReturnToApp { reload++ }
+    // Loaded again when the app comes back to the front: lists sent from the web meanwhile.
     LaunchedEffect(api, reload) {
         if (api == null) return@LaunchedEffect
-        runCatching { api.shoppingLists() }
+        runCatchingCancellable { api.shoppingLists() }
             .onSuccess { lists = it; error = null }
             .onFailure { error = message(it) }
     }
@@ -162,7 +157,7 @@ private fun ShoppingListRow(env: Env, list: ShoppingListOut, onClick: () -> Unit
                 ZIcon(R.drawable.ic_chevron, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(
-                listOf(sourceName(list.source), env.gameName(list.gameId), list.createdAt.take(10)).filter { it.isNotEmpty() }.joinToString(" · "),
+                listOf(sourceName(list.source), env.gameName(list.gameId), shortDate(list.createdAt)).filter { it.isNotEmpty() }.joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -175,7 +170,7 @@ private fun ShoppingListRow(env: Env, list: ShoppingListOut, onClick: () -> Unit
 }
 
 @Composable
-private fun sourceName(source: String?) = when (source) {
+internal fun sourceName(source: String?) = when (source) {
     "deck" -> stringResource(R.string.shopping_source_deck)
     "binder" -> stringResource(R.string.shopping_source_binder)
     else -> stringResource(R.string.shopping_source_own)
@@ -186,7 +181,7 @@ private fun ShoppingListDetail(env: Env, id: Int, onBack: () -> Unit) {
     val api = env.api
     var list by remember { mutableStateOf<ShoppingListOut?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var reload by remember { mutableIntStateOf(0) }
+    var reload by rememberReload()
     var deleting by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
@@ -196,11 +191,11 @@ private fun ShoppingListDetail(env: Env, id: Int, onBack: () -> Unit) {
     val context = LocalContext.current
     val message = errorText()
     val scope = rememberCoroutineScope()
-    // Changes made on the web meanwhile (cards, copies, an update of its source).
-    OnReturnToApp { reload++ }
+    // Loaded again when the app comes back to the front: changes made on the web meanwhile
+    // (cards, copies, an update of its source).
     LaunchedEffect(api, id, reload) {
         if (api == null) return@LaunchedEffect
-        runCatching { api.shoppingList(id) }
+        runCatchingCancellable { api.shoppingList(id) }
             .onSuccess { list = it; error = null }
             .onFailure {
                 // Deleted on the web, or by an update of its source with nothing left to buy.
@@ -413,109 +408,6 @@ private fun SourceActions(
             }
         }
         Text(stringResource(R.string.shopping_update_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-/** Accepted editions of a card on a list: none ticked = any edition. */
-@Composable
-fun EditionSheet(env: Env, cardId: Int, selected: List<Int>, onDismiss: () -> Unit, onSave: (List<Int>) -> Unit) {
-    var printings by remember { mutableStateOf<List<PrintingOut>?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var chosen by remember { mutableStateOf(selected.toSet()) }
-    val message = errorText()
-    LaunchedEffect(cardId) {
-        runCatching { env.api!!.printings(cardId, "", 200) }
-            .onSuccess { printings = it }
-            .onFailure { error = message(it) }
-    }
-    ZukanSheet(
-        stringResource(R.string.shopping_editions),
-        onDismiss,
-        subtitle = stringResource(R.string.shopping_editions_help),
-        footer = { GoldButton(stringResource(R.string.action_save), { onSave(chosen.toList()) }) },
-    ) {
-        val shown = printings
-        when {
-            error != null -> Text(error!!, color = MaterialTheme.colorScheme.error)
-            shown == null -> Loading()
-            else -> Column {
-                shown.forEach { p ->
-                    ChoiceRow(
-                        listOfNotNull(p.set.code, p.collectorNumber).joinToString(" "),
-                        p.id in chosen,
-                        { chosen = if (p.id in chosen) chosen - p.id else chosen + p.id },
-                        role = Role.Checkbox,
-                        subtitle = listOfNotNull(p.set.name, p.set.releaseDate?.take(4)).joinToString(" · "),
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** "Add to shopping list" from a card: an existing list of its game or a new one, copies,
- * any edition or only [printing]. */
-@Composable
-fun AddToListSheet(env: Env, cardId: Int, gameId: String, printing: PrintingOut?, onDismiss: () -> Unit) {
-    var lists by remember { mutableStateOf<List<ShoppingListOut>?>(null) }
-    var target by remember { mutableStateOf<Int?>(null) }
-    var newName by remember { mutableStateOf("") }
-    var copies by remember { mutableIntStateOf(1) }
-    var onlyThis by remember { mutableStateOf(printing != null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    val message = errorText()
-    val scope = rememberCoroutineScope()
-    val added = stringResource(R.string.shopping_added, "%s")
-    LaunchedEffect(gameId) {
-        runCatching { env.api!!.shoppingLists() }
-            .onSuccess { all -> lists = all.filter { it.gameId == gameId }; target = lists?.firstOrNull()?.id }
-            .onFailure { error = message(it) }
-    }
-    ZukanSheet(
-        stringResource(R.string.shopping_add_to),
-        onDismiss,
-        footer = {
-            GoldButton(stringResource(R.string.action_add), enabled = !busy && (target != null || newName.isNotBlank()), onClick = {
-                busy = true
-                scope.launch {
-                    runCatchingCancellable {
-                        val api = env.api!!
-                        val listId = target ?: api.createShoppingList(ShoppingListIn(newName.trim(), gameId)).id
-                        val ids = if (onlyThis && printing != null) listOf(printing.id) else emptyList()
-                        api.addShoppingItem(listId, ShoppingItemAddIn(cardId, copies, ids))
-                    }.onSuccess {
-                        onDismiss()
-                        env.snackbar.showSnackbar(added.replace("%s", it.name))
-                    }.onFailure { error = message(it) }
-                    busy = false
-                }
-            })
-        },
-    ) {
-        SheetSection(stringResource(R.string.shopping_list)) {
-            val shown = lists
-            if (shown == null && error == null) Loading()
-            shown?.forEach { l -> ChoiceRow(l.name, target == l.id, { target = l.id }, subtitle = sourceName(l.source)) }
-            ChoiceRow(stringResource(R.string.shopping_new), target == null, { target = null })
-            if (target == null) {
-                OutlinedTextField(newName, { newName = it }, label = { Text(stringResource(R.string.field_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            }
-        }
-        SheetSection(stringResource(R.string.copies)) {
-            QuantityStepper(copies, onMinus = { if (copies > 1) copies-- }, onPlus = { if (copies < 999) copies++ })
-        }
-        if (printing != null) {
-            SheetSection(stringResource(R.string.shopping_editions)) {
-                ChoiceRow(stringResource(R.string.shopping_any_edition), !onlyThis, { onlyThis = false })
-                ChoiceRow(
-                    stringResource(R.string.this_printing_only, listOfNotNull(printing.set.code, printing.collectorNumber).joinToString(" ")),
-                    onlyThis,
-                    { onlyThis = true },
-                )
-            }
-        }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
 }
 
