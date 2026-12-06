@@ -1,4 +1,4 @@
-import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode, type ComponentType } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
@@ -37,6 +37,12 @@ const queryClient = new QueryClient({
       }
       if (query.meta?.inlineError || (error instanceof ApiError && error.status === 401)) return
       showError(error.message)
+    },
+  }),
+  // Failed changes are shown as toasts, except where the mutation handles its own errors.
+  mutationCache: new MutationCache({
+    onError: (error, _variables, _context, mutation) => {
+      if (!mutation.options.onError) showError(error.message)
     },
   }),
   defaultOptions: {

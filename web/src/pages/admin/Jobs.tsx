@@ -7,8 +7,9 @@ import { api, call } from '../../api/client'
 import { useGames, useMe } from '../../api/queries'
 import { useToast } from '../../components/toast'
 import { Select } from '../../components/Select'
-import { formatDateTime } from '../../lib/format'
+import { formatDateTime, formatNumber } from '../../lib/format'
 import { ScheduleEditor } from './ScheduleEditor'
+import { Modal } from '../../components/Modal'
 
 const KINDS = ['catalog', 'prices', 'images', 'refresh'] as const
 const STATUS: Record<string, string> = {
@@ -55,7 +56,7 @@ function Report({ report }: { report: Record<string, unknown> }) {
   const { t } = useTranslation()
   const counters = Object.keys(REPORT)
     .filter((k) => typeof report[k] === 'number' && report[k] !== 0)
-    .map((k) => `${t(REPORT[k])} ${(report[k] as number).toLocaleString()}`)
+    .map((k) => `${t(REPORT[k])} ${formatNumber(report[k] as number)}`)
   return <>{counters.length ? counters.join(' · ') : t('Nothing to do')}</>
 }
 
@@ -148,7 +149,6 @@ export default function Jobs() {
       toast(t('{{kind}} job started for {{game}}', { kind: t(kind), game }), 'info')
       return client.invalidateQueries({ queryKey: ['jobs'] })
     },
-    onError: (e) => toast(e.message, 'error'),
   })
   // Game whose catalog reset is being confirmed, and the name typed to confirm it.
   const [resetting, setResetting] = useState<{ id: string; name: string } | null>(null)
@@ -160,13 +160,11 @@ export default function Jobs() {
       setResetting(null)
       return client.invalidateQueries()
     },
-    onError: (e) => toast(e.message, 'error'),
   })
   const importImages = useMutation({
     mutationFn: () =>
       call(api.POST('/api/admin/images/{game_id}/import', { params: { path: { game_id: imageGame } }, body: { folder } })),
     onSuccess: (r) => toast(t('{{stored}} images imported, {{missing}} printings without image', { stored: r.stored, missing: r.missing })),
-    onError: (e) => toast(e.message, 'error'),
   })
 
   if (!admin) return <Navigate to="/" replace />
@@ -236,32 +234,27 @@ export default function Jobs() {
         ))}
       </div>
 
-      <dialog className={`modal ${resetting ? 'modal-open' : ''}`} onClose={() => setResetting(null)}>
-        {resetting && (
-          <div className="modal-box rounded-[20px]">
-            <h3 className="text-2xl">{t('Reset the {{game}} catalog?', { game: resetting.name })}</h3>
-            <p className="py-2 text-sm">
-              {t('Every card, set, name, price history and cached image of this game is deleted, then the catalog is synced again from scratch. Printings in collections are kept. Images imported from a folder must be imported again.')}
-            </p>
-            <label className="fieldset">
-              <span className="fieldset-legend">{t('Type {{game}} to confirm', { game: resetting.name })}</span>
-              <input className="input w-full" value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus />
-            </label>
-            <div className="modal-action">
-              <button className="btn btn-ghost" onClick={() => setResetting(null)}>
-                {t('Cancel')}
-              </button>
-              <button className="btn btn-error" disabled={typed !== resetting.name || reset.isPending} onClick={() => reset.mutate(resetting.id)}>
-                {reset.isPending && <span className="loading loading-spinner loading-sm" />}
-                {t('Reset catalog')}
-              </button>
-            </div>
+      {resetting && (
+        <Modal open onClose={() => setResetting(null)}>
+          <h3 className="text-2xl">{t('Reset the {{game}} catalog?', { game: resetting.name })}</h3>
+          <p className="py-2 text-sm">
+            {t('Every card, set, name, price history and cached image of this game is deleted, then the catalog is synced again from scratch. Printings in collections are kept. Images imported from a folder must be imported again.')}
+          </p>
+          <label className="fieldset">
+            <span className="fieldset-legend">{t('Type {{game}} to confirm', { game: resetting.name })}</span>
+            <input className="input w-full" value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus />
+          </label>
+          <div className="modal-action">
+            <button className="btn btn-ghost" onClick={() => setResetting(null)}>
+              {t('Cancel')}
+            </button>
+            <button className="btn btn-error" disabled={typed !== resetting.name || reset.isPending} onClick={() => reset.mutate(resetting.id)}>
+              {reset.isPending && <span className="loading loading-spinner loading-sm" />}
+              {t('Reset catalog')}
+            </button>
           </div>
-        )}
-        <form method="dialog" className="modal-backdrop">
-          <button onClick={() => setResetting(null)}>{t('Close')}</button>
-        </form>
-      </dialog>
+        </Modal>
+      )}
 
       <div className="card rounded-[20px] border border-base-300 bg-base-100">
         <div className="card-body">

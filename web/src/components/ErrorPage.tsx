@@ -6,7 +6,7 @@ import { Mascot } from './Logo'
 import { MaintenanceScreen } from './Maintenance'
 
 /** A page-sized error in the app's theme, with what can be done about it. */
-export function ErrorScreen({ title, text, onRetry, home = true }: { title: string; text?: string; onRetry?: () => void; home?: boolean }) {
+function ErrorScreen({ title, text, onRetry, home = true }: { title: string; text?: string; onRetry?: () => void; home?: boolean }) {
   const { t } = useTranslation()
   return (
     <div className="flex min-h-[60vh] items-center justify-center bg-base-200 p-4">

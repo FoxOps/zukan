@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { api, call, type Schemas } from '../api/client'
-import { gameGroups, useGames, useMe } from '../api/queries'
+import { gameGroups, meQuery, useGames, useMe } from '../api/queries'
 import { useToast } from '../components/toast'
 import { Select } from '../components/Select'
 import { browserLanguage, LANGUAGES, useChangeLanguage, useFollowBrowser } from '../i18n'
@@ -18,7 +18,6 @@ function Preferences({ me }: { me: Schemas['MeOut'] }) {
   const changeLanguage = useChangeLanguage()
   const followBrowser = useFollowBrowser()
   const { data: games = [] } = useGames()
-  const toast = useToast()
   const client = useQueryClient()
   const shown = me.catalog_games ?? games.map((g) => g.id)
   // Every market any game has prices from.
@@ -27,11 +26,10 @@ function Preferences({ me }: { me: Schemas['MeOut'] }) {
   const save = useMutation({
     mutationFn: (body: SettingsIn) => call(api.PATCH('/api/auth/me', { body })),
     onSuccess: (data) => {
-      client.setQueryData(['me'], data)
+      client.setQueryData(meQuery.queryKey, data)
       // Prices shown everywhere follow the price sources.
       return Promise.all(['cards', 'card', 'collection', 'value', 'prices'].map((key) => client.invalidateQueries({ queryKey: [key] })))
     },
-    onError: (e) => toast(e.message, 'error'),
   })
   const toggleGame = (id: string, on: boolean) => {
     const next = on ? [...shown, id] : shown.filter((g) => g !== id)
@@ -154,12 +152,10 @@ function Appearance() {
  * No card when there is nothing to turn on. */
 function Modules({ me }: { me: Schemas['MeOut'] }) {
   const { t } = useTranslation()
-  const toast = useToast()
   const client = useQueryClient()
   const save = useMutation({
     mutationFn: (modules: string[]) => call(api.PATCH('/api/auth/me', { body: { modules } })),
-    onSuccess: (data) => client.setQueryData(['me'], data),
-    onError: (e) => toast(e.message, 'error'),
+    onSuccess: (data) => client.setQueryData(meQuery.queryKey, data),
   })
   if (me.available_modules.length === 0) return null
 
@@ -206,11 +202,10 @@ function EmailForm({ me }: { me: Schemas['MeOut'] }) {
       call(api.POST('/api/auth/email', { body: { email: email.trim() || null, current_password: current || null } })),
     onSuccess: (updated) => {
       toast(t('Email changed'))
-      client.setQueryData(['me'], updated)
+      client.setQueryData(meQuery.queryKey, updated)
       setEditing(false)
       setCurrent('')
     },
-    onError: (e) => toast(e.message, 'error'),
   })
   if (me.sso) {
     return (
@@ -279,9 +274,8 @@ export default function Settings() {
       toast(t('Password changed'))
       setCurrent('')
       setNext('')
-      return client.invalidateQueries({ queryKey: ['me'] })
+      return client.invalidateQueries({ queryKey: meQuery.queryKey })
     },
-    onError: (e) => toast(e.message, 'error'),
   })
 
   if (!me.data) return null

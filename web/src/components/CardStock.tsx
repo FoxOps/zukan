@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { api, call, type Schemas } from '../api/client'
-import { useGames } from '../api/queries'
+import type { Schemas } from '../api/client'
+import { cardQuery, useGames } from '../api/queries'
 import { StockDialog, type StockTarget } from './StockDialog'
 import { showError } from './toast'
 
@@ -18,10 +18,7 @@ export function useCardStock() {
   const add = async (card: Card) => {
     setLoading(card.id)
     try {
-      const full = await client.fetchQuery({
-        queryKey: ['card', card.id],
-        queryFn: () => call(api.GET('/api/cards/{card_id}', { params: { path: { card_id: card.id } } })),
-      })
+      const full = await client.fetchQuery(cardQuery(card.id))
       const versions = full.printings.map((p) => ({
         printingId: p.id,
         title: `${p.name || full.name} - ${p.set.code} ${p.collector_number ?? ''}`,

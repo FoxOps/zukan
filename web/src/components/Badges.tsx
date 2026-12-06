@@ -31,11 +31,11 @@ export function FinishBadge({ game, finish, size = 'badge-sm' }: { game?: Game; 
 }
 
 export function ConditionBadge({ condition, size = 'badge-sm' }: { condition: string; size?: string }) {
-  const color = CONDITIONS.find((c) => c.code === condition)?.color ?? '#888'
+  const known = CONDITIONS.find((c) => c.code === condition)
   return (
     <span
-      className={`badge ${size} border-0 font-semibold ${condition === 'GD' ? 'text-neutral-900' : 'text-white'}`}
-      style={{ backgroundColor: color }}
+      className={`badge ${size} border-0 font-semibold ${known?.text ?? 'text-white'}`}
+      style={{ backgroundColor: known?.color ?? '#888' }}
       title={conditionName(condition)}
     >
       {condition}

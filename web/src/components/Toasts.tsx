@@ -24,7 +24,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   )
   useEffect(() => onShowError((text) => show(text, 'error')), [show])
   return (
-    <ToastContext.Provider value={show}>
+    <ToastContext value={show}>
       {children}
       <div className="toast toast-end toast-bottom z-50">
         {toasts.map((t) => (
@@ -48,6 +48,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           </div>
         ))}
       </div>
-    </ToastContext.Provider>
+    </ToastContext>
   )
 }

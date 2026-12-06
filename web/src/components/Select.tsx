@@ -2,10 +2,10 @@ import { type CSSProperties, useEffect, useId, useLayoutEffect, useMemo, useRef,
 import { useTranslation } from 'react-i18next'
 import { normalize } from '../lib/format'
 
-export type Option = { value: string; label: string; lang?: string }
+type Option = { value: string; label: string; lang?: string }
 
 // Up to this many options a native select is quicker to use; longer lists get a filter box.
-export const SEARCHABLE_FROM = 11
+const SEARCHABLE_FROM = 11
 // Options put in the list at a time (a thousand sets would be a thousand buttons): more as
 // the list scrolls down or the keyboard goes past them.
 const WINDOW = 100

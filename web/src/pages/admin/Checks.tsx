@@ -7,7 +7,7 @@ import { useGames, useMe } from '../../api/queries'
 import { Pagination } from '../../components/Pagination'
 import { Select } from '../../components/Select'
 import { useToast } from '../../components/toast'
-import { formatDate, formatDateTime } from '../../lib/format'
+import { formatDate, formatDateTime, formatNumber } from '../../lib/format'
 import { useUrlState } from '../../lib/hooks'
 
 const PAGE_SIZE = 50
@@ -89,7 +89,6 @@ function Differences() {
       toast(choice ? t('Choice saved, kept after every sync') : t('Difference open again'))
       return done()
     },
-    onError: (e) => toast(e.message, 'error'),
   })
   const setRule = useMutation({
     mutationFn: (body: { game_id: string; source: string; field: string; prefer: 'primary' | 'secondary' }) =>
@@ -98,7 +97,6 @@ function Differences() {
       toast(t('Rule saved: applied now and after every sync'))
       return done()
     },
-    onError: (e) => toast(e.message, 'error'),
   })
   const dropRule = useMutation({
     mutationFn: (id: number) => call(api.DELETE('/api/admin/discrepancies/rules/{rule_id}', { params: { path: { rule_id: id } } })),
@@ -106,7 +104,6 @@ function Differences() {
       toast(t('Rule removed'), 'info')
       return done()
     },
-    onError: (e) => toast(e.message, 'error'),
   })
 
   const gameName = (id: string) => games.find((g) => g.id === id)?.name ?? id
@@ -149,8 +146,8 @@ function Differences() {
                   <td className="cursor-pointer" onClick={pick}>{gameName(c.game_id)}</td>
                   <td className="cursor-pointer" onClick={pick}>{SOURCES[c.source] ?? c.source}</td>
                   <td className="cursor-pointer" onClick={pick}>{t(c.field)}</td>
-                  <td className="cursor-pointer text-right" onClick={pick}>{c.count.toLocaleString()}</td>
-                  <td className="cursor-pointer text-right" onClick={pick}>{c.resolved.toLocaleString()}</td>
+                  <td className="cursor-pointer text-right" onClick={pick}>{formatNumber(c.count)}</td>
+                  <td className="cursor-pointer text-right" onClick={pick}>{formatNumber(c.resolved)}</td>
                   <td>
                     <Select
                       className="select-xs w-52"
@@ -298,13 +295,11 @@ function StaleCards() {
       else toast(t('Card updated'))
       return client.invalidateQueries({ queryKey: ['stale'] })
     },
-    onError: (e) => toast(e.message, 'error'),
   })
   const refreshAll = useMutation({
     mutationFn: (gameId: string) =>
       call(api.POST('/api/admin/jobs/{game_id}/{kind}', { params: { path: { game_id: gameId, kind: 'refresh' } } })),
     onSuccess: (_, gameId) => toast(t('{{kind}} job started for {{game}}', { kind: t('refresh'), game: gameId }), 'info'),
-    onError: (e) => toast(e.message, 'error'),
   })
   const refreshable = new Set(stale.data?.refreshable ?? [])
   const gameName = (id: string) => games.find((g) => g.id === id)?.name ?? id

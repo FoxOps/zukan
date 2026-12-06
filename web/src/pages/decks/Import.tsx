@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { api, call, type Schemas } from '../../api/client'
 import { Select } from '../../components/Select'
 import { useToast } from '../../components/toast'
+import { Modal } from '../../components/Modal'
 
 type Line = Schemas['DeckImportLineOut']
 type Section = Schemas['DeckImportEntryIn']['section']
@@ -71,7 +72,6 @@ export function ImportDialog({
       setPicked(Object.fromEntries(result.lines.map((l) => [l.line, l.card ? String(l.card.card_id) : ''])))
       setSections(Object.fromEntries(result.lines.map((l) => [l.line, l.section])))
     },
-    onError: (e) => toast(e.message, 'error'),
   })
   const entries = (lines ?? [])
     .filter((l) => picked[l.line])
@@ -90,140 +90,134 @@ export function ImportDialog({
       toast(t('{{count}} cards imported', { count: entries.reduce((n, e) => n + e.quantity, 0) }), 'success')
       close()
     },
-    onError: (e) => toast(e.message, 'error'),
   })
   const problems = (lines ?? []).filter((l) => l.status !== 'resolved').length
 
   return (
-    <dialog className={`modal ${open ? 'modal-open' : ''}`} onClose={close}>
-      {open && (
-        <div className="modal-box rounded-[20px] max-w-3xl animate-in fade-in zoom-in-95 duration-200">
-          <h3 className="text-2xl">{t('Import a decklist')}</h3>
-          {lines === null ? (
-            <div className="mt-3 flex flex-col gap-2">
-              <p className="text-sm text-base-content/70">
-                {help[kind] ?? t('One card per line ("4 Lightning Bolt"). "Commander", "Companion" and "Sideboard" lines start those sections; a set code and number ("(M10) 146") choose the printing.')}
-              </p>
-              <textarea
-                className="textarea h-64 w-full font-mono text-sm"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder={PLACEHOLDERS[kind] ?? PLACEHOLDERS.mtg}
-                aria-label={t('Decklist')}
-              />
-            </div>
-          ) : (
-            <div className="mt-3 flex flex-col gap-2">
-              <p className="text-sm">
-                {problems > 0
-                  ? t('{{count}} lines need a choice: pick the card or leave the line out.', { count: problems })
-                  : t('Every line was found.')}
-              </p>
-              <div className="max-h-96 overflow-y-auto rounded-box border border-base-300">
-                <table className="table table-sm">
-                  <thead className="bg-neutral text-neutral-content">
-                    <tr>
-                      <th>{t('Line')}</th>
-                      <th className="text-right">{t('Qty')}</th>
-                      <th>{t('Card')}</th>
-                      <th>{t('Section')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lines.map((l) => (
-                      <tr key={l.line} className={picked[l.line] ? '' : 'opacity-60'}>
-                        <td className="max-w-48">
-                          <div className="flex items-center gap-1">
-                            <span className={`badge badge-xs ${STATUS[l.status]}`}>{t(l.status === 'resolved' ? 'Found' : l.status === 'ambiguous' ? 'Ambiguous' : 'Unknown')}</span>
-                          </div>
-                          <div className="truncate font-mono text-xs" title={l.text}>
-                            {l.text}
-                          </div>
-                        </td>
-                        <td className="text-right">{l.quantity}</td>
-                        <td>
-                          {l.status === 'resolved' && l.card ? (
-                            <span className="flex flex-wrap items-center gap-1 text-sm">
-                              {l.card.name}
-                              {l.printing ? (
-                                <span className="badge badge-xs badge-outline font-mono">
-                                  {l.printing.set_code} {l.printing.collector_number}
+    open && (
+      <Modal open onClose={close} className="max-w-3xl">
+        <h3 className="text-2xl">{t('Import a decklist')}</h3>
+        {lines === null ? (
+          <div className="mt-3 flex flex-col gap-2">
+            <p className="text-sm text-base-content/70">
+              {help[kind] ?? t('One card per line ("4 Lightning Bolt"). "Commander", "Companion" and "Sideboard" lines start those sections; a set code and number ("(M10) 146") choose the printing.')}
+            </p>
+            <textarea
+              className="textarea h-64 w-full font-mono text-sm"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={PLACEHOLDERS[kind] ?? PLACEHOLDERS.mtg}
+              aria-label={t('Decklist')}
+            />
+          </div>
+        ) : (
+          <div className="mt-3 flex flex-col gap-2">
+            <p className="text-sm">
+              {problems > 0
+                ? t('{{count}} lines need a choice: pick the card or leave the line out.', { count: problems })
+                : t('Every line was found.')}
+            </p>
+            <div className="max-h-96 overflow-y-auto rounded-box border border-base-300">
+              <table className="table table-sm">
+                <thead className="bg-neutral text-neutral-content">
+                  <tr>
+                    <th>{t('Line')}</th>
+                    <th className="text-right">{t('Qty')}</th>
+                    <th>{t('Card')}</th>
+                    <th>{t('Section')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lines.map((l) => (
+                    <tr key={l.line} className={picked[l.line] ? '' : 'opacity-60'}>
+                      <td className="max-w-48">
+                        <div className="flex items-center gap-1">
+                          <span className={`badge badge-xs ${STATUS[l.status]}`}>{t(l.status === 'resolved' ? 'Found' : l.status === 'ambiguous' ? 'Ambiguous' : 'Unknown')}</span>
+                        </div>
+                        <div className="truncate font-mono text-xs" title={l.text}>
+                          {l.text}
+                        </div>
+                      </td>
+                      <td className="text-right">{l.quantity}</td>
+                      <td>
+                        {l.status === 'resolved' && l.card ? (
+                          <span className="flex flex-wrap items-center gap-1 text-sm">
+                            {l.card.name}
+                            {l.printing ? (
+                              <span className="badge badge-xs badge-outline font-mono">
+                                {l.printing.set_code} {l.printing.collector_number}
+                              </span>
+                            ) : (
+                              l.set_code && (
+                                <span className="badge badge-xs badge-ghost" title={t('No printing of this card has that set code and number: any printing')}>
+                                  {t('{{set}} not found', { set: [l.set_code, l.collector_number].filter(Boolean).join(' ') })}
                                 </span>
-                              ) : (
-                                l.set_code && (
-                                  <span className="badge badge-xs badge-ghost" title={t('No printing of this card has that set code and number: any printing')}>
-                                    {t('{{set}} not found', { set: [l.set_code, l.collector_number].filter(Boolean).join(' ') })}
-                                  </span>
-                                )
-                              )}
-                            </span>
-                          ) : (
-                            <Select
-                              className="w-full min-w-48"
-                              value={picked[l.line] ?? ''}
-                              onChange={(v) => setPicked((p) => ({ ...p, [l.line]: v }))}
-                              aria-label={t('Card for line {{line}}', { line: l.line })}
-                              options={[
-                                { value: '', label: l.candidates.length ? t('Leave out') : t('Not found: left out') },
-                                ...l.candidates.map((c) => ({ value: String(c.card_id), label: `${c.name}${c.type_line ? ` · ${c.type_line}` : ''}` })),
-                              ]}
-                            />
-                          )}
-                        </td>
-                        <td>
+                              )
+                            )}
+                          </span>
+                        ) : (
                           <Select
-                            className="w-36"
-                            disabled={formatSections.length < 2}
-                            value={sections[l.line] ?? l.section}
-                            onChange={(v) => setSections((s) => ({ ...s, [l.line]: v as Section }))}
-                            aria-label={t('Section')}
+                            className="w-full min-w-48"
+                            value={picked[l.line] ?? ''}
+                            onChange={(v) => setPicked((p) => ({ ...p, [l.line]: v }))}
+                            aria-label={t('Card for line {{line}}', { line: l.line })}
                             options={[
-                              ...formatSections.map((s) => ({ value: s.id, label: s.name })),
-                              // A section the format lacks ("Commander" in a Standard deck): kept, shown as read.
-                              ...(formatSections.some((s) => s.id === (sections[l.line] ?? l.section)) ? [] : [{ value: sections[l.line] ?? l.section, label: sections[l.line] ?? l.section }]),
+                              { value: '', label: l.candidates.length ? t('Leave out') : t('Not found: left out') },
+                              ...l.candidates.map((c) => ({ value: String(c.card_id), label: `${c.name}${c.type_line ? ` · ${c.type_line}` : ''}` })),
                             ]}
                           />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {skipped.length > 0 && (
-                <p className="text-xs text-base-content/70">{t('Lines not understood: {{lines}}', { lines: skipped.join(' · ') })}</p>
-              )}
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" className="checkbox checkbox-sm" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
-                {t('Replace the current decklist (copies allocated to cards that leave it are released)')}
-              </label>
+                        )}
+                      </td>
+                      <td>
+                        <Select
+                          className="w-36"
+                          disabled={formatSections.length < 2}
+                          value={sections[l.line] ?? l.section}
+                          onChange={(v) => setSections((s) => ({ ...s, [l.line]: v as Section }))}
+                          aria-label={t('Section')}
+                          options={[
+                            ...formatSections.map((s) => ({ value: s.id, label: s.name })),
+                            // A section the format lacks ("Commander" in a Standard deck): kept, shown as read.
+                            ...(formatSections.some((s) => s.id === (sections[l.line] ?? l.section)) ? [] : [{ value: sections[l.line] ?? l.section, label: sections[l.line] ?? l.section }]),
+                          ]}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          )}
-          <div className="modal-action">
-            <button className="btn btn-ghost" onClick={close}>
-              {t('Cancel')}
-            </button>
-            {lines === null ? (
-              <button className="btn btn-primary" disabled={!text.trim() || preview.isPending} onClick={() => preview.mutate()}>
-                {preview.isPending && <span className="loading loading-spinner loading-sm" />}
-                {t('Preview')}
-              </button>
-            ) : (
-              <>
-                <button className="btn btn-ghost" onClick={() => setLines(null)}>
-                  {t('Edit text')}
-                </button>
-                <button className="btn btn-primary" disabled={entries.length === 0 || save.isPending} onClick={() => save.mutate()}>
-                  {save.isPending && <span className="loading loading-spinner loading-sm" />}
-                  {t('Import {{count}} cards', { count: entries.reduce((n, e) => n + e.quantity, 0) })}
-                </button>
-              </>
+            {skipped.length > 0 && (
+              <p className="text-xs text-base-content/70">{t('Lines not understood: {{lines}}', { lines: skipped.join(' · ') })}</p>
             )}
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" className="checkbox checkbox-sm" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
+              {t('Replace the current decklist (copies allocated to cards that leave it are released)')}
+            </label>
           </div>
+        )}
+        <div className="modal-action">
+          <button className="btn btn-ghost" onClick={close}>
+            {t('Cancel')}
+          </button>
+          {lines === null ? (
+            <button className="btn btn-primary" disabled={!text.trim() || preview.isPending} onClick={() => preview.mutate()}>
+              {preview.isPending && <span className="loading loading-spinner loading-sm" />}
+              {t('Preview')}
+            </button>
+          ) : (
+            <>
+              <button className="btn btn-ghost" onClick={() => setLines(null)}>
+                {t('Edit text')}
+              </button>
+              <button className="btn btn-primary" disabled={entries.length === 0 || save.isPending} onClick={() => save.mutate()}>
+                {save.isPending && <span className="loading loading-spinner loading-sm" />}
+                {t('Import {{count}} cards', { count: entries.reduce((n, e) => n + e.quantity, 0) })}
+              </button>
+            </>
+          )}
         </div>
-      )}
-      <form method="dialog" className="modal-backdrop">
-        <button onClick={close}>{t('Close')}</button>
-      </form>
-    </dialog>
+      </Modal>
+    )
   )
 }

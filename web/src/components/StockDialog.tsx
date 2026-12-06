@@ -134,7 +134,7 @@ function StockForm({ game, initial, versions, close }: FormProps) {
                 type="button"
                 title={t(c.name)}
                 aria-pressed={condition === c.code}
-                className={`btn btn-sm min-w-11 border-0 font-semibold ${c.code === 'GD' ? 'text-neutral-900' : 'text-white'} ${condition === c.code ? 'ring-2 ring-base-content ring-offset-2 ring-offset-base-100' : 'opacity-60 hover:opacity-100'}`}
+                className={`btn btn-sm min-w-11 border-0 font-semibold ${c.text} ${condition === c.code ? 'ring-2 ring-base-content ring-offset-2 ring-offset-base-100' : 'opacity-60 hover:opacity-100'}`}
                 style={{ backgroundColor: c.color }}
                 onClick={() => setCondition(c.code)}
               >

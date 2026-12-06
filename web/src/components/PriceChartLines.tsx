@@ -5,7 +5,7 @@ const COLORS = ['var(--color-primary)', 'var(--color-secondary)', 'var(--color-a
 
 export type Point = { date: string; [series: string]: number | string | null }
 
-export type ChartProps = { data: Point[]; series: string[]; height: number; currency: string }
+type ChartProps = { data: Point[]; series: string[]; height: number; currency: string }
 
 /** The chart itself, loaded with the chart library only when there is data to draw
  * (`PriceChart`). */

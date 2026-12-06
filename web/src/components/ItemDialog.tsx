@@ -63,7 +63,6 @@ function ItemForm({ item, close }: { item: Item; close: () => void }) {
       close()
       void invalidate()
     },
-    onError: (e) => toast(e.message, 'error'),
   })
   const remove = useMutation({
     mutationFn: () =>
@@ -73,7 +72,6 @@ function ItemForm({ item, close }: { item: Item; close: () => void }) {
       close()
       return invalidate()
     },
-    onError: (e) => toast(e.message, 'error'),
   })
 
   return (
