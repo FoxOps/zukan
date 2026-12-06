@@ -109,7 +109,7 @@ private fun BinderList(env: Env, onOpen: (Int) -> Unit) {
     var following by remember { mutableStateOf(false) }
     val message = errorText()
     val scope = rememberCoroutineScope()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reload++ }
+    OnReturnToApp { reload++ }
     LaunchedEffect(api, reload, env.stockVersion) {
         if (api == null) return@LaunchedEffect
         runCatchingCancellable { api.binders() }.onSuccess { binders = it; error = null }.onFailure { error = message(it) }
@@ -228,7 +228,7 @@ private fun BinderDetail(env: Env, id: Int, onBack: () -> Unit) {
     val removed = stringResource(R.string.shopping_removed)
     val updated = stringResource(R.string.shopping_updated)
     val nothing = stringResource(R.string.shopping_nothing)
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reload++ }
+    OnReturnToApp { reload++ }
     LaunchedEffect(api, id, reload, env.stockVersion) {
         if (api == null) return@LaunchedEffect
         runCatchingCancellable { api.binder(id) }

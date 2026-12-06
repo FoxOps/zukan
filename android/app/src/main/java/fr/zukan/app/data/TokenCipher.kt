@@ -2,7 +2,8 @@ package fr.zukan.app.data
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import android.util.Log
+import fr.zukan.app.log.ZLog
+import fr.zukan.app.log.ZTag
 import java.security.KeyStore
 import java.util.Base64
 import javax.crypto.Cipher
@@ -23,7 +24,6 @@ interface TokenCipher {
  * logging in again.
  */
 object KeystoreCipher : TokenCipher {
-    private const val TAG = "KeystoreCipher"
     private const val STORE = "AndroidKeyStore"
     private const val ALIAS = "zukan_tokens"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
@@ -48,11 +48,11 @@ object KeystoreCipher : TokenCipher {
         val sealed = cipher.doFinal(plain.toByteArray())
         val encoder = Base64.getEncoder()
         encoder.encodeToString(cipher.iv) + ":" + encoder.encodeToString(sealed)
-    }.onFailure { Log.w(TAG, "Token encryption failed", it) }.getOrNull()
+    }.onFailure { ZLog.w(ZTag.DATABASE, "session encryption failed (Keystore)", it) }.getOrNull()
 
     override fun decrypt(stored: String): String? = runCatching {
         val (iv, sealed) = stored.split(':', limit = 2).map { Base64.getDecoder().decode(it) }
         val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, iv)) }
         String(cipher.doFinal(sealed))
-    }.onFailure { Log.w(TAG, "Token decryption failed", it) }.getOrNull()
+    }.onFailure { ZLog.w(ZTag.DATABASE, "session decryption failed (Keystore)", it) }.getOrNull()
 }

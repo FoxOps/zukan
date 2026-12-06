@@ -5,6 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import fr.zukan.app.ZukanApp
 import fr.zukan.app.R
+import fr.zukan.app.log.ZLog
+import fr.zukan.app.log.ZTag
 import fr.zukan.app.data.AdjustIn
 import fr.zukan.app.data.CandidateOut
 import fr.zukan.app.data.CardRef
@@ -159,7 +161,10 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
             readingSince = now
         }
         val stuck = readingSince != 0L && now - readingSince >= STUCK_MS
-        if (stuck != _state.value.stuck) _state.update { it.copy(stuck = stuck) }
+        if (stuck != _state.value.stuck) {
+            ZLog.d(ZTag.OCR) { if (stuck) "reading not steady: Scan now offered" else "reading steady again" }
+            _state.update { it.copy(stuck = stuck) }
+        }
         return stabilizer.offer(lines.map { it.text })
     }
 
@@ -207,28 +212,30 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
         val guess = glare?.guess()
         glare?.reset()
         _state.update { it.copy(phase = Phase.IDENTIFYING, message = null, error = null, stuck = false) }
-        fr.zukan.app.data.debugLog(
-            fr.zukan.app.data.LogTag.SCAN,
-            "identify #$id: game ${game ?: "any"}, ${sent.size} text lines, picture ${picture != null}, finish guess ${guess ?: "none"}",
-        )
+        ZLog.i(ZTag.OCR) { "identify #$id sent: game=${game ?: "any"} lines=${sent.size} picture=${picture != null} finishGuess=${guess ?: "none"}" }
+        // Recognized text in full, VERBOSE only: card text, never anything the user typed.
+        ZLog.v(ZTag.OCR) { "identify #$id text: " + sent.joinToString(" | ") { it.text } }
         identifyJob = sessionScope.launch {
             runCatchingCancellable {
-                val image = picture?.let { withContext(Dispatchers.Default) { runCatching { it.toJpegBase64() }.getOrNull() } }
-                client.api.identify(IdentifyIn(game, sent, image, picture?.box?.takeIf { image != null }))
+                val image = picture?.let {
+                    withContext(Dispatchers.Default) { ZLog.time("card picture to JPEG", slowMs = 300) { runCatching { it.toJpegBase64() }.getOrNull() } }
+                }
+                ZLog.time("identify #$id round trip", slowMs = 5_000) {
+                    client.api.identify(IdentifyIn(game, sent, image, picture?.box?.takeIf { image != null }))
+                }
             }
                 .onSuccess { answer ->
                     // A card the server returns without printings cannot be shown.
                     val result = answer.copy(candidates = answer.candidates.filter { it.printings.isNotEmpty() })
                     val read = answer.detected
-                    fr.zukan.app.data.debugLog(
-                        fr.zukan.app.data.LogTag.SCAN,
-                        "identify #$id: read name=${read.name} set=${read.setCode} number=${read.collectorNumber} lang=${read.lang}; " +
-                            "${answer.candidates.size} candidate(s), ${result.candidates.size} with printings" +
-                            (result.candidates.firstOrNull()?.let { c -> "; best ${c.card.name} (${c.card.gameId}) ${c.match} ${"%.2f".format(c.score)}" } ?: "") +
-                            (if (answer.fetched) "; fetched from its source" else "") +
-                            (if (answer.status.isNotEmpty()) "; status ${answer.status}" else "") +
-                            (if (!current(id, _state.value)) "; no longer awaited" else ""),
-                    )
+                    ZLog.i(ZTag.OCR) {
+                        "identify #$id answer: read name=\"${read.name}\" set=${read.setCode} number=${read.collectorNumber} lang=${read.lang} " +
+                            "candidates=${answer.candidates.size} withPrintings=${result.candidates.size}" +
+                            (result.candidates.firstOrNull()?.let { c -> " best=\"${c.card.name}\" game=${c.card.gameId} match=${c.match} score=${"%.2f".format(c.score)}" } ?: "") +
+                            (if (answer.fetched) " fetchedFromSource=true" else "") +
+                            (if (answer.status.isNotEmpty()) " status=${answer.status}" else "") +
+                            (if (!current(id, _state.value)) " stale=true" else "")
+                    }
                     _state.update {
                         if (!current(id, it)) return@update it
                         it.copy(
@@ -267,7 +274,7 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
         val client = app.client.value ?: return
         detailsJob?.cancel()
         val id = ++detailsRequest
-        fr.zukan.app.data.debugLog(fr.zukan.app.data.LogTag.NAV, "card page: card $cardId printing ${printingId ?: "default"}${if (variant != null) " (owned copy)" else ""}")
+        ZLog.i(ZTag.UI) { "card page: card=$cardId printing=${printingId ?: "default"} ownedCopy=${variant != null}" }
         _details.value = DetailsState(cardId, printingId, variant)
         detailsJob = sessionScope.launch {
             runCatchingCancellable { client.api.card(cardId) }
@@ -344,14 +351,14 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
         val delta = body.delta
         val manual = panel?.let(::panel)?.result?.candidates?.firstOrNull()?.match == "manual"
         panel?.let { updatePanel(it) { s -> s.copy(busy = true) } }
-        fr.zukan.app.data.debugLog(
-            fr.zukan.app.data.LogTag.SCAN,
-            "stock ${if (delta > 0) "+" else ""}$delta: printing ${body.printingId} ${body.finish} ${body.condition} ${body.language} from ${panel ?: "collection"}",
-        )
+        ZLog.i(ZTag.STOCK) {
+            "change ${if (delta > 0) "+" else ""}$delta: printing=${body.printingId} finish=${body.finish} condition=${body.condition} " +
+                "language=${body.language} from=${panel ?: "collection"}"
+        }
         sessionScope.launch {
             try {
                 val out = client.api.adjust(body)
-                fr.zukan.app.data.debugLog(fr.zukan.app.data.LogTag.SCAN, "stock changed: now ${out.item.quantity}, transaction ${out.transactionId}")
+                ZLog.i(ZTag.STOCK) { "changed: quantity=${out.item.quantity} transaction=${out.transactionId}" }
                 val text = if (delta > 0) {
                     app.getString(R.string.added, delta, out.item.name, out.item.quantity)
                 } else {
@@ -384,7 +391,7 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
         val client = app.client.value ?: return
         val undo = _state.value.undo ?: return
         _state.update { it.copy(undo = null) }
-        fr.zukan.app.data.debugLog(fr.zukan.app.data.LogTag.SCAN, "undo transaction ${undo.transactionId}")
+        ZLog.i(ZTag.STOCK) { "undo transaction=${undo.transactionId}" }
         sessionScope.launch {
             runCatchingCancellable { client.api.undo(undo.transactionId) }
                 .onSuccess { item ->
@@ -413,7 +420,7 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Back to the camera. The same card is not identified again until it changes. */
     fun resume(forgetCard: Boolean = false) {
-        fr.zukan.app.data.debugLog(fr.zukan.app.data.LogTag.SCAN, "back to the camera (forget card: $forgetCard)")
+        ZLog.d(ZTag.OCR) { "back to the camera forgetCard=$forgetCard" }
         synchronized(this) {
             readingSince = 0L
             request++ // an identify still running is no longer awaited

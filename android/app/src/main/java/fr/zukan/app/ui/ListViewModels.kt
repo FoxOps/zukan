@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import fr.zukan.app.R
+import fr.zukan.app.log.ZLog
+import fr.zukan.app.log.ZTag
 import fr.zukan.app.ZukanApp
 import fr.zukan.app.data.CardSummaryOut
 import fr.zukan.app.data.ItemOut
@@ -33,7 +35,7 @@ class CollectionViewModel(application: Application) : AndroidViewModel(applicati
     val query: StateFlow<CollectionQuery> = _query.asStateFlow()
     private val _value = MutableStateFlow<ValueOut?>(null)
     val value: StateFlow<ValueOut?> = _value.asStateFlow()
-    val pager = ListPager<CollectionQuery, ItemOut>(viewModelScope, CollectionQuery(), { it.id }, { it.userMessage(app) }) { q, page ->
+    val pager = ListPager<CollectionQuery, ItemOut>(viewModelScope, CollectionQuery(), { it.id }, { it.userMessage(app) }, "collection") { q, page ->
         val out = api().collection(
             game = q.filter.game,
             query = q.text.trim().ifEmpty { null },
@@ -78,6 +80,7 @@ class CollectionViewModel(application: Application) : AndroidViewModel(applicati
 
     /** Rows from page 1 and the value again (back to the app: changed on the web maybe). */
     fun refresh() {
+        ZLog.d(ZTag.SYNC) { "collection refresh" }
         pager.load(_query.value)
         loadValue()
     }
@@ -99,6 +102,7 @@ class CollectionViewModel(application: Application) : AndroidViewModel(applicati
     fun onStock(change: StockChange) {
         if (change.version <= seenStock) return
         seenStock = change.version
+        ZLog.d(ZTag.SYNC) { "collection follows stock change version=${change.version}" }
         val item = change.item
         val rows = pager.state.value
         val stableOrder = _query.value.filter.sort == CollectionSort.NAME || _query.value.filter.sort == CollectionSort.SET
@@ -151,7 +155,7 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
     private val app = application as ZukanApp
     private val _query = MutableStateFlow(SearchQuery())
     val query: StateFlow<SearchQuery> = _query.asStateFlow()
-    val pager = ListPager<SearchQuery, CardSummaryOut>(viewModelScope, SearchQuery(), { it.id }, { it.userMessage(app) }) { q, page ->
+    val pager = ListPager<SearchQuery, CardSummaryOut>(viewModelScope, SearchQuery(), { it.id }, { it.userMessage(app) }, "catalogue") { q, page ->
         val api = app.client.value?.api ?: error(app.getString(R.string.error_not_connected))
         val (sort, order) = q.sort?.split('_')?.let { it[0] to it.getOrNull(1) } ?: (null to null)
         val out = api.searchCards(

@@ -59,7 +59,7 @@ fun FinanceScreen(env: Env) {
     var game by rememberSaveable { mutableStateOf<String?>(null) }
     var days by rememberSaveable { mutableIntStateOf(365) }
     val message = errorText()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reload++ }
+    OnReturnToApp { reload++ }
     LaunchedEffect(api, reload, game, env.stockVersion) {
         if (api == null) return@LaunchedEffect
         runCatchingCancellable { api.finance(game) }

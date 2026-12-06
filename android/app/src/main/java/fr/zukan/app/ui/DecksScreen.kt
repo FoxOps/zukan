@@ -137,7 +137,7 @@ private fun DeckList(env: Env, formats: List<DeckGameOut>, onOpen: (Int) -> Unit
     var creating by remember { mutableStateOf(false) }
     val message = errorText()
     val scope = rememberCoroutineScope()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reload++ }
+    OnReturnToApp { reload++ }
     LaunchedEffect(api, reload, env.stockVersion) {
         if (api == null) return@LaunchedEffect
         runCatchingCancellable { api.decks() }.onSuccess { decks = it; error = null }.onFailure { error = message(it) }
@@ -303,7 +303,7 @@ private fun DeckDetail(env: Env, formats: List<DeckGameOut>, id: Int, onBack: ()
     val removed = stringResource(R.string.shopping_removed)
     val updated = stringResource(R.string.shopping_updated)
     val nothing = stringResource(R.string.shopping_nothing)
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reload++ }
+    OnReturnToApp { reload++ }
     LaunchedEffect(api, id, reload, env.stockVersion) {
         if (api == null) return@LaunchedEffect
         runCatchingCancellable { api.deck(id) }

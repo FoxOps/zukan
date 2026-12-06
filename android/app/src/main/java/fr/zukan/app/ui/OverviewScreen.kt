@@ -88,7 +88,7 @@ fun OverviewScreen(env: Env) {
     val message = errorText()
     val scope = rememberCoroutineScope()
     val undoneText = stringResource(R.string.change_undone)
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reload++ }
+    OnReturnToApp { reload++ }
     LaunchedEffect(api, reload, env.stockVersion) {
         if (api == null) return@LaunchedEffect
         runCatchingCancellable {

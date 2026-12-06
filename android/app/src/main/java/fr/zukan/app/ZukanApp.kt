@@ -6,9 +6,8 @@ import coil3.disk.DiskCache
 import coil3.disk.directory
 import coil3.memory.MemoryCache
 import fr.zukan.app.data.ApiClient
-import fr.zukan.app.data.LogTag
-import fr.zukan.app.data.debugLog
-import fr.zukan.app.data.debugWarn
+import fr.zukan.app.log.ZLog
+import fr.zukan.app.log.ZTag
 import fr.zukan.app.data.AppLanguage
 import fr.zukan.app.data.SessionStore
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,34 +31,47 @@ class ZukanApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        store = SessionStore(this)
-        if (BuildConfig.DEBUG) startDebugLog()
-    }
-
-    /** Dev builds: what runs where, app in front or not, and crashes under the Zukan tags. */
-    private fun startDebugLog() {
-        debugLog(
-            LogTag.APP,
-            "start ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}, ${BuildConfig.BUILD_TYPE}) on Android " +
-                "${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT}), " +
-                "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, ${java.util.Locale.getDefault().toLanguageTag()}",
-        )
+        ZLog.i(ZTag.APP, release = true) {
+            "start version=${BuildConfig.VERSION_NAME} versionCode=${BuildConfig.VERSION_CODE} build=${BuildConfig.BUILD_TYPE} " +
+                "android=${android.os.Build.VERSION.RELEASE} api=${android.os.Build.VERSION.SDK_INT} " +
+                "device=\"${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}\" locale=${java.util.Locale.getDefault().toLanguageTag()}"
+        }
+        // Every build: an uncaught exception under Zukan.Error (redacted), then Android's own
+        // handling (crash dialog, AndroidRuntime trace).
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-            debugWarn(LogTag.ERROR, "crash on thread ${thread.name}", error)
+            ZLog.e(ZTag.ERROR, "crash thread=${thread.name}", error)
             previous?.uncaughtException(thread, error)
         }
-        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
-            override fun onActivityCreated(activity: android.app.Activity, saved: android.os.Bundle?) =
-                debugLog(LogTag.APP, "${activity.javaClass.simpleName} created${if (saved != null) " (restored)" else ""}")
-            override fun onActivityStarted(activity: android.app.Activity) = debugLog(LogTag.APP, "in front")
-            override fun onActivityResumed(activity: android.app.Activity) = Unit
-            override fun onActivityPaused(activity: android.app.Activity) = Unit
-            override fun onActivityStopped(activity: android.app.Activity) = debugLog(LogTag.APP, "in the background")
-            override fun onActivitySaveInstanceState(activity: android.app.Activity, state: android.os.Bundle) = Unit
-            override fun onActivityDestroyed(activity: android.app.Activity) =
-                debugLog(LogTag.APP, "${activity.javaClass.simpleName} destroyed${if (activity.isChangingConfigurations) " (configuration change)" else ""}")
-        })
+        store = ZLog.time("session store opened") { SessionStore(this) }
+        if (ZLog.DEV) registerActivityLifecycleCallbacks(LifecycleLog)
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // RUNNING_MODERATE / LOW / CRITICAL (5–15): the phone is short of memory while the app
+        // is in use. UI_HIDDEN (20) and the background levels are routine.
+        @Suppress("DEPRECATION")
+        if (level in TRIM_MEMORY_RUNNING_MODERATE..TRIM_MEMORY_RUNNING_CRITICAL) ZLog.w(ZTag.APP, "low memory while in use: trim level=$level")
+        else ZLog.d(ZTag.APP) { "memory trim level=$level (routine)" }
+    }
+
+    /** Dev builds: activities created, in front or not, destroyed (configuration changes). */
+    private object LifecycleLog : ActivityLifecycleCallbacks {
+        override fun onActivityCreated(activity: android.app.Activity, saved: android.os.Bundle?) {
+            ZLog.d(ZTag.APP) { "${activity.javaClass.simpleName} created restored=${saved != null}" }
+            // Cold start: from the process start to the first activity.
+            if (saved == null) ZLog.d(ZTag.PERF) {
+                "cold start to ${activity.javaClass.simpleName}: took=${android.os.SystemClock.uptimeMillis() - android.os.Process.getStartUptimeMillis()}ms"
+            }
+        }
+        override fun onActivityStarted(activity: android.app.Activity) = ZLog.i(ZTag.APP) { "in front" }
+        override fun onActivityResumed(activity: android.app.Activity) = Unit
+        override fun onActivityPaused(activity: android.app.Activity) = Unit
+        override fun onActivityStopped(activity: android.app.Activity) = ZLog.i(ZTag.APP) { "in the background" }
+        override fun onActivitySaveInstanceState(activity: android.app.Activity, state: android.os.Bundle) = Unit
+        override fun onActivityDestroyed(activity: android.app.Activity) =
+            ZLog.d(ZTag.APP) { "${activity.javaClass.simpleName} destroyed configurationChange=${activity.isChangingConfigurations}" }
     }
 
     /** The current session ([SessionStore.generation]): what is shown for one account or
@@ -96,7 +108,7 @@ class ZukanApp : Application() {
         }
         client.value = fresh
         session.value = generation
-        debugLog(LogTag.SESSION, "new server client (session $generation)${if (old != null) ", the previous one closed" else ""}")
+        ZLog.d(ZTag.AUTH) { "new server client generation=$generation previousClosed=${old != null}" }
         old?.close()
         return fresh
     }

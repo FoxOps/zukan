@@ -3,6 +3,8 @@ package fr.zukan.app.data
 import android.content.Context
 import android.content.res.Resources
 import fr.zukan.app.R
+import fr.zukan.app.log.ZLog
+import fr.zukan.app.log.ZTag
 import java.util.Locale
 import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
@@ -28,10 +30,10 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 private const val IDENTIFY_PATH = "/api/scan/identify"
 private const val IDENTIFY_TIMEOUT_SECONDS = 90
 
+private const val SLOW_CALL_MS = 2_000L
+
 private val NO_REFRESH = listOf("/api/auth/login", "/api/auth/refresh", "/exchange")
 
-/** Logcat tag of the dev builds' call log. */
-const val HTTP_TAG = LogTag.HTTP
 
 val json = Json {
     // Send default values too (e.g. `source = "scan"`); the server has its own defaults.
@@ -109,27 +111,35 @@ class ApiClient(
         }
     }
 
-    // Dev builds only: one logcat line per call ("adb logcat -s ZukanHttp"), path only (no
-    // query, no headers: neither tokens nor typed text reach the log).
-    private val debugLog = Interceptor { chain ->
+    // Dev builds only (Zukan.API): one line per call, method, path, status and time; never
+    // headers, bodies of the auth endpoints or query strings (typed searches).
+    private val callLog = Interceptor { chain ->
         val request = chain.request()
-        val what = "${request.method} ${request.url.encodedPath}"
+        val path = request.url.encodedPath
+        val what = "${request.method} $path"
+        // Card pictures go through here too: VERBOSE, so the calls stay readable.
+        val picture = path.endsWith("/image") || path.endsWith("/back")
         val start = System.nanoTime()
         try {
             chain.proceed(request).also {
                 val took = (System.nanoTime() - start) / 1_000_000
-                if (it.code < 400) {
-                    debugLog(HTTP_TAG, "$what -> ${it.code} in $took ms")
-                } else {
-                    // The server's own words (FastAPI "detail"); never the auth endpoints'.
-                    val path = request.url.encodedPath
-                    val body = if (NO_REFRESH.any { p -> path.endsWith(p) }) "" else
-                        runCatching { it.peekBody(300).string().replace('\n', ' ') }.getOrDefault("")
-                    debugWarn(HTTP_TAG, "$what -> ${it.code} in $took ms $body")
+                when {
+                    it.code >= 400 -> {
+                        // The server's own words (FastAPI "detail"); never the auth endpoints'.
+                        val body = if (NO_REFRESH.any { p -> path.endsWith(p) }) "" else
+                            runCatching { it.peekBody(300).string().replace('\n', ' ') }.getOrDefault("")
+                        ZLog.w(ZTag.API, "$what → ${it.code} took=${took}ms $body".trimEnd())
+                    }
+                    picture -> ZLog.v(ZTag.API) { "$what → ${it.code} took=${took}ms" }
+                    else -> ZLog.d(ZTag.API) { "$what → ${it.code} took=${took}ms size=${it.body.contentLength().takeIf { n -> n >= 0 } ?: "?"}" }
                 }
+                if (took > SLOW_CALL_MS && !picture) ZLog.w(ZTag.PERF, "slow call: $what took=${took}ms")
             }
         } catch (e: Exception) {
-            debugWarn(HTTP_TAG, "$what failed after ${(System.nanoTime() - start) / 1_000_000} ms: $e")
+            val took = (System.nanoTime() - start) / 1_000_000
+            // Cancelled by the app (screen left, newer request): expected, not a failure.
+            if (chain.call().isCanceled()) ZLog.d(ZTag.API) { "$what cancelled took=${took}ms" }
+            else ZLog.w(ZTag.API, "$what failed took=${took}ms: $e")
             throw e
         }
     }
@@ -141,32 +151,32 @@ class ApiClient(
             if (NO_REFRESH.any { path.endsWith(it) }) return null
             if (response.priorResponse != null) return null // already retried once
             synchronized(this) {
-                val current = tokens() ?: return null.also { debugLog(LogTag.SESSION, "401 on $path, no session: not retried") }
+                val current = tokens() ?: return null.also { ZLog.d(ZTag.AUTH) { "401 on $path without a session: not retried" } }
                 val sent = response.request.header("Authorization")?.removePrefix("Bearer ")
                 // Another request refreshed meanwhile: just retry with the new token.
                 if (sent != current.access) return response.request.withToken(current.access)
-                debugLog(LogTag.SESSION, "401 on $path: refreshing the access token")
+                ZLog.d(ZTag.AUTH) { "401 on $path: refreshing the access token" }
                 val renewed = try {
                     runBlocking { refreshApi.refresh(RefreshIn(current.refresh)) }
                 } catch (e: HttpException) {
                     // Only a refused refresh token ends the session (and only this one).
-                    debugWarn(LogTag.SESSION, "refresh refused: ${e.code()}")
+                    ZLog.w(ZTag.AUTH, "token refresh refused: status=${e.code()}")
                     if (e.code() == 401 || e.code() == 403) {
                         if (runBlocking { store.replaceIf(generation, current, null) }) onSessionExpired()
                     }
                     return null
                 } catch (e: Exception) {
                     // No network, timeout, server down: the session stays, only this call fails.
-                    debugWarn(LogTag.SESSION, "refresh failed, session kept", e)
+                    ZLog.w(ZTag.AUTH, "token refresh failed, session kept", e)
                     return null
                 }
                 val tokens = Tokens(renewed.accessToken, renewed.refreshToken)
                 // Kept only if nothing changed meanwhile (logout, another account or server).
                 if (!runBlocking { store.replaceIf(generation, current, tokens) }) {
-                    debugLog(LogTag.SESSION, "refreshed, but the session changed meanwhile: dropped")
+                    ZLog.d(ZTag.AUTH) { "token refreshed but the session changed meanwhile: dropped" }
                     return null
                 }
-                debugLog(LogTag.SESSION, "access token refreshed")
+                ZLog.i(ZTag.AUTH) { "access token refreshed" }
                 return response.request.withToken(tokens.access)
             }
         }
@@ -174,7 +184,7 @@ class ApiClient(
 
     /** Also used by the image loader, so card pictures carry the token too. */
     val http: OkHttpClient = plain.newBuilder()
-        .apply { if (fr.zukan.app.BuildConfig.DEBUG) addInterceptor(debugLog) }
+        .apply { if (ZLog.DEV) addInterceptor(callLog) }
         .addInterceptor(slowScan)
         .addInterceptor(language)
         .addInterceptor(bearer)
@@ -221,7 +231,7 @@ class ApiClient(
 
 /** Human-readable message from a failed call, in the app's language except for server details. */
 fun Throwable.userMessage(context: Context): String =
-    shownMessage(context).also { debugWarn(LogTag.ERROR, "shown: $it", this) }
+    shownMessage(context).also { ZLog.w(ZTag.ERROR, "shown to the user: $it", this) }
 
 private fun Throwable.shownMessage(context: Context): String {
     if (this is HttpException) return serverDetail() ?: context.getString(R.string.error_server, code())

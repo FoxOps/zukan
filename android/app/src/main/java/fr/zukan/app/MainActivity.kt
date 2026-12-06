@@ -60,9 +60,9 @@ import coil3.ImageLoader
 import coil3.svg.SvgDecoder
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import fr.zukan.app.data.AppLanguage
-import fr.zukan.app.data.LogTag
-import fr.zukan.app.data.debugLog
-import fr.zukan.app.data.debugWarn
+import fr.zukan.app.log.ImageCacheLog
+import fr.zukan.app.log.ZLog
+import fr.zukan.app.log.ZTag
 import fr.zukan.app.ui.BinderScreen
 import fr.zukan.app.ui.CardDetailsSheet
 import fr.zukan.app.ui.DecksScreen
@@ -216,13 +216,8 @@ private fun App(
                 add(SvgDecoder.Factory())
             }
             .apply {
-                // Dev builds: pictures that do not load (path only, no host or query).
-                if (BuildConfig.DEBUG) eventListener(object : coil3.EventListener() {
-                    override fun onError(request: coil3.request.ImageRequest, result: coil3.request.ErrorResult) {
-                        val path = request.data.toString().substringAfter("://").substringAfter('/').substringBefore('?')
-                        debugWarn(LogTag.IMAGE, "picture failed: /$path: ${result.throwable}")
-                    }
-                })
+                // Dev builds: cache hits, misses and failed pictures (Zukan.Cache).
+                if (ZLog.DEV) eventListener(ImageCacheLog({ app.imageMemory }, { app.imageDisk }))
             }
             .build()
     }
@@ -244,8 +239,8 @@ private fun App(
             // A module turned off (here or on the web): its screen goes.
             LaunchedEffect(state.modules) { tab.module?.let { if (it !in state.modules) tab = Tab.ALBUM } }
             // Back: a section goes to its parent (More or the Album), then to the Album.
-            val goBack = { backTarget(tab)?.let { debugLog(LogTag.NAV, "back from $tab to $it"); tab = it } }
-            LaunchedEffect(tab) { debugLog(LogTag.NAV, "screen $tab") }
+            val goBack = { backTarget(tab)?.let { ZLog.d(ZTag.UI) { "back from=$tab to=$it" }; tab = it } }
+            LaunchedEffect(tab) { ZLog.i(ZTag.UI) { "screen $tab" } }
             BackHandler(enabled = tab != Tab.ALBUM) { goBack() }
             val drawer = rememberDrawerState(DrawerValue.Closed)
             val drawerScope = rememberCoroutineScope()
@@ -257,7 +252,7 @@ private fun App(
             var openBinder by rememberSaveable { mutableStateOf<Int?>(null) }
             var stockChanges by rememberSaveable { mutableIntStateOf(0) }
             LaunchedEffect(openList, openDeck, openBinder) {
-                debugLog(LogTag.NAV, "inner pages: list ${openList ?: "-"}, deck ${openDeck ?: "-"}, binder ${openBinder ?: "-"}")
+                ZLog.d(ZTag.UI) { "inner pages: list=${openList ?: "-"} deck=${openDeck ?: "-"} binder=${openBinder ?: "-"}" }
             }
             val snackbar = remember { SnackbarHostState() }
             val tabStates = rememberSaveableStateHolder()
@@ -278,11 +273,13 @@ private fun App(
             UpdateDialog(updates, updateState)
             LaunchedEffect(scanState.undo) {
                 val undo = scanState.undo ?: return@LaunchedEffect
+                ZLog.d(ZTag.UI) { "message with undo: ${undo.text}" }
                 val result = snackbar.showSnackbar(undo.text, actionLabel = undoLabel, duration = SnackbarDuration.Long)
                 if (result == SnackbarResult.ActionPerformed) scan.undo() else scan.consumeUndo()
             }
             LaunchedEffect(scanState.message, state.error, state.notice) {
                 val message = scanState.message ?: state.error ?: state.notice ?: return@LaunchedEffect
+                ZLog.d(ZTag.UI) { "message: $message" }
                 snackbar.showSnackbar(message)
                 scan.consumeMessage()
                 session.clearError()

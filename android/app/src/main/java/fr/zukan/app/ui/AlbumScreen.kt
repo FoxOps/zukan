@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import fr.zukan.app.R
+import fr.zukan.app.log.ZLog
+import fr.zukan.app.log.ZTag
 import fr.zukan.app.data.ItemOut
 import fr.zukan.app.data.ValueOut
 import fr.zukan.app.data.runCatchingCancellable
@@ -35,16 +37,15 @@ private const val ALBUM_TIMEOUT_MS = 20_000L
 /** One home screen call: its result, or a failure (also when it takes too long: a timeout is
  * a cancellation, which [runCatchingCancellable] would let through and leave the spinner). */
 private suspend fun <T> albumCall(name: String, block: suspend () -> T): Result<T> {
-    debugLog("$name: loading")
+    val start = android.os.SystemClock.elapsedRealtime()
     val result = runCatchingCancellable {
         withTimeoutOrNull(ALBUM_TIMEOUT_MS) { block() } ?: throw java.io.InterruptedIOException("timeout")
     }
-    result.onSuccess { debugLog("$name: loaded") }.onFailure { debugLog("$name: failed: $it") }
+    val took = android.os.SystemClock.elapsedRealtime() - start
+    result.onSuccess { ZLog.d(ZTag.SYNC) { "home $name loaded took=${took}ms" } }
+        .onFailure { ZLog.w(ZTag.SYNC, "home $name failed took=${took}ms: $it") }
     return result
 }
-
-/** Dev builds: the home screen's steps in logcat ("adb logcat -s ZukanHome"). */
-private fun debugLog(text: String) = fr.zukan.app.data.debugLog(fr.zukan.app.data.LogTag.HOME, text)
 
 /** Home (ref. 01-album). Stock and market data are read from the signed-in instance; opening a
  * tile opens that exact lot. ☰ opens the side menu. */
@@ -66,14 +67,19 @@ fun AlbumScreen(
     var failure by remember(api) { mutableStateOf<String?>(null) }
     var reload by rememberSaveable { mutableIntStateOf(0) }
     val message = errorText()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reload++ }
+    OnReturnToApp { reload++ }
+    DisposableEffect(Unit) {
+        ZLog.v(ZTag.UI) { "home composed" }
+        onDispose { ZLog.v(ZTag.UI) { "home disposed" } }
+    }
     LaunchedEffect(api, env.stockVersion, reload) {
         if (api == null) {
-            debugLog("no server client yet")
+            ZLog.d(ZTag.SYNC) { "home: no server client yet" }
             return@LaunchedEffect
         }
         failure = null
-        debugLog("load: client ${System.identityHashCode(api)}, stock ${env.stockVersion}, reload $reload")
+        // The keys of this load: a loop shows up as the same keys loading again and again.
+        ZLog.d(ZTag.SYNC) { "home load: client=${System.identityHashCode(api)} stock=${env.stockVersion} reload=$reload" }
         launch {
             albumCall("value") { api.collectionValue() }
                 .onSuccess { value = it }

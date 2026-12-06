@@ -55,6 +55,25 @@ fun BackRow(label: String, onBack: () -> Unit, actions: @Composable () -> Unit =
     PageTopRow(onBack, label, actions)
 }
 
+/**
+ * Runs [action] each time the app comes back to the front while this screen is shown
+ * (data may have changed on the web or another phone meanwhile). Not when the screen first
+ * appears: Compose replays ON_RESUME then, and a reload there restarted every screen's
+ * first load (two requests per visit, the first one cancelled).
+ */
+@Composable
+fun OnReturnToApp(action: () -> Unit) {
+    val first = remember { booleanArrayOf(true) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        if (first[0]) {
+            first[0] = false
+        } else {
+            fr.zukan.app.log.ZLog.d(fr.zukan.app.log.ZTag.SYNC) { "back in the app: screen reloads" }
+            action()
+        }
+    }
+}
+
 /** Loading state: a spinner on a gold track, announced by TalkBack. */
 @Composable
 fun Loading(modifier: Modifier = Modifier) {

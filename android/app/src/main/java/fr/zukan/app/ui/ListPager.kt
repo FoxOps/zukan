@@ -1,6 +1,8 @@
 package fr.zukan.app.ui
 
 import fr.zukan.app.data.runCatchingCancellable
+import fr.zukan.app.log.ZLog
+import fr.zukan.app.log.ZTag
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -48,6 +50,8 @@ class ListPager<K, T>(
     initial: K,
     private val id: (T) -> Any,
     private val message: (Throwable) -> String,
+    // Which list, for the log ("collection", "catalogue").
+    private val name: String = "list",
     private val fetch: suspend (key: K, page: Int) -> Pair<List<T>, Int>,
 ) {
     private val _state = MutableStateFlow(Paged<K, T>(initial))
@@ -95,8 +99,13 @@ class ListPager<K, T>(
     }
 
     private suspend fun page(key: K, number: Int) {
+        val start = ZLog.nowMs()
         runCatchingCancellable { fetch(key, number) }
-            .onSuccess { (rows, count) -> _state.update { it.withPage(key, number, rows, count, id) } }
+            .onSuccess { (rows, count) ->
+                // Never the key itself: it holds what the user typed.
+                ZLog.d(ZTag.SYNC) { "$name page=$number rows=${rows.size} total=$count took=${ZLog.nowMs() - start}ms" }
+                _state.update { it.withPage(key, number, rows, count, id) }
+            }
             .onFailure { e -> _state.update { it.withError(key, number, message(e)) } }
     }
 }

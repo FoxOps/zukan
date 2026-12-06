@@ -74,28 +74,17 @@ For a bug, include:
 
 ### Android debug log
 
-Android dev builds (debug build type, version ending in `-dev`) write a log of what the app
-does; release builds write none. Every line has a tag starting with `Zukan`:
-
-| Tag | What it records |
-|---|---|
-| `ZukanApp` | Start (version, Android version, phone model, language), foreground and background, crashes |
-| `ZukanNav` | Screens opened, Back, inner pages (list, deck, binder), card pages |
-| `ZukanHttp` | Each server call: method, path, status, duration; for 4xx/5xx, the start of the server's answer |
-| `ZukanSession` | Connection (scheme and server version), login, token refresh, expiry, logout |
-| `ZukanError` | Every error shown on screen, with its stack trace |
-| `ZukanScan` | Scanner: what was read, candidates, adds, removals and undo |
-| `ZukanImage` | Card pictures that fail to load |
-| `ZukanHome` | Home screen loading steps |
-
-With USB debugging on, reproduce the problem, then:
+Android dev builds (version ending in `-dev`) write a detailed log under tags starting with
+`Zukan.` (`Zukan.API`, `Zukan.Error`, `Zukan.OCR`…); release builds keep only warnings and
+errors. With USB debugging on, reproduce the problem, then:
 
 ```bash
-adb logcat -d -v threadtime | grep -E " Zukan[A-Za-z]+ *:" > zukan-log.txt
+adb logcat -d -v threadtime | grep -E ' Zukan\.[A-Za-z]+ *:' > zukan-log.txt
 ```
 
-The log never contains tokens, passwords, headers, query strings (typed searches) or the
-server's address. Card names and IDs do appear; check the file before posting it publicly.
+The log never contains passwords, tokens, keys, headers, typed searches, the server's address
+or e-mail addresses. Card names and IDs do appear: check the file before posting it publicly.
+Tags, levels, live commands and conventions: [docs/android-logging.md](docs/android-logging.md).
 
 For a feature, describe the collecting or administration problem you want to solve,
 how it would help, and any alternatives you have considered. Mockups and concrete

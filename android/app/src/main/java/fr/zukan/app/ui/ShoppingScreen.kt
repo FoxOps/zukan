@@ -87,7 +87,7 @@ private fun ShoppingLists(env: Env, onOpen: (Int) -> Unit) {
     val message = errorText()
     val scope = rememberCoroutineScope()
     // Lists sent from the web meanwhile.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reload++ }
+    OnReturnToApp { reload++ }
     LaunchedEffect(api, reload) {
         if (api == null) return@LaunchedEffect
         runCatching { api.shoppingLists() }
@@ -197,7 +197,7 @@ private fun ShoppingListDetail(env: Env, id: Int, onBack: () -> Unit) {
     val message = errorText()
     val scope = rememberCoroutineScope()
     // Changes made on the web meanwhile (cards, copies, an update of its source).
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reload++ }
+    OnReturnToApp { reload++ }
     LaunchedEffect(api, id, reload) {
         if (api == null) return@LaunchedEffect
         runCatching { api.shoppingList(id) }

@@ -3071,12 +3071,18 @@ unchanged (no server change).
   flight; the home screen also dropped what it had loaded, so on a phone it never finished. `api` is now
   a plain delegating object (`object : ZukanApi by retrofit(http)`); test `ApiClientTest.apiEqualsItself`.
   The 20 s limit now really ends in "Try again" (a timeout is a cancellation: `withTimeoutOrNull`).
-- [x] Dev builds' debug log (user, 2026-12-06), tags `ZukanApp`, `ZukanNav`, `ZukanHttp`, `ZukanSession`,
-  `ZukanError`, `ZukanScan`, `ZukanImage`, `ZukanHome` (`data/DebugLog.kt`): start and device, foreground,
-  crashes, screens, each call (path, status, time, start of 4xx/5xx answers except auth), token refresh,
-  every error shown with its stack, scanner reads and stock changes, failed pictures. Gated by
-  `BuildConfig.DEBUG` (false constant in release, code removed by R8). No tokens, passwords, headers,
-  query strings or server address. How to capture: CONTRIBUTING "Android debug log".
+- [x] Logging system (user's spec, 2026-12-06), replacing the first `DebugLog.kt`: package
+  `fr.zukan.app.log` (`ZLog` levels V/D/I/W/E with lazy messages and `time {}`, `ZTag`, `Redact`,
+  `ImageCacheLog`); no direct `android.util.Log` left. Tags `Zukan.App/API/Auth/OCR/Database/Cache/Sync/
+  Stock/UI/Performance/Error`. Dev builds: all levels; release: WARN/ERROR plus the start line, dev-only
+  code removed (checked in the release dex: dev strings absent, warnings and errors present). Central
+  redaction (headers, bearer, JWT, secret pairs, server host, query strings, e-mails), `LoggingTest`.
+  New coverage: DataStore (settings diff, session saved/cleared, Keystore), picture cache summaries,
+  list pages, OCR frame times (5 s summaries, slow frames), camera, cold start, slow calls, snackbar
+  messages, crashes in every build. Doc: `docs/android-logging.md` (Fish commands, tags, levels, privacy).
+- [x] Found with it on the emulator: each screen's first load ran twice (Compose replays ON_RESUME when a
+  screen appears, the "reload on return" restarted the load just begun, cancelling it). `OnReturnToApp`
+  (Common.kt) skips that first event; 9 screens use it. One load per visit, a reload on coming back.
 - [ ] User: on a phone, compare with the kit's references (320 / 390 dp, light / dark), text at 200 %,
   TalkBack, theme change with a sheet open; walk the RECETTE cases (add and undo two Foil, release one of
   four set-aside copies, tick a purchase, binder +1 for a new reference only, missing price, currencies).
