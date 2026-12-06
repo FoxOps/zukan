@@ -24,10 +24,13 @@ import fr.zukan.app.R
 import fr.zukan.app.data.ItemOut
 import fr.zukan.app.data.ValueOut
 import fr.zukan.app.data.runCatchingCancellable
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
-private data class AlbumSnapshot(val value: ValueOut, val shelf: List<ItemOut>)
+private data class AlbumSnapshot(val value: ValueOut?, val shelf: List<ItemOut>)
+
+/** Longest wait for one of the Album's calls before offering "Try again". */
+private const val ALBUM_TIMEOUT_MS = 20_000L
 
 /** Home (ref. 01-album). Stock and market data are read from the signed-in instance; opening a
  * tile opens that exact lot. ☰ opens the side menu. */
@@ -42,7 +45,10 @@ fun AlbumScreen(
     onCard: (ItemOut) -> Unit,
 ) {
     val api = env.api
-    var snapshot by remember(api) { mutableStateOf<AlbumSnapshot?>(null) }
+    // The shelf and the value load apart: one slow or failing call never holds the other.
+    // What was shown stays while it reloads; a call that hangs ends in "Try again".
+    var shelf by remember(api) { mutableStateOf<List<ItemOut>?>(null) }
+    var value by remember(api) { mutableStateOf<ValueOut?>(null) }
     var failure by remember(api) { mutableStateOf<String?>(null) }
     var reload by rememberSaveable { mutableIntStateOf(0) }
     val message = errorText()
@@ -50,15 +56,16 @@ fun AlbumScreen(
     LaunchedEffect(api, env.stockVersion, reload) {
         if (api == null) return@LaunchedEffect
         failure = null
-        runCatchingCancellable {
-            coroutineScope {
-                val value = async { api.collectionValue() }
-                val items = api.collection(sort = CollectionSort.UPDATED.api, pageSize = 3).items
-                AlbumSnapshot(value.await(), items)
-            }
-        }.onSuccess { snapshot = it }.onFailure { failure = message(it) }
+        launch {
+            runCatchingCancellable { withTimeout(ALBUM_TIMEOUT_MS) { api.collectionValue() } }
+                .onSuccess { value = it }
+                .onFailure { if (value == null) failure = message(it) }
+        }
+        runCatchingCancellable { withTimeout(ALBUM_TIMEOUT_MS) { api.collection(sort = CollectionSort.UPDATED.api, pageSize = 3).items } }
+            .onSuccess { shelf = it }
+            .onFailure { if (shelf == null) failure = message(it) }
     }
-    val data = snapshot
+    val data = shelf?.let { AlbumSnapshot(value, it) }
     val openMenu = LocalOpenMenu.current
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -76,7 +83,7 @@ fun AlbumScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.collection_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
-                        data?.value?.quantity?.let {
+                        value?.quantity?.let {
                             Text(pluralStringResource(R.plurals.cards_count, it, it), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -140,7 +147,7 @@ fun AlbumScreen(
                 }
             }
         }
-        data?.value?.let { v ->
+        value?.let { v ->
             item {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 ValueLine(v, env, onFinance)

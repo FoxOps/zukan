@@ -3059,6 +3059,10 @@ unchanged (no server change).
   bounds, value of an addition), lintDebug (no new warning). Emulator: sign-in page in light and dark.
   Signed-in screens not captured: the local test server's Docker port forwarding answers nothing on
   this host (the API answers inside its container).
+- [x] Album stuck on its spinner on the user's phone (2026-12-06, screenshot: no shelf, no value). The
+  server answers both calls fast (checked on the test server); not reproduced here (no signed-in emulator).
+  Shelf and value now load apart, each call ends after 20 s with "Try again" and its error text, and what
+  was shown stays while reloading. If it happens again, the error text names the cause.
 - [ ] User: on a phone, compare with the kit's references (320 / 390 dp, light / dark), text at 200 %,
   TalkBack, theme change with a sheet open; walk the RECETTE cases (add and undo two Foil, release one of
   four set-aside copies, tick a purchase, binder +1 for a new reference only, missing price, currencies).
