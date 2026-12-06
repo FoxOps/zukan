@@ -15,13 +15,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,10 +38,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import fr.zukan.app.R
 import fr.zukan.app.data.CardSummaryOut
 import fr.zukan.app.data.GameOut
+import fr.zukan.app.data.runCatchingCancellable
 import fr.zukan.app.data.userMessage
+import fr.zukan.app.log.ZLog
+import fr.zukan.app.log.ZTag
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -64,14 +70,23 @@ fun BackRow(label: String, onBack: () -> Unit, actions: @Composable () -> Unit =
 @Composable
 fun OnReturnToApp(action: () -> Unit) {
     val first = remember { booleanArrayOf(true) }
-    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (first[0]) {
             first[0] = false
         } else {
-            fr.zukan.app.log.ZLog.d(fr.zukan.app.log.ZTag.SYNC) { "back in the app: screen reloads" }
+            ZLog.d(ZTag.SYNC) { "back in the app: screen reloads" }
             action()
         }
     }
+}
+
+/** Reload counter of a screen: goes up each time the app comes back to the front
+ * ([OnReturnToApp]); key the screen's loads on it, and add one to load again. */
+@Composable
+fun rememberReload(): MutableIntState {
+    val reload = remember { mutableIntStateOf(0) }
+    OnReturnToApp { reload.intValue++ }
+    return reload
 }
 
 /** Loading state: a spinner on a gold track, announced by TalkBack. */
@@ -176,7 +191,7 @@ fun CardSearchSheet(
             return@LaunchedEffect
         }
         delay(250)
-        runCatching { env.api!!.searchCards(query.ifBlank { null }, game, owned = ownedOnly.takeIf { it }, pageSize = 30) }
+        runCatchingCancellable { env.api!!.searchCards(query.ifBlank { null }, game, owned = ownedOnly.takeIf { it }, pageSize = 30) }
             .onSuccess { results = it.items; error = null }
             .onFailure { error = message(it) }
     }

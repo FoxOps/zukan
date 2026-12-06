@@ -3,10 +3,8 @@ package fr.zukan.app.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -106,7 +104,7 @@ fun CardDetailsSheet(
                 Modifier.padding(24.dp),
                 action = { OutlinedButton(onClick = scan::retryDetails) { Text(stringResource(R.string.try_again)) } },
             )
-            else -> Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            else -> Loading()
         }
     }
 }

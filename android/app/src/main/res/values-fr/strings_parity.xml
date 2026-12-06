@@ -144,7 +144,6 @@
     <string name="password_changed">Mot de passe modifié</string>
     <string name="edit_profile">Modifier mon profil</string>
     <string name="sso_managed">L\'e-mail et le mot de passe sont gérés par votre fournisseur de connexion.</string>
-    <string name="password_label">Mot de passe</string>
     <string name="appearance">Apparence</string>
     <string name="theme_system">Comme le téléphone</string>
     <string name="theme_light">Clair</string>
@@ -154,7 +153,6 @@
     <string name="about_prices">Les prix viennent de Cardmarket et TCGplayer. Les détails manquants des cartes sont complétés par tcgcsv.com, tcg-api.eu et apitcg.com.</string>
     <string name="about_owners">Les noms, textes, images et symboles des cartes appartiennent à leurs éditeurs. Zukan n\'est affilié à aucun d\'eux.</string>
     <string name="trademarks">Marques et données des cartes</string>
-    <string name="binder_subtitle">Suivez des extensions et cochez les cartes que vous possédez.</string>
     <string name="binder_follow">Suivre une extension</string>
     <string name="binder_follow_action">Suivre</string>
     <string name="binder_empty">Aucune extension suivie. Suivez-en une pour voir les cartes qui vous manquent.</string>
@@ -242,7 +240,6 @@
     <string name="rule_yorion">le deck doit compter au moins 20 cartes de plus que le minimum</string>
     <string name="rule_zirda">chaque carte de permanent doit avoir une capacité activée</string>
     <string name="not_verified">Non vérifié (%1$s)</string>
-    <string name="decks_subtitle">Construisez des decks pour vos jeux, vérifiez les règles du format et réservez vos exemplaires pour chaque deck.</string>
     <string name="deck_new">Nouveau deck</string>
     <string name="deck_none">Aucun deck pour l\'instant. Créez-en un, puis ajoutez des cartes du catalogue ou collez une liste.</string>
     <string name="deck_format">Format</string>
@@ -252,7 +249,6 @@
     <string name="deck_owned_badge">%1$s/%2$s cartes possédées</string>
     <string name="deck_assigned_badge">Réservés ici : %1$s/%2$s</string>
     <string name="deck_value">Valeur du deck</string>
-    <string name="deck_allocated">Réservé</string>
     <string name="deck_to_get_cheapest">À trouver (moins cher)</string>
     <string name="deck_totals">Exemplaires requis : %1$s · Réservés pour ce deck : %2$s · Encore nécessaires : %3$s</string>
     <string name="deck_held_elsewhere">Dans d’autres decks : %1$s</string>
@@ -280,7 +276,6 @@
     <string name="deck_item_counts">%1$s possédé(s) · %2$s ici · %3$s dans d\'autres decks · %4$s libre(s)</string>
     <string name="deck_release">Libérer</string>
     <string name="deck_allocate">Réserver</string>
-    <string name="deck_owned">Possédées</string>
     <string name="deck_available">Disponibles</string>
     <string name="deck_here">Ici</string>
     <string name="deck_choose_copies">Choisir les exemplaires…</string>

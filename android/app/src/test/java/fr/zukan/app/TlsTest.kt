@@ -3,7 +3,6 @@ package fr.zukan.app
 import fr.zukan.app.data.ApiClient
 import fr.zukan.app.data.SslKind
 import fr.zukan.app.data.TokenSessions
-import fr.zukan.app.data.Tokens
 import fr.zukan.app.data.sslDetail
 import fr.zukan.app.data.sslKind
 import java.net.InetAddress

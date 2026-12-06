@@ -2,6 +2,9 @@ package fr.zukan.app.ui
 
 import java.math.BigDecimal
 import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Currency
 import java.util.Locale
 
@@ -18,3 +21,11 @@ fun moneyByCurrency(amounts: List<Pair<String, String>>, locale: Locale = Locale
     amounts.groupBy({ it.second }, { it.first.toBigDecimalOrNull() ?: BigDecimal.ZERO })
         .map { (currency, values) -> money(values.fold(BigDecimal.ZERO, BigDecimal::add).toPlainString(), currency, locale) }
         .joinToString(" + ")
+
+/** The day of a server date or date-time ("2026-12-06T10:00:00Z"), in the phone's locale
+ * ("6 déc. 2026"); the raw day when it cannot be read. */
+fun shortDate(iso: String, locale: Locale = Locale.getDefault()): String {
+    val day = iso.take(10)
+    return runCatching { LocalDate.parse(day).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)) }
+        .getOrDefault(day)
+}

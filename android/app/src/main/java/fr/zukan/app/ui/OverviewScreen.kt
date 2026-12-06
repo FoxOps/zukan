@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,13 +31,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import fr.zukan.app.R
 import fr.zukan.app.data.ItemOut
 import fr.zukan.app.data.MoversOut
@@ -82,13 +76,12 @@ fun OverviewScreen(env: Env) {
     var top by remember { mutableStateOf<List<ItemOut>?>(null) }
     var transactions by remember { mutableStateOf<List<TransactionOut>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var reload by remember { mutableIntStateOf(0) }
+    var reload by rememberReload()
     var days by rememberSaveable { mutableIntStateOf(90) }
     var game by rememberSaveable { mutableStateOf<String?>(null) }
     val message = errorText()
     val scope = rememberCoroutineScope()
     val undoneText = stringResource(R.string.change_undone)
-    OnReturnToApp { reload++ }
     LaunchedEffect(api, reload, env.stockVersion) {
         if (api == null) return@LaunchedEffect
         runCatchingCancellable {
@@ -181,7 +174,7 @@ fun OverviewScreen(env: Env) {
             item {
                 Panel(stringResource(R.string.value_over_time), subtitle = stringResource(R.string.value_over_time_help)) {
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PillChip(stringResource(R.string.all_games), game == null, { game = null })
+                        PillChip(stringResource(R.string.any_game), game == null, { game = null })
                         v.games.forEach { g -> PillChip(env.gameName(g.gameId), game == g.gameId, { game = g.gameId }) }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -263,7 +256,7 @@ private fun TransactionRow(env: Env, tr: TransactionOut, onUndo: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(shownName(tr.name, tr.translation), style = MaterialTheme.typography.bodyMedium, textDecoration = done)
             Text(
-                listOf(tr.setCode, tr.condition, languageName(tr.language), tr.createdAt.take(10)).filter { it.isNotEmpty() }.joinToString(" · "),
+                listOf(tr.setCode, tr.condition, languageName(tr.language), shortDate(tr.createdAt)).filter { it.isNotEmpty() }.joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -306,46 +299,4 @@ private fun MoverList(env: Env, title: String, movers: List<fr.zukan.app.data.Mo
     Text((if (up) "↑ " else "↓ ") + title, style = MaterialTheme.typography.titleSmall, color = if (up) RISE else MaterialTheme.colorScheme.error)
     if (movers.isEmpty()) Muted(stringResource(R.string.no_change))
     movers.forEach { (item, change) -> ItemLine(env, item, (if ((change.toBigDecimalOrNull() ?: BigDecimal.ZERO).signum() > 0) "+" else "") + money(change, item.currency)) }
-}
-
-/** A collection item on one line (opens its card): name, set, copies and an amount. */
-@Composable
-fun ItemLine(env: Env, item: ItemOut, amount: String, detail: String? = null) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { env.openCard(item.cardId, item.printingId) }.padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(shownName(item.name, item.translation), style = MaterialTheme.typography.bodyMedium)
-            Text(
-                detail ?: listOfNotNull(item.set?.code, item.collectorNumber, "× ${item.quantity}".takeIf { item.quantity > 1 }).joinToString(" "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Text(amount, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-/** Bordered 20 dp panel with a title (the web's panels). */
-@Composable
-fun Panel(title: String, modifier: Modifier = Modifier, subtitle: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    Surface(
-        shape = CardShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { heading() })
-            subtitle?.let { Muted(it) }
-            content()
-        }
-    }
-}
-
-@Composable
-fun Muted(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

@@ -22,6 +22,7 @@ import fr.zukan.app.data.NoSpaceException
 import fr.zukan.app.data.TooLargeException
 import fr.zukan.app.data.UpdatePolicy
 import fr.zukan.app.data.Versions
+import fr.zukan.app.data.runCatchingCancellable
 import fr.zukan.app.data.userMessage
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -80,7 +81,7 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
     private suspend fun check(manual: Boolean) {
         val client = app.client.value ?: return
         if (manual) _state.value = UpdateState.Checking
-        val result = runCatching { client.api.androidRelease() }
+        val result = runCatchingCancellable { client.api.androidRelease() }
         app.store.markUpdateChecked(System.currentTimeMillis())
         val (_, skipped) = app.store.updateCheck()
         _state.value = result.fold(

@@ -1,6 +1,5 @@
 package fr.zukan.app.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,11 +21,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,13 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.ImageLoader
 import fr.zukan.app.R
 import fr.zukan.app.data.CardSummaryOut
@@ -57,7 +49,6 @@ import fr.zukan.app.data.SetOut
 import fr.zukan.app.data.ZukanApi
 import fr.zukan.app.data.runCatchingCancellable
 import fr.zukan.app.data.userMessage
-import kotlinx.coroutines.delay
 
 
 /**
@@ -117,7 +108,7 @@ fun SearchScreen(
             results.isEmpty() -> item {
                 MessageCard(
                     stringResource(R.string.search_no_result), stringResource(R.string.search_no_result_help), icon = R.drawable.ic_search,
-                    action = { OutlineAction(stringResource(R.string.scan_a_card), onScan, icon = R.drawable.ic_scan) },
+                    action = { OutlineAction(stringResource(R.string.scan_title), onScan, icon = R.drawable.ic_scan) },
                 )
             }
             else -> item { AlbumSectionHeading(stringResource(R.string.album_catalog_cards), gap) }
@@ -157,7 +148,7 @@ private fun SearchIntro(onScan: () -> Unit, modifier: Modifier = Modifier) {
             stringResource(R.string.search_intro_text),
             icon = R.drawable.ic_search,
         )
-        GoldButton(stringResource(R.string.scan_a_card), onScan, icon = R.drawable.ic_scan)
+        GoldButton(stringResource(R.string.scan_title), onScan, icon = R.drawable.ic_scan)
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionLabel(stringResource(R.string.how_it_works))
             listOf(R.string.search_step_game, R.string.search_step_filters).forEachIndexed { i, step ->
@@ -408,7 +399,7 @@ fun SetPicker(api: ZukanApi?, game: String, onPick: (SetOut?) -> Unit, onDismiss
                             TextButton(onClick = { retry++ }) { Text(stringResource(R.string.try_again)) }
                         }
                     }
-                    sets == null -> item { Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+                    sets == null -> item { Loading() }
                 }
                 items(shown, key = { it.id }) { s ->
                     Row(

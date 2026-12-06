@@ -88,7 +88,7 @@ fun SettingsScreen(
     val defaultLanguage = settings.language?.let { languageName(it) } ?: stringResource(R.string.printing_language)
     val context = LocalContext.current
     val interfaceLanguage = AppLanguage.effective(context)
-    val shownGames = state.catalog.takeIf { state.catalogGames != null }?.joinToString(", ") { it.name } ?: stringResource(R.string.all_games)
+    val shownGames = state.catalog.takeIf { state.catalogGames != null }?.joinToString(", ") { it.name } ?: stringResource(R.string.any_game)
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
@@ -116,7 +116,7 @@ fun SettingsScreen(
                 divider = !state.sso || modulesShown,
             )
             if (!state.sso) {
-                AlbumValueRow(stringResource(R.string.password_label),
+                AlbumValueRow(stringResource(R.string.password),
                     stringResource(if (state.hasPassword) R.string.change_password else R.string.set_password),
                     { sheet = SettingsSheet.PASSWORD },
                     divider = modulesShown,
@@ -219,7 +219,7 @@ fun SettingsScreen(
         }
         SettingsSheet.GAMES -> ZukanSheet(stringResource(R.string.games_shown), close, subtitle = stringResource(R.string.games_shown_help)) {
             Column {
-                ChoiceRow(stringResource(R.string.all_games), state.catalogGames == null, { session.setCatalogGames(null) })
+                ChoiceRow(stringResource(R.string.any_game), state.catalogGames == null, { session.setCatalogGames(null) })
                 state.games.forEach { g ->
                     val shown = state.catalogGames?.contains(g.id) ?: true
                     ChoiceRow(

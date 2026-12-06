@@ -8,8 +8,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.DrawerValue
@@ -27,7 +25,6 @@ import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -68,6 +65,7 @@ import fr.zukan.app.ui.CardDetailsSheet
 import fr.zukan.app.ui.DecksScreen
 import fr.zukan.app.ui.Env
 import fr.zukan.app.ui.FinanceScreen
+import fr.zukan.app.ui.Loading
 import fr.zukan.app.ui.LocalOpenMenu
 import fr.zukan.app.ui.OverviewScreen
 import fr.zukan.app.ui.CollectionScreen
@@ -83,11 +81,9 @@ import fr.zukan.app.ui.SettingsScreen
 import fr.zukan.app.ui.ShoppingScreen
 import fr.zukan.app.ui.UpdateDialog
 import fr.zukan.app.ui.UpdateViewModel
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Surface
 import fr.zukan.app.ui.AlbumBrandSignature
 import fr.zukan.app.ui.AlbumScreen
 import fr.zukan.app.ui.AlbumSectionHeading
@@ -227,10 +223,10 @@ private fun App(
         previousLoader[0]?.takeIf { it !== imageLoader }?.shutdown()
         previousLoader[0] = imageLoader
     }
-    val imageUrl = { path: String? -> client?.imageUrl(path) }
+    val imageUrl = remember(client) { { path: String? -> client?.imageUrl(path) } }
 
     when {
-        state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        state.loading -> Loading(Modifier.fillMaxSize())
         !state.loggedIn -> Scaffold { padding -> Box(Modifier.padding(padding)) { LoginScreen(session, state) } }
         else -> {
             // The album is the home screen; back from another tab returns to it.
@@ -284,22 +280,27 @@ private fun App(
                 scan.consumeMessage()
                 session.clearError()
             }
-            val env = Env(
-                api = client?.api,
-                games = state.games,
-                catalog = state.catalog,
-                priceSources = state.priceSources,
-                modules = state.modules,
-                imageUrl = imageUrl,
-                imageLoader = imageLoader,
-                snackbar = snackbar,
-                openCard = { cardId, printingId -> scan.openCard(cardId, printingId) },
-                openList = { openList = it; tab = Tab.SHOPPING },
-                openDeck = { openDeck = it; tab = Tab.DECKS },
-                openBinder = { openBinder = it; tab = Tab.BINDER },
-                stockVersion = scanState.stock.version + stockChanges,
-                onStockChanged = { stockChanges++ },
-            )
+            val stockVersion = scanState.stock.version + stockChanges
+            // Kept while its values stay the same, so the module screens it is passed to
+            // skip recomposing when the scan state changes.
+            val env = remember(client, state.games, state.catalog, state.priceSources, state.modules, imageUrl, imageLoader, stockVersion) {
+                Env(
+                    api = client?.api,
+                    games = state.games,
+                    catalog = state.catalog,
+                    priceSources = state.priceSources,
+                    modules = state.modules,
+                    imageUrl = imageUrl,
+                    imageLoader = imageLoader,
+                    snackbar = snackbar,
+                    openCard = { cardId, printingId -> scan.openCard(cardId, printingId) },
+                    openList = { openList = it; tab = Tab.SHOPPING },
+                    openDeck = { openDeck = it; tab = Tab.DECKS },
+                    openBinder = { openBinder = it; tab = Tab.BINDER },
+                    stockVersion = stockVersion,
+                    onStockChanged = { stockChanges++ },
+                )
+            }
             ModalNavigationDrawer(
                 drawerState = drawer,
                 // Opened with ☰; swiping closes it.

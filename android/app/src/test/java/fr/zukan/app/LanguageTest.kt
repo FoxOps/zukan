@@ -2,7 +2,6 @@ package fr.zukan.app
 
 import fr.zukan.app.data.ApiClient
 import fr.zukan.app.data.TokenSessions
-import fr.zukan.app.data.Tokens
 import fr.zukan.app.data.acceptLanguage
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse

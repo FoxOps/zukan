@@ -3090,3 +3090,28 @@ unchanged (no server change).
 - [ ] User: on a phone, compare with the kit's references (320 / 390 dp, light / dark), text at 200 %,
   TalkBack, theme change with a sheet open; walk the RECETTE cases (add and undo two Foil, release one of
   four set-aside copies, tick a purchase, binder +1 for a new reference only, missing price, currencies).
+
+### Report server 0.34.0 + Android 0.22.0-dev: maintenance, cleanup and refactor (user, 2026-12-06)
+Branch `2026-12-06-000-maintenance-cleanup-refactor` from `dev`, pull request into `dev`. No Dependabot
+PR open (#86–#88 already merged). Versions stay server 0.34.1 / Android 0.22.0 (unreleased);
+`.env.example` unchanged (every setting already listed). User chose all tiers and Python 3.14.
+- [x] Server: `core/values.py` (`parse_date` for 9 copies, `to_price` for 3), `core/cache.py` `TtlCache`
+  for 5 catalog caches, `sources/base.check_gap_sets` shared by apitcg / tcg-api.eu, `api/deps.conflict`,
+  one Pokémon `number_key`; deck detail / export / shopping group lines once (was cards × lines),
+  deck and bundle import write lines in one upsert, `release_excess` and CSV set mode, catalog merges
+  and bundle follows read once. Removed `display_names`, `SLUGS`, duplicate Yu-Gi-Oh! language list;
+  `HTTP_413_CONTENT_TOO_LARGE`; Python 3.14 target (ruff py314). Kept: MTG `_plain` (lower vs casefold),
+  MTG / Pokémon `_decimal` (keep zero prices), admin quota reads (3 sources).
+- [x] Web: `Modal` / `ConfirmDialog` for 14 dialogs, global mutation error toast (39 copies), `cardQuery`
+  / `usersQuery` / `meQuery.queryKey`, `formatChange` / `formatNumber` / cached `formatShare`, condition
+  text colours in `CONDITIONS`, `FoldButton`, deck line dialogs in `pages/decks/LineDialogs.tsx` +
+  `lines.ts`. Removed `@tailwindcss/forms`, `favicon-48.png`, unused exports. Not shared: the two "New …"
+  dialogs (little left in common after `Modal`).
+- [x] Android: `runCatchingCancellable` for 10 network calls (leaving a screen no longer shows an error),
+  `LocalClipboard`, remembered `Env` / `imageUrl`, card extras load in parallel, `rememberReload` (8
+  screens), `Loading()`, `OutlineBadge`, `shortDate`, `shareRows`, 8 duplicate string keys merged, 3
+  unused strings and 6 unused declarations, ~170 unused imports; `DeckSheets.kt`, `ShoppingSheets.kt`,
+  shared panels in `Components.kt`.
+- [x] Verified: backend ruff + 379 tests; web tsc, oxlint, i18n check, build; Android compiles.
+- [ ] Android `testDebugUnitTest lintDebug assembleDebug` run to finish; phone check (leave Shopping
+  while loading: no error).

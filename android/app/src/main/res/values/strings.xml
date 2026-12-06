@@ -99,7 +99,6 @@
     <string name="after_add">After adding copies</string>
     <string name="after_add_stay">Stay on the card</string>
     <string name="after_add_next">Scan the next card</string>
-    <string name="filters">Filters</string>
     <string name="any_set">All sets</string>
     <string name="any_language">All languages</string>
     <string name="filter_sets">Set name or code</string>
@@ -134,7 +133,6 @@
     <string name="update_later">Later</string>
     <string name="update_skip">Skip this version</string>
     <string name="update_downloading">Downloading Zukan %1$s…</string>
-    <string name="update_cancel">Cancel</string>
     <string name="update_ready_title">Ready to install</string>
     <string name="update_ready_text">Android will ask you to confirm the installation of Zukan %1$s.</string>
     <string name="update_install">Install</string>
@@ -147,8 +145,6 @@
     <string name="clear">Clear</string>
     <string name="close">Close</string>
     <string name="filters_on">Filters on</string>
-    <string name="filters_off">No filter</string>
-    <string name="more_games">More games</string>
     <string name="reset_filters">Reset filters</string>
     <string name="apply_filters">Apply filters</string>
     <string name="collection_title">My collection</string>
@@ -170,7 +166,6 @@
     <string name="search_subtitle">Find a card, whatever its language</string>
     <string name="search_intro_title">A card in mind?</string>
     <string name="search_intro_text">Type its name to find it.\nYou can also use the scanner.</string>
-    <string name="scan_a_card">Scan a card</string>
     <string name="how_it_works">How it works</string>
     <string name="search_step_game">Choose a game or keep all games.</string>
     <string name="search_step_filters">Narrow down by set, color or language in the filters.</string>
@@ -228,7 +223,6 @@
     <string name="group_display">Display</string>
     <string name="games_shown">Games shown</string>
     <string name="games_shown_help">Games offered by search and the scanner. Shared with the web interface.</string>
-    <string name="all_games">All games</string>
     <string name="interface_language">Interface language</string>
     <string name="interface_language_help">Card names and pictures follow it too. Shared with the web interface.</string>
     <!-- Shopping lists (Decks module) -->

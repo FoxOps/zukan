@@ -1,11 +1,13 @@
 package fr.zukan.app.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -59,6 +61,19 @@ private fun Badge(text: String, background: Brush, color: Color, modifier: Modif
     Box(
         modifier.background(background, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp),
     ) { Text(text, style = badgeText, color = color, maxLines = 1) }
+}
+
+/** Outlined pill (deck counts and states); [strong]: tinted with [color]. */
+@Composable
+fun OutlineBadge(text: String, color: Color = MaterialTheme.colorScheme.outline, strong: Boolean = false) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = if (strong) color.copy(alpha = 0.18f) else Color.Transparent,
+        border = BorderStroke(1.dp, color),
+        contentColor = if (strong) color else MaterialTheme.colorScheme.onSurfaceVariant,
+    ) {
+        Text(text, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+    }
 }
 
 @Composable

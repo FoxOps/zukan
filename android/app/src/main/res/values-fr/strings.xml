@@ -99,7 +99,6 @@
     <string name="after_add">Après un ajout</string>
     <string name="after_add_stay">Rester sur la carte</string>
     <string name="after_add_next">Scanner la carte suivante</string>
-    <string name="filters">Filtres</string>
     <string name="any_set">Toutes les extensions</string>
     <string name="any_language">Toutes les langues</string>
     <string name="filter_sets">Nom ou code d\'extension</string>
@@ -134,7 +133,6 @@
     <string name="update_later">Plus tard</string>
     <string name="update_skip">Ignorer cette version</string>
     <string name="update_downloading">Téléchargement de Zukan %1$s…</string>
-    <string name="update_cancel">Annuler</string>
     <string name="update_ready_title">Prête à installer</string>
     <string name="update_ready_text">Android va vous demander de confirmer l\'installation de Zukan %1$s.</string>
     <string name="update_install">Installer</string>
@@ -147,8 +145,6 @@
     <string name="clear">Effacer</string>
     <string name="close">Fermer</string>
     <string name="filters_on">Filtres actifs</string>
-    <string name="filters_off">Aucun filtre</string>
-    <string name="more_games">Autres jeux</string>
     <string name="reset_filters">Réinitialiser les filtres</string>
     <string name="apply_filters">Appliquer les filtres</string>
     <string name="collection_title">Ma collection</string>
@@ -170,7 +166,6 @@
     <string name="search_subtitle">Trouvez une carte, quelle que soit sa langue</string>
     <string name="search_intro_title">Une carte en tête ?</string>
     <string name="search_intro_text">Saisissez son nom pour la retrouver.\nVous pouvez aussi utiliser le scanner.</string>
-    <string name="scan_a_card">Scanner une carte</string>
     <string name="how_it_works">Comment ça marche</string>
     <string name="search_step_game">Choisissez un jeu ou gardez tous les jeux.</string>
     <string name="search_step_filters">Affinez par extension, couleur ou langue dans les filtres.</string>
@@ -229,7 +224,6 @@
     <string name="group_display">Affichage</string>
     <string name="games_shown">Jeux affichés</string>
     <string name="games_shown_help">Jeux proposés par la recherche et le scanner. Partagé avec l\'interface web.</string>
-    <string name="all_games">Tous les jeux</string>
     <string name="interface_language">Langue de l\'interface</string>
     <string name="interface_language_help">Les noms et images des cartes la suivent aussi. Partagé avec l\'interface web.</string>
     <!-- Shopping lists (Decks module) -->

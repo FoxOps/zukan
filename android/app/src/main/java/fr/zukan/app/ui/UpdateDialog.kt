@@ -52,7 +52,7 @@ fun UpdateDialog(updates: UpdateViewModel, state: UpdateState) {
             title = { Text(stringResource(R.string.update_downloading, state.release.version)) },
             text = { LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth()) },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = updates::dismiss) { Text(stringResource(R.string.update_cancel)) } },
+            dismissButton = { TextButton(onClick = updates::dismiss) { Text(stringResource(R.string.cancel)) } },
         )
         is UpdateState.Ready -> {
             var asked by remember { mutableStateOf(false) }

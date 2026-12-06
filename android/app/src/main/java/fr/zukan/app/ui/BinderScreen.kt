@@ -30,7 +30,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,8 +44,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import fr.zukan.app.R
 import fr.zukan.app.data.AdjustIn
 import fr.zukan.app.data.BinderDetailOut
@@ -105,11 +102,10 @@ private fun BinderList(env: Env, onOpen: (Int) -> Unit) {
     val api = env.api
     var binders by remember { mutableStateOf<List<BinderOut>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var reload by remember { mutableIntStateOf(0) }
+    var reload by rememberReload()
     var following by remember { mutableStateOf(false) }
     val message = errorText()
     val scope = rememberCoroutineScope()
-    OnReturnToApp { reload++ }
     LaunchedEffect(api, reload, env.stockVersion) {
         if (api == null) return@LaunchedEffect
         runCatchingCancellable { api.binders() }.onSuccess { binders = it; error = null }.onFailure { error = message(it) }
@@ -119,7 +115,7 @@ private fun BinderList(env: Env, onOpen: (Int) -> Unit) {
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { ScreenHeader(stringResource(R.string.nav_binder), stringResource(R.string.binder_subtitle)) }
+        item { ScreenHeader(stringResource(R.string.nav_binder), stringResource(R.string.module_binder_text)) }
         item { GoldButton(stringResource(R.string.binder_follow), { following = true }, enabled = api != null) }
         val shown = binders
         when {
@@ -217,7 +213,7 @@ private fun BinderDetail(env: Env, id: Int, onBack: () -> Unit) {
     val api = env.api
     var detail by remember { mutableStateOf<BinderDetailOut?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var reload by remember { mutableIntStateOf(0) }
+    var reload by rememberReload()
     var shown by rememberSaveable { mutableStateOf("all") }
     var search by rememberSaveable { mutableStateOf("") }
     var removing by remember { mutableStateOf<BinderRowOut?>(null) }
@@ -228,7 +224,6 @@ private fun BinderDetail(env: Env, id: Int, onBack: () -> Unit) {
     val removed = stringResource(R.string.shopping_removed)
     val updated = stringResource(R.string.shopping_updated)
     val nothing = stringResource(R.string.shopping_nothing)
-    OnReturnToApp { reload++ }
     LaunchedEffect(api, id, reload, env.stockVersion) {
         if (api == null) return@LaunchedEffect
         runCatchingCancellable { api.binder(id) }
