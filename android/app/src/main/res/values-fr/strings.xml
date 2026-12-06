@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="tagline">図鑑 · encyclopédie de cartes</string>
 
     <!-- Onglets -->
     <string name="tab_scan">Scanner</string>
-    <string name="tab_search">Rechercher</string>
     <string name="tab_settings">Réglages</string>
     <string name="undo">Annuler</string>
 
@@ -155,7 +153,6 @@
     <string name="apply_filters">Appliquer les filtres</string>
     <string name="collection_title">Ma collection</string>
     <string name="collection_subtitle">Vos cartes, réunies au même endroit</string>
-    <string name="all_cards">Toutes les cartes</string>
     <string name="error_title">Un problème est survenu</string>
     <string name="collection_empty_help">Scannez une carte ou retrouvez-la dans Rechercher pour l\'ajouter.</string>
     <string name="no_price">Pas de prix</string>
@@ -217,7 +214,6 @@
     <string name="remove_from_collection">Retirer de ma collection</string>
     <string name="copies">Exemplaires</string>
     <string name="finish">Finition</string>
-    <string name="view_grid">Grille d\'images</string>
     <string name="view_list">Liste</string>
     <string name="export_csv">Exporter (CSV)</string>
     <string name="export_failed">Échec de l\'export : %1$s</string>
@@ -237,11 +233,9 @@
     <string name="interface_language">Langue de l\'interface</string>
     <string name="interface_language_help">Les noms et images des cartes la suivent aussi. Partagé avec l\'interface web.</string>
     <!-- Shopping lists (Decks module) -->
-    <string name="tab_shopping">Listes</string>
     <string name="shopping_title">Listes d\'achats</string>
     <string name="shopping_subtitle">Vos propres listes, et celles de vos decks et sets suivis</string>
     <string name="shopping_empty">Aucune liste d\'achats</string>
-    <string name="shopping_progress">Achetées : %1$d / %2$d</string>
     <string name="shopping_complete">Terminée</string>
     <string name="shopping_delete">Supprimer</string>
     <string name="shopping_delete_title">Supprimer cette liste ?</string>

@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- English (default). French in values-fr. app_name comes from build.gradle.kts (per build type). -->
 <resources>
-    <string name="tagline">図鑑 · card encyclopedia</string>
 
     <!-- Tabs -->
     <string name="tab_scan">Scan</string>
-    <string name="tab_search">Search</string>
     <string name="tab_settings">Settings</string>
     <string name="undo">Undo</string>
 
@@ -155,7 +153,6 @@
     <string name="apply_filters">Apply filters</string>
     <string name="collection_title">My collection</string>
     <string name="collection_subtitle">All your cards in one place</string>
-    <string name="all_cards">All cards</string>
     <string name="error_title">Something went wrong</string>
     <string name="collection_empty_help">Scan a card or find it in Search to add it.</string>
     <string name="no_price">No price</string>
@@ -216,7 +213,6 @@
     <string name="remove_from_collection">Remove from my collection</string>
     <string name="copies">Copies</string>
     <string name="finish">Finish</string>
-    <string name="view_grid">Picture grid</string>
     <string name="view_list">List</string>
     <string name="export_csv">Export (CSV)</string>
     <string name="export_failed">Export failed: %1$s</string>
@@ -236,11 +232,9 @@
     <string name="interface_language">Interface language</string>
     <string name="interface_language_help">Card names and pictures follow it too. Shared with the web interface.</string>
     <!-- Shopping lists (Decks module) -->
-    <string name="tab_shopping">Lists</string>
     <string name="shopping_title">Shopping lists</string>
     <string name="shopping_subtitle">Your own lists, and those of your decks and followed sets</string>
     <string name="shopping_empty">No shopping list yet</string>
-    <string name="shopping_progress">Bought: %1$d / %2$d</string>
     <string name="shopping_complete">Complete</string>
     <string name="shopping_delete">Delete</string>
     <string name="shopping_delete_title">Delete this list?</string>

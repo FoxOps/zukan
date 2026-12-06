@@ -1,0 +1,38 @@
+<resources>
+    <string name="album_nav">Start</string>
+    <string name="album_catalog">Katalog</string>
+    <string name="album_shopping">Einkäufe</string>
+    <string name="album_cards">Meine Karten</string>
+    <string name="album_view_all">Alle ansehen</string>
+    <string name="album_storage">Meine Sammlung ordnen</string>
+    <string name="album_sections">Alle Bereiche</string>
+    <string name="back">Zurück</string>
+    <string name="loading_label">Wird geladen</string>
+    <string name="album_group_collection">Sammlung</string>
+    <string name="album_group_organise">Organisieren</string>
+    <string name="album_group_tracking">Verlauf und Einstellungen</string>
+    <string name="album_value_estimated">Geschätzter Wert</string>
+    <string name="album_scan_first">Meine erste Karte scannen</string>
+    <string name="album_filter_game">Nach Spiel filtern</string>
+    <string name="album_my_copies">Meine Exemplare</string>
+    <string name="album_catalog_cards">Karten im Katalog</string>
+    <string name="album_prices_by_finish">Preise nach Ausführung</string>
+    <string name="album_rankings">Ranglisten</string>
+    <string name="album_show">Anzeigen</string>
+    <string name="album_manage_deck">Deck verwalten</string>
+    <string name="album_unavailable">Nicht verfügbar</string>
+    <string name="album_gallery">Galerie</string>
+    <string name="album_printing">Druck</string>
+    <string name="album_breakdown">Aufteilung</string>
+    <string name="album_sign_in">Anmelden</string>
+    <string name="album_sign_in_help">Greifen Sie auf Ihre Sammlung auf Ihrem Zukan-Server zu.</string>
+    <string name="album_add_value">Geschätzter Wert der Hinzufügung</string>
+    <plurals name="album_deck_reserved">
+        <item quantity="one">%1$d von %2$d Karte reserviert</item>
+        <item quantity="other">%1$d von %2$d Karten reserviert</item>
+    </plurals>
+    <plurals name="album_bought">
+        <item quantity="one">%1$d von %2$d gekauft</item>
+        <item quantity="other">%1$d von %2$d gekauft</item>
+    </plurals>
+</resources>

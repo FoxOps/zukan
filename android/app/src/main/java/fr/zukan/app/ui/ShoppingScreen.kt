@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -39,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -85,7 +87,7 @@ private fun ShoppingLists(env: Env, onOpen: (Int) -> Unit) {
     val message = errorText()
     val scope = rememberCoroutineScope()
     // Lists sent from the web meanwhile.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reload++ }
+    OnReturnToApp { reload++ }
     LaunchedEffect(api, reload) {
         if (api == null) return@LaunchedEffect
         runCatching { api.shoppingLists() }
@@ -94,7 +96,7 @@ private fun ShoppingLists(env: Env, onOpen: (Int) -> Unit) {
     }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { ScreenHeader(stringResource(R.string.shopping_title), stringResource(R.string.shopping_subtitle)) }
@@ -147,25 +149,27 @@ private fun NewListDialog(env: Env, onDismiss: () -> Unit, onCreate: (String, St
 
 @Composable
 private fun ShoppingListRow(env: Env, list: ShoppingListOut, onClick: () -> Unit) {
-    Surface(shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(list.name, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    listOf(
-                        stringResource(R.string.shopping_progress, list.bought, list.copies),
-                        sourceName(list.source),
-                        env.gameName(list.gameId),
-                        list.createdAt.take(10),
-                    ).filter { it.isNotEmpty() }.joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (list.complete) {
-                    Text(stringResource(R.string.shopping_complete), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                }
+    Surface(
+        onClick = onClick,
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(list.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                ZIcon(R.drawable.ic_chevron, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            ZIcon(R.drawable.ic_chevron, null)
+            Text(
+                listOf(sourceName(list.source), env.gameName(list.gameId), list.createdAt.take(10)).filter { it.isNotEmpty() }.joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            LabeledProgress(
+                pluralStringResource(R.plurals.album_bought, list.copies, list.bought, list.copies) + if (list.complete) " · " + stringResource(R.string.shopping_complete) else "",
+                list.bought, list.copies,
+            )
         }
     }
 }
@@ -193,7 +197,7 @@ private fun ShoppingListDetail(env: Env, id: Int, onBack: () -> Unit) {
     val message = errorText()
     val scope = rememberCoroutineScope()
     // Changes made on the web meanwhile (cards, copies, an update of its source).
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reload++ }
+    OnReturnToApp { reload++ }
     LaunchedEffect(api, id, reload) {
         if (api == null) return@LaunchedEffect
         runCatching { api.shoppingList(id) }
@@ -251,8 +255,8 @@ private fun ShoppingListDetail(env: Env, id: Int, onBack: () -> Unit) {
     val downloadTitle = stringResource(R.string.action_download)
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             BackRow(stringResource(R.string.shopping_title), onBack) {
@@ -281,9 +285,20 @@ private fun ShoppingListDetail(env: Env, id: Int, onBack: () -> Unit) {
         item {
             ScreenHeader(
                 shown?.name ?: "",
-                shown?.let { stringResource(R.string.shopping_progress, it.bought, it.copies) + " · " + env.gameName(it.gameId) },
+                shown?.let { listOf(sourceName(it.source), env.gameName(it.gameId)).filter { s -> s.isNotEmpty() }.joinToString(" · ") },
                 mascot = false,
             )
+        }
+        // What this list has bought, apart from the stock and the decks' reservations.
+        shown?.let { l ->
+            item {
+                AlbumSurface {
+                    LabeledProgress(
+                        pluralStringResource(R.plurals.album_bought, l.copies, l.bought, l.copies) + if (l.complete) " · " + stringResource(R.string.shopping_complete) else "",
+                        l.bought, l.copies,
+                    )
+                }
+            }
         }
         if (shown != null && !shown.own) {
             item {
@@ -298,13 +313,15 @@ private fun ShoppingListDetail(env: Env, id: Int, onBack: () -> Unit) {
         error?.let { text -> item { ErrorCard(text) { error = null; reload++ } } }
         if (shown == null && error == null) item { Loading() }
         if (shown != null) {
-            item {
-                OutlinedButton(onClick = { adding = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    ZIcon(R.drawable.ic_plus, null)
-                    Text(stringResource(R.string.shopping_add_cards), Modifier.padding(start = 8.dp))
-                }
-            }
+            item { OutlineAction(stringResource(R.string.shopping_add_cards), { adding = true }, Modifier.fillMaxWidth(), icon = R.drawable.ic_plus, enabled = !busy) }
             items(shown.items, key = { it.id }) { item ->
+                Surface(
+                    shape = CardShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                 ShoppingItemRow(
                     item,
                     fromSource = !shown.own,
@@ -315,6 +332,8 @@ private fun ShoppingListDetail(env: Env, id: Int, onBack: () -> Unit) {
                     onRemove = { edit { api!!.removeShoppingItem(id, item.id) } },
                     onOpenCard = item.cardId?.let { card -> { env.openCard(card, item.printingId) } },
                 )
+                }
+                }
             }
         }
     }
@@ -539,7 +558,7 @@ private fun ShoppingItemRow(
             Column(Modifier.weight(1f)) {
                 Text(
                     item.name,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
                     color = faded,
                     textDecoration = done,
                     modifier = if (onOpenCard != null) Modifier.clickable(role = Role.Button, onClick = onOpenCard) else Modifier,

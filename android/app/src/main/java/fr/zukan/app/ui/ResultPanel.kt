@@ -133,7 +133,8 @@ fun ResultPanel(
     val mainSource = sources.firstOrNull()
     val stats = priceStats(candidate.printings, printing, finish, complete = candidate.printings.size >= candidate.printingCount, mainSource = mainSource)
 
-    Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    var sheet by remember { mutableStateOf<ChoiceSheet?>(null) }
+    Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         DetectedRow(result.detected.name, result.detected.lang, result.detected.setCode, result.detected.collectorNumber)
         if (result.candidates.size > 1) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -142,135 +143,96 @@ fun ResultPanel(
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            CardPicture(
-                // In the language chosen below (the server falls back to another one).
-                printing.image?.let { withImageLanguage(it, language) },
-                imageUrl,
-                imageLoader,
-                Modifier.width(120.dp),
-                back = printing.backImage,
-                landscape = printing.orientation == "landscape",
-                contentDescription = name,
-            )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(shownName(name, translation), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                printing.names[language]?.takeIf { it != name && it != translation }?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ColorSymbols(game, candidate.card.colors, imageUrl, imageLoader)
-                    RarityBadge(game, printing.rarity, printing.rarityCode, imageUrl, imageLoader, lang = printing.set.lang)
-                }
-                val sourceName = { id: String -> game?.priceSources?.firstOrNull { it.id == id }?.name ?: id }
-                val shownPrices = printing.prices
-                    .filter { game == null || it.source in sources }
-                    .sortedBy { sources.indexOf(it.source).let { i -> if (i < 0) Int.MAX_VALUE else i } }
-                shownPrices.groupBy { it.source }.entries.forEachIndexed { index, (source, prices) ->
-                    // The main market in full, the others on one line each.
-                    if (index == 0) {
-                        if (shownPrices.map { it.source }.distinct().size > 1) {
-                            Text(sourceName(source), style = MaterialTheme.typography.labelSmall)
-                        }
-                        prices.forEach { price ->
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                FinishBadge(game, price.finish)
-                                Text(money(price.trend, price.currency), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                price.low?.let { Text(stringResource(R.string.price_from, money(it, price.currency)), style = MaterialTheme.typography.bodySmall) }
-                            }
-                        }
-                    } else {
-                        Text(
-                            "${sourceName(source)}: " + prices.joinToString(" · ") { money(it.trend, it.currency) },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+        // Identity: picture (flips to the back), game, name as printed, reference and set.
+        AlbumSurface {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                CardPicture(
+                    // In the language chosen below (the server falls back to another one).
+                    printing.image?.let { withImageLanguage(it, language) },
+                    imageUrl,
+                    imageLoader,
+                    Modifier.width(104.dp),
+                    back = printing.backImage,
+                    landscape = printing.orientation == "landscape",
+                    contentDescription = name,
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    game?.let { Text(it.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    Text(shownName(name, translation), style = MaterialTheme.typography.titleLarge)
+                    printing.names[language]?.takeIf { it != name && it != translation }?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Text(
+                        listOfNotNull(listOfNotNull(printing.set.code, printing.collectorNumber).joinToString(" ").ifEmpty { null }, printing.set.name).joinToString(" · "),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        ColorSymbols(game, candidate.card.colors, imageUrl, imageLoader)
+                        RarityBadge(game, printing.rarity, printing.rarityCode, imageUrl, imageLoader, lang = printing.set.lang)
                     }
                 }
-                printing.links.filter { isWebLink(it.url) && (game == null || it.source in sources) }.forEach { link ->
-                    TextButton(onClick = { uriHandler.openUri(link.url) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-                        Text(link.name)
-                        Icon(painterResource(R.drawable.ic_open_in_new), null, Modifier.padding(start = 4.dp).size(16.dp))
-                    }
-                }
+            }
+        }
+        OwnedSummary(game, printing)
+        PricesByFinish(game, printing, sources, finishName)
+        printing.links.filter { isWebLink(it.url) && (game == null || it.source in sources) }.takeIf { it.isNotEmpty() }?.let { links ->
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                links.forEach { link -> OutlineAction(link.name, { uriHandler.openUri(link.url) }, icon = R.drawable.ic_open_in_new) }
             }
         }
         PriceStatsGrid(stats, finishName)
-        OwnedSummary(game, printing)
 
-        // Printing: tap to choose among all printings of the card.
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.background)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
-                .clickable(enabled = candidate.printings.size > 1, role = Role.Button) { pickPrinting = true }
-                .heightIn(min = 56.dp)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(printing.set.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-                Text(
-                    listOfNotNull(printing.set.code, printing.collectorNumber).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            printing.set.lang?.let { LangFlag(it) }
-            if (candidate.printingCount > 1) {
-                Text(stringResource(R.string.printing_position, state.printing + 1, maxOf(candidate.printingCount, candidate.printings.size)), style = MaterialTheme.typography.bodySmall)
-                ZIcon(R.drawable.ic_chevron, stringResource(R.string.choose_printing))
-            }
+        // The copy to add: printing, finish, language and condition, each from a picker.
+        SettingsGroup {
+            AlbumValueRow(
+                stringResource(R.string.album_printing),
+                listOfNotNull(printing.set.code, printing.collectorNumber).joinToString(" ").ifEmpty { printing.set.name } +
+                    if (candidate.printingCount > 1) " (" + stringResource(R.string.printing_position, state.printing + 1, maxOf(candidate.printingCount, candidate.printings.size)) + ")" else "",
+                if (candidate.printings.size > 1) ({ pickPrinting = true }) else null,
+                divider = true,
+            )
+            if (finishes.isNotEmpty()) AlbumValueRow(stringResource(R.string.finish), finishName(finish), { sheet = ChoiceSheet.FINISH }, divider = true)
+            AlbumValueRow(
+                stringResource(R.string.language), languageName(language),
+                if (languages.size > 1 || hiddenLanguages) ({ sheet = ChoiceSheet.LANGUAGE }) else null, divider = true,
+            )
+            AlbumValueRow(stringResource(R.string.condition), CONDITION_NAMES[condition] ?: condition, { sheet = ChoiceSheet.CONDITION })
         }
-
-        if (finishes.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionLabel(stringResource(R.string.finish))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    finishes.forEach { f -> PillChip(finishName(f), f == finish, { finish = f }) }
-                }
-                if (guessed != null && finish == guessed && state.finish == null) {
-                    Text(
-                        stringResource(R.string.finish_guessed),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionLabel("${stringResource(R.string.condition)} · ${CONDITION_NAMES[condition] ?: condition}")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                CONDITIONS.forEach { c -> ConditionChoice(c, selected = c == condition) { condition = c } }
-            }
-        }
-        if (languages.size > 1 || hiddenLanguages) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionLabel(stringResource(R.string.language))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    languages.forEach { l -> PillChip(languageName(l), l == language, { language = l }, leading = { LangFlag(l, size = 20) }) }
-                    if (hiddenLanguages) PillChip(stringResource(R.string.other_language), false, { allLanguages = true })
-                }
-            }
+        if (guessed != null && finish == guessed && state.finish == null) {
+            Text(stringResource(R.string.finish_guessed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.copies), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            QuantityStepper(quantity, onMinus = { if (quantity > 1) quantity-- }, onPlus = { if (quantity < 99) quantity++ })
+            Text(stringResource(R.string.copies), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            QuantityStepper(
+                quantity, onMinus = { if (quantity > 1) quantity-- }, onPlus = { if (quantity < 99) quantity++ },
+                canDecrease = quantity > 1, canIncrease = quantity < 99,
+            )
+        }
+        // Value of what is about to be added, at the main market's trend for that finish.
+        val unit = printing.prices.firstOrNull { it.source == mainSource && it.finish == finish }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.album_add_value), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+            Text(
+                addedValue(unit?.trend, quantity)?.let { money(it, unit?.currency) } ?: stringResource(R.string.album_unavailable),
+                style = MaterialTheme.typography.titleMedium,
+            )
         }
         GoldButton(
             stringResource(R.string.add_to_collection),
             { onAdjust(finish, condition, language, quantity) },
             enabled = !state.busy && finish.isNotEmpty(),
+            icon = R.drawable.ic_plus,
         )
         // Copies of the variant chosen above: what Remove takes from (never another condition
         // or language of the printing).
         val ownedHere = printing.owned.filter { it.finish == finish && it.condition == condition && it.language == language }.sumOf { it.quantity }
-        OutlinedButton(
-            onClick = { onAdjust(finish, condition, language, -minOf(quantity, ownedHere)) },
+        OutlineAction(
+            stringResource(R.string.remove_from_collection),
+            { onAdjust(finish, condition, language, -minOf(quantity, ownedHere)) },
+            Modifier.fillMaxWidth(),
+            icon = R.drawable.ic_minus,
             enabled = !state.busy && ownedHere > 0,
-            shape = FieldShape,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        ) { Text(stringResource(R.string.remove_from_collection), style = MaterialTheme.typography.titleMedium) }
+        )
         if (printing.owned.isNotEmpty()) {
             Text(
                 stringResource(R.string.owned_variant, ownedHere),
@@ -299,6 +261,74 @@ fun ResultPanel(
             game = game,
         )
     }
+    when (sheet) {
+        ChoiceSheet.FINISH -> ZukanSheet(stringResource(R.string.finish), onDismiss = { sheet = null }) {
+            Column { finishes.forEach { f -> ChoiceRow(finishName(f), f == finish, { finish = f; sheet = null }) } }
+        }
+        ChoiceSheet.LANGUAGE -> ZukanSheet(stringResource(R.string.language), onDismiss = { sheet = null }) {
+            Column {
+                languages.forEach { l -> ChoiceRow(languageName(l), l == language, { language = l; sheet = null }) }
+                if (hiddenLanguages) ChoiceRow(stringResource(R.string.other_language), false, { allLanguages = true })
+            }
+        }
+        ChoiceSheet.CONDITION -> ZukanSheet(stringResource(R.string.condition), onDismiss = { sheet = null }) {
+            Column {
+                CONDITIONS.forEach { c -> ChoiceRow("$c · ${CONDITION_NAMES[c] ?: c}", c == condition, { condition = c; sheet = null }) }
+            }
+        }
+        null -> Unit
+    }
+}
+
+/** Picker sheets of the copy to add. */
+private enum class ChoiceSheet { FINISH, LANGUAGE, CONDITION }
+
+/** Value of [quantity] copies at [unitPrice] ("0.11" × 2 = "0.22"); null when there is no price. */
+internal fun addedValue(unitPrice: String?, quantity: Int): String? =
+    unitPrice?.toBigDecimalOrNull()?.multiply(java.math.BigDecimal(quantity))?.toPlainString()
+
+/** "Prices by finish": the main market's trend per finish ("from" the lowest offer), the
+ * other markets on one line each; a missing price says "Unavailable". */
+@Composable
+private fun PricesByFinish(game: GameOut?, printing: PrintingOut, sources: List<String>, finishName: (String) -> String) {
+    val sourceName = { id: String -> game?.priceSources?.firstOrNull { it.id == id }?.name ?: id }
+    val shown = printing.prices
+        .filter { game == null || it.source in sources }
+        .sortedBy { sources.indexOf(it.source).let { i -> if (i < 0) Int.MAX_VALUE else i } }
+        .groupBy { it.source }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        AlbumSectionHeading(stringResource(R.string.album_prices_by_finish))
+        if (shown.isEmpty()) {
+            MessageCard(stringResource(R.string.album_unavailable), stringResource(R.string.no_price), icon = R.drawable.ic_finance)
+            return@Column
+        }
+        SettingsGroup {
+            shown.entries.forEachIndexed { index, (source, prices) ->
+                if (index == 0) {
+                    if (shown.size > 1) Text(sourceName(source), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 16.dp, top = 12.dp))
+                    prices.forEachIndexed { i, price ->
+                        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(finishName(price.finish), style = MaterialTheme.typography.bodyLarge)
+                                price.low?.let {
+                                    Text(stringResource(R.string.price_from, money(it, price.currency)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            Text(money(price.trend, price.currency), style = MaterialTheme.typography.titleMedium)
+                        }
+                        if (i < prices.lastIndex || shown.size > 1) GroupDivider()
+                    }
+                } else {
+                    Text(
+                        "${sourceName(source)} : " + prices.joinToString(" · ") { "${finishName(it.finish)} ${money(it.trend, it.currency)}" },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                }
+            }
+        }
+    }
 }
 
 /** This version | Cheapest version, Most expensive version | Lowest offer. */
@@ -315,28 +345,22 @@ private fun PriceStatsGrid(stats: PriceStats, finishName: (String) -> String) {
         stats.dearest?.let { Triple(stringResource(R.string.most_expensive_version), money(it.price.trend, it.price.currency), label(it)) },
         stats.lowestOffer?.let { Triple(stringResource(R.string.lowest_offer), money(it.price.low, it.price.currency), label(it)) },
     )
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
-    ) {
-        cells.chunked(2).forEachIndexed { row, pair ->
-            Row(Modifier.fillMaxWidth()) {
-                pair.forEachIndexed { column, (title, value, desc) ->
-                    val highlight = row == 0 && column == 0 && stats.thisVersion != null
-                    // Gold cell: chocolate text (sand on gold was unreadable in dark mode).
-                    val label = if (highlight) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                    val text = if (highlight) MaterialTheme.colorScheme.onPrimaryContainer else androidx.compose.ui.graphics.Color.Unspecified
-                    Column(
-                        Modifier.weight(1f)
-                            .then(if (highlight) Modifier.background(MaterialTheme.colorScheme.primaryContainer) else Modifier)
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                    ) {
-                        Text(title, style = MaterialTheme.typography.labelSmall, color = label)
-                        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = text)
-                        Text(desc, style = MaterialTheme.typography.bodySmall, maxLines = 2, color = text)
-                    }
+    // One row per figure, as "Prices by finish": a card whose other printings are not all
+    // loaded has only "This version" (a two-column grid left an empty half then).
+    SettingsGroup {
+        cells.forEachIndexed { i, (title, value, desc) ->
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.bodyLarge)
+                    Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                Text(value, style = MaterialTheme.typography.titleMedium)
             }
+            if (i < cells.lastIndex) GroupDivider()
         }
     }
 }
@@ -355,19 +379,26 @@ private fun DetectedRow(name: String?, lang: String?, setCode: String?, number: 
     }
 }
 
+/** "My copies" of this printing: finish · language, condition, ×quantity per lot. */
 @Composable
 private fun OwnedSummary(game: GameOut?, printing: PrintingOut) {
-    if (printing.owned.isEmpty()) {
-        Text(stringResource(R.string.not_owned), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        return
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        printing.owned.forEach {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.owned_quantity, it.quantity), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                FinishBadge(game, it.finish)
-                ConditionBadge(it.condition)
-                LangFlag(it.language)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        AlbumSectionHeading(stringResource(R.string.album_my_copies))
+        if (printing.owned.isEmpty()) {
+            Text(stringResource(R.string.not_owned), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            return@Column
+        }
+        SettingsGroup {
+            printing.owned.forEachIndexed { i, lot ->
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        val finish = game?.finishes?.firstOrNull { it.code == lot.finish }?.name ?: lot.finish
+                        Text("$finish · ${languageName(lot.language)}", style = MaterialTheme.typography.bodyLarge)
+                        Text(CONDITION_NAMES[lot.condition] ?: lot.condition, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text("×${lot.quantity}", style = MaterialTheme.typography.titleMedium)
+                }
+                if (i < printing.owned.lastIndex) GroupDivider()
             }
         }
     }

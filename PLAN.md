@@ -3018,3 +3018,75 @@ bottom bar unchanged.
   dev builds are downloaded from their GitHub pre-release and installed by hand (user's choice).
   The old "Zukan dev" app can be uninstalled.
 - [ ] User: try the app on a phone: Lists with long names, side menu, each new screen; French texts.
+
+### Report server 0.34.0 + Android 0.22.0-dev: L'Album design for Android (user, 2026-12-05)
+Branch `2026-12-05-000-android-album-design` from `dev` (PR #89 merged: the designer kit was built on
+its tip `10b8980`), pull request into `dev`. Designer kit "Zukan GUI/Android GUI v2" (28 screens, 12 state
+variants, light / dark, Compose starter and patch). User choices: every screen group; keep the side menu
+(☰ opens it) and add the More tab. Presentation only: ViewModels, API calls and stock / reservation /
+purchase writes unchanged. Versions stay server 0.34.1 / Android 0.22.0 (unreleased); `.env.example`
+unchanged (no server change).
+- [x] Starter applied as delivered (`AlbumComponents.kt`, `AlbumScreen.kt`, signatures, album strings,
+  patch on MainActivity / Components / Search / Binder / ResultPanel).
+- [x] Shared frame, built once: `PageTopRow` ("‹ Back" + ☰) and `ScreenHeader` (Nunito 32 sp, subtitle),
+  `BackRow` on inner pages; 12 / 16 / 20 dp shapes; bordered `SettingsGroup` + `SettingsRow` (icon tile),
+  `AlbumValueRow` ("label … value ›"), `AlbumStatusPill`, `OutlineAction`, `groupSegment` (one panel
+  across lazy rows), `MessageCard` / `ErrorCard` / `Loading` restyled as the states page; 16 dp margins.
+- [x] Navigation (`Navigation.kt`): Album / Catalogue / Purchases / More; More and the drawer share
+  three groups gated by modules; Back goes to the parent (More or Album) then the Album.
+- [x] Album home (ref. 01): hero panel with the latest cards and gold Scan, shelf of 3 + View all, decks /
+  binder buttons by module, "Estimated value · source · currency ›" to Finance (other currencies under it),
+  empty collection "Scan my first card".
+- [x] Collection: count subtitle, search, "Filter by game" (names the game) + Gallery / List, "My copies"
+  with sort and export, rows in one panel (reference · finish · language, −/+ and price kept); empty
+  collection vs. empty filter told apart. Catalogue: same frame, results in one panel with "from" price.
+- [x] Card page / add sheet (refs. 03, 08, 09, 32): identity panel, "My copies", "Prices by finish"
+  (missing price: "Unavailable"), market links; printing / finish / language / condition as value rows
+  opening pickers; quantity 1–99; "Estimated value of the addition" (unit trend × copies); Add / Remove.
+- [x] Scan (refs. 04–06): page frame, game filter button and torch, camera in a 20 dp panel, compact
+  status line, "Search by name" always shown; permission and camera error pages in the same frame.
+- [x] Finance (refs. 12–15): one breakdown at a time ("Show: By game ›" picker), Rankings group opening
+  Most expensive / Multiples / Price movers pages (Back closes them first). Overview inherits the panels.
+- [x] Decks: bordered deck cards with "n of m cards set aside" progress; deck page with "game · format",
+  format row, rules status pill, progress panel, Manage the deck (add, import, export, list). Binder:
+  bordered set cards, set page with progress panel and the checklist in one panel. Purchases: lists with
+  bought progress, list page with its progress panel and item cards.
+- [x] Settings (ref. 24): Display first, label / value rows opening the existing sheets, App and About as
+  navigation rows. Sign-in (ref. 26): theme's signature, "Sign in", gold action, outlined Change server.
+- [x] Texts: 21 strings + 2 plurals in en / fr / de / es (`album_strings.xml`); 13 strings and 4 drawables
+  no longer used removed (old logo, mascot, search picture, tagline…).
+- [x] Verified: assembleDebug, 105 unit tests (new `AlbumTest`: tabs, module groups, Back, progress
+  bounds, value of an addition), lintDebug (no new warning). Emulator: sign-in page in light and dark.
+  Signed-in screens not captured: the local test server's Docker port forwarding answers nothing on
+  this host (the API answers inside its container).
+- [x] Album stuck on its spinner on the user's phone (2026-12-06, screenshot: no shelf, no value). The
+  server answers both calls fast (checked on the test server); not reproduced here (no signed-in emulator).
+  Shelf and value now load apart, each call ends after 20 s with "Try again" and its error text, and what
+  was shown stays while reloading. If it happens again, the error text names the cause.
+- [x] Home tab renamed (user, 2026-12-06: "Album" did not sound right): Home / Accueil / Start / Inicio in
+  the bottom bar, side menu and More page (code names stay `album_*`).
+- [x] Home spinner, root cause (2026-12-06, found with the new debug log on the emulator): Retrofit's
+  `api` proxy is not equal to itself (equals goes to its handler). Screens key `LaunchedEffect` /
+  `remember` on `api` (14 places, 9 screens): each redraw restarted the load and cancelled the call in
+  flight; the home screen also dropped what it had loaded, so on a phone it never finished. `api` is now
+  a plain delegating object (`object : ZukanApi by retrofit(http)`); test `ApiClientTest.apiEqualsItself`.
+  The 20 s limit now really ends in "Try again" (a timeout is a cancellation: `withTimeoutOrNull`).
+- [x] Logging system (user's spec, 2026-12-06), replacing the first `DebugLog.kt`: package
+  `fr.zukan.app.log` (`ZLog` levels V/D/I/W/E with lazy messages and `time {}`, `ZTag`, `Redact`,
+  `ImageCacheLog`); no direct `android.util.Log` left. Tags `Zukan.App/API/Auth/OCR/Database/Cache/Sync/
+  Stock/UI/Performance/Error`. Dev builds: all levels; release: WARN/ERROR plus the start line, dev-only
+  code removed (checked in the release dex: dev strings absent, warnings and errors present). Central
+  redaction (headers, bearer, JWT, secret pairs, server host, query strings, e-mails), `LoggingTest`.
+  New coverage: DataStore (settings diff, session saved/cleared, Keystore), picture cache summaries,
+  list pages, OCR frame times (5 s summaries, slow frames), camera, cold start, slow calls, snackbar
+  messages, crashes in every build. Doc: `docs/android-logging.md` (Fish commands, tags, levels, privacy).
+- [x] Found with it on the emulator: each screen's first load ran twice (Compose replays ON_RESUME when a
+  screen appears, the "reload on return" restarted the load just begun, cancelling it). `OnReturnToApp`
+  (Common.kt) skips that first event; 9 screens use it. One load per visit, a reload on coming back.
+- [x] Card page (user's screenshot, 2026-12-06): "This version" took half a two-column grid and the other
+  half stayed empty (cheapest / dearest need every printing loaded: 1 of 57 here); a gold fill too.
+  Now one row per figure in a bordered group like "Prices by finish". Value rows ("Finish … Holo ›")
+  had their values starting mid-row: right-aligned now (label takes the rest, value up to 200 dp).
+- [ ] User: on a phone, compare with the kit's references (320 / 390 dp, light / dark), text at 200 %,
+  TalkBack, theme change with a sheet open; walk the RECETTE cases (add and undo two Foil, release one of
+  four set-aside copies, tick a purchase, binder +1 for a new reference only, missing price, currencies).

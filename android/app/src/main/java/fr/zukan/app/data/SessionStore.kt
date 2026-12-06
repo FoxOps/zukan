@@ -1,6 +1,8 @@
 package fr.zukan.app.data
 
 import android.content.Context
+import fr.zukan.app.log.ZLog
+import fr.zukan.app.log.ZTag
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -63,7 +65,9 @@ object SettingsPrefs {
     /** Within one transaction: [transform] sees what is stored now, so two updates made at
      * the same time each keep the other's change. */
     fun update(p: MutablePreferences, transform: (Settings) -> Settings) {
-        val s = transform(read(p))
+        val before = read(p)
+        val s = transform(before)
+        ZLog.d(ZTag.DATABASE) { "settings saved: ${settingsChanges(before, s).ifEmpty { listOf("no change") }.joinToString(" ")}" }
         p[server] = s.serverUrl
         if (s.game == null) p.remove(game) else p[game] = s.game
         p[condition] = s.condition
@@ -75,6 +79,20 @@ object SettingsPrefs {
         p[theme] = s.theme
     }
 }
+
+/** What changed between two settings, as "field=new value" for the log; the server address
+ * only as "serverUrl=changed" (the log may be shared). */
+fun settingsChanges(old: Settings, new: Settings): List<String> = listOfNotNull(
+    "serverUrl=changed".takeIf { old.serverUrl != new.serverUrl },
+    "game=${new.game}".takeIf { old.game != new.game },
+    "condition=${new.condition}".takeIf { old.condition != new.condition },
+    "language=${new.language}".takeIf { old.language != new.language },
+    "script=${new.script}".takeIf { old.script != new.script },
+    "autoNext=${new.autoNext}".takeIf { old.autoNext != new.autoNext },
+    "glareFinish=${new.glareFinish}".takeIf { old.glareFinish != new.glareFinish },
+    "collectionGrid=${new.collectionGrid}".takeIf { old.collectionGrid != new.collectionGrid },
+    "theme=${new.theme}".takeIf { old.theme != new.theme },
+)
 
 /** Server URL, tokens (encrypted) and scan preferences, stored with DataStore. */
 class SessionStore(private val context: Context, private val cipher: TokenCipher = KeystoreCipher) : TokenSessions() {
@@ -91,17 +109,23 @@ class SessionStore(private val context: Context, private val cipher: TokenCipher
     val settings: Flow<Settings> = context.dataStore.data.map(SettingsPrefs::read)
 
     suspend fun load(): Settings {
-        val prefs = context.dataStore.data.first()
+        val prefs = ZLog.time("settings and session read", slowMs = 300) { context.dataStore.data.first() }
         val access = prefs[Keys.accessSealed]?.let(cipher::decrypt)
         val refresh = prefs[Keys.refreshSealed]?.let(cipher::decrypt)
         val plainAccess = prefs[Keys.access]
         val plainRefresh = prefs[Keys.refresh]
         val tokens = when {
             access != null && refresh != null -> Tokens(access, refresh)
-            plainAccess != null && plainRefresh != null -> Tokens(plainAccess, plainRefresh).also { persist(it) }
+            plainAccess != null && plainRefresh != null -> Tokens(plainAccess, plainRefresh).also {
+                ZLog.i(ZTag.DATABASE) { "session moved to encrypted storage" }
+                persist(it)
+            }
             // Undecryptable (Keystore key lost): logging in again is all it takes.
             else -> null
         }
+        if (tokens == null && prefs[Keys.accessSealed] != null) ZLog.w(ZTag.DATABASE, "stored session cannot be decrypted (Keystore key lost): signed out")
+        // Presence only: never the tokens themselves.
+        ZLog.d(ZTag.DATABASE) { "loaded: session=${tokens != null} server=${!prefs[stringPreferencesKey("server_url")].isNullOrEmpty()}" }
         restore(tokens)
         return SettingsPrefs.read(prefs)
     }
@@ -109,6 +133,14 @@ class SessionStore(private val context: Context, private val cipher: TokenCipher
     override suspend fun persist(tokens: Tokens?) {
         val access = tokens?.let { cipher.encrypt(it.access) }
         val refresh = tokens?.let { cipher.encrypt(it.refresh) }
+        ZLog.d(ZTag.DATABASE) {
+            when {
+                tokens == null -> "session cleared"
+                access != null && refresh != null -> "session saved (encrypted)"
+                else -> "session saved unencrypted: no working Keystore"
+            }
+        }
+        if (tokens != null && (access == null || refresh == null)) ZLog.w(ZTag.DATABASE, "no working Keystore: session saved unencrypted")
         context.dataStore.edit { p ->
             listOf(Keys.access, Keys.refresh, Keys.accessSealed, Keys.refreshSealed).forEach { p.remove(it) }
             if (tokens == null) return@edit
@@ -130,14 +162,16 @@ class SessionStore(private val context: Context, private val cipher: TokenCipher
     }
 
     suspend fun markUpdateChecked(now: Long) {
+        ZLog.d(ZTag.DATABASE) { "update check time saved" }
         context.dataStore.edit { it[Keys.lastUpdateCheck] = now }
     }
 
     suspend fun skipVersion(version: String) {
+        ZLog.d(ZTag.DATABASE) { "skipped version saved: $version" }
         context.dataStore.edit { it[Keys.skippedVersion] = version }
     }
 
     suspend fun update(transform: (Settings) -> Settings) {
-        context.dataStore.edit { SettingsPrefs.update(it, transform) }
+        ZLog.time("settings write", slowMs = 300) { context.dataStore.edit { SettingsPrefs.update(it, transform) } }
     }
 }

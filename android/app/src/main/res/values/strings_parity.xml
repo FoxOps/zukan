@@ -157,7 +157,6 @@
     <string name="binder_subtitle">Follow sets and check off the cards you own.</string>
     <string name="binder_follow">Follow a set</string>
     <string name="binder_follow_action">Follow</string>
-    <string name="binder_followed">Followed set</string>
     <string name="binder_empty">No set followed yet. Follow one to see which of its cards you are missing.</string>
     <string name="binder_filter_help">Only copies in this language and finish check a card off.</string>
     <string name="binder_any_both">Any language and finish</string>

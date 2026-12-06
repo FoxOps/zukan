@@ -1,6 +1,7 @@
 package fr.zukan.app.ui
 
-import android.util.Log
+import fr.zukan.app.log.ZLog
+import fr.zukan.app.log.ZTag
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
@@ -31,7 +32,6 @@ import fr.zukan.app.scan.ScanPicture
 import fr.zukan.app.scan.TextAnalyzer
 import java.util.concurrent.Executors
 
-private const val TAG = "CameraPreview"
 
 /** Back camera (else the front one) preview with on-device text recognition feeding
  * [onFrame]. A camera that cannot start goes to [onError] instead of crashing. */
@@ -90,21 +90,24 @@ fun CameraPreview(
                     else -> null
                 }
                 if (selector == null) {
+                    ZLog.w(ZTag.OCR, "no camera on this device")
                     reportError(noCamera)
                     return@addListener
                 }
                 camera = provider.bindToLifecycle(lifecycleOwner, selector, preview, analysis).also {
                     reportTorch(it.cameraInfo.hasFlashUnit())
+                    ZLog.i(ZTag.OCR) { "camera started: ${if (selector == CameraSelector.DEFAULT_BACK_CAMERA) "back" else "front"} torch=${it.cameraInfo.hasFlashUnit()} script=$script" }
                 }
                 bound = provider
             } catch (e: Exception) {
                 // In use by another app, closed by the system, unsupported...
-                Log.w(TAG, "Camera could not start", e)
+                ZLog.w(ZTag.OCR, "camera could not start", e)
                 reportError(cameraFailed)
             }
         }, ContextCompat.getMainExecutor(context))
         onDispose {
             active = false
+            ZLog.d(ZTag.OCR) { "camera stopped" }
             camera = null
             // Only this screen's use cases, never waiting for the provider here.
             bound?.unbind(preview, analysis)

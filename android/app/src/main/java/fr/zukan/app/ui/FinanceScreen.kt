@@ -1,6 +1,8 @@
 package fr.zukan.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -57,7 +59,7 @@ fun FinanceScreen(env: Env) {
     var game by rememberSaveable { mutableStateOf<String?>(null) }
     var days by rememberSaveable { mutableIntStateOf(365) }
     val message = errorText()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reload++ }
+    OnReturnToApp { reload++ }
     LaunchedEffect(api, reload, game, env.stockVersion) {
         if (api == null) return@LaunchedEffect
         runCatchingCancellable { api.finance(game) }
@@ -65,9 +67,21 @@ fun FinanceScreen(env: Env) {
             .onFailure { error = message(it) }
     }
     val condition = { code: String -> CONDITION_NAMES[code] ?: code }
+    // Rankings open as pages of their own (refs 13–15); Back closes them first.
+    var page by rememberSaveable { mutableStateOf<FinancePage?>(null) }
+    var dimension by rememberSaveable { mutableStateOf(Dimension.GAME) }
+    var pickDimension by remember { mutableStateOf(false) }
+    BackHandler(enabled = page != null) { page = null }
+    val r0 = report
+    if (page != null && r0 != null) {
+        RankingPage(env, page!!, r0) { page = null }
+        return
+    }
+    // Per game, the "by game" split has nothing to split.
+    val shownDimension = if (game != null && dimension == Dimension.GAME) Dimension.SET else dimension
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item { ScreenHeader(stringResource(R.string.nav_finance), stringResource(R.string.finance_subtitle)) }
@@ -84,7 +98,7 @@ fun FinanceScreen(env: Env) {
         if (r != null && r.quantity > 0) {
             item {
                 Panel((game?.let { stringResource(R.string.game_value, env.gameName(it)) } ?: stringResource(R.string.collection_value)) + " · " + r.currency) {
-                    Text(money(r.value, r.currency), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+                    Text(money(r.value, r.currency), style = MaterialTheme.typography.displaySmall)
                     Muted(stringResource(R.string.cards_and_versions, r.quantity, r.printings))
                 }
             }
@@ -120,31 +134,96 @@ fun FinanceScreen(env: Env) {
                     else LineChart(series, r.currency, description = stringResource(R.string.value_over_time))
                 }
             }
-            if (game == null) item { Breakdown(stringResource(R.string.by_game), r.byGame, r.currency) { env.gameName(it.key) } }
-            item { Breakdown(stringResource(R.string.by_band, r.currency), r.byBand, r.currency) { it.label } }
-            item { Breakdown(stringResource(R.string.by_set), r.bySet, r.currency) { it.label } }
+            // One breakdown at a time, chosen in a picker ("Show: By game ›").
+            item { AlbumSectionHeading(stringResource(R.string.album_breakdown)) }
             item {
-                Breakdown(stringResource(R.string.by_rarity), r.byRarity, r.currency) { s ->
-                    // Keys are "<game>:<rarity>": the game named when several are shown.
-                    val gameId = s.key.substringBefore(':')
-                    val rest = s.key.substringAfter(':')
-                    if (game != null) rest else "${env.gameName(gameId)} · $rest"
+                Column {
+                    AlbumValueRow(stringResource(R.string.album_show), dimensionLabel(shownDimension, r.currency), { pickDimension = true }, inGroup = false, divider = true)
+                    val (shares, label) = when (shownDimension) {
+                        Dimension.GAME -> r.byGame to { s: ShareOut -> env.gameName(s.key) }
+                        Dimension.BAND -> r.byBand to { s: ShareOut -> s.label }
+                        Dimension.SET -> r.bySet to { s: ShareOut -> s.label }
+                        Dimension.RARITY -> r.byRarity to { s: ShareOut ->
+                            // Keys are "<game>:<rarity>": the game named when several are shown.
+                            val rest = s.key.substringAfter(':')
+                            if (game != null) rest else "${env.gameName(s.key.substringBefore(':'))} · $rest"
+                        }
+                        Dimension.CONDITION -> r.byCondition to { s: ShareOut -> condition(s.key) }
+                        Dimension.LANGUAGE -> r.byLanguage to { s: ShareOut -> languageName(s.key) }
+                        Dimension.FINISH -> r.byFinish to { s: ShareOut ->
+                            val g = env.game(game) ?: env.games.firstOrNull { gi -> gi.finishes.any { it.code == s.key } }
+                            g?.finishes?.firstOrNull { it.code == s.key }?.name ?: s.key
+                        }
+                    }
+                    if (shares.isEmpty()) {
+                        Muted(stringResource(R.string.nothing_yet))
+                    } else {
+                        Box(Modifier.padding(top = 12.dp)) {
+                            ShareBars(shares.map { s -> Triple(label(s), money(s.value, r.currency) + " · " + pluralStringResource(R.plurals.cards_count, s.quantity, s.quantity), s.value.toDoubleOrNull() ?: 0.0) })
+                        }
+                    }
                 }
             }
-            item { Breakdown(stringResource(R.string.by_condition), r.byCondition, r.currency) { condition(it.key) } }
-            item { Breakdown(stringResource(R.string.by_language), r.byLanguage, r.currency) { languageName(it.key) } }
+            item { AlbumSectionHeading(stringResource(R.string.album_rankings)) }
             item {
-                Breakdown(stringResource(R.string.by_finish), r.byFinish, r.currency) { s ->
-                    val g = env.game(game) ?: env.games.firstOrNull { gi -> gi.finishes.any { it.code == s.key } }
-                    g?.finishes?.firstOrNull { it.code == s.key }?.name ?: s.key
+                SettingsGroup {
+                    SettingsRow(R.drawable.ic_finance, stringResource(R.string.most_expensive), null, { page = FinancePage.TOP }, divider = true)
+                    SettingsRow(R.drawable.ic_collection, stringResource(R.string.multiples), null, { page = FinancePage.MULTIPLES }, divider = true)
+                    SettingsRow(R.drawable.ic_trending_up, stringResource(R.string.price_movers), null, { page = FinancePage.MOVERS })
                 }
             }
-            if (r.top.isNotEmpty()) {
+        }
+    }
+    if (pickDimension) {
+        ZukanSheet(stringResource(R.string.album_breakdown), onDismiss = { pickDimension = false }) {
+            Column {
+                Dimension.entries.filter { game == null || it != Dimension.GAME }.forEach { d ->
+                    ChoiceRow(dimensionLabel(d, report?.currency ?: ""), d == shownDimension, { dimension = d; pickDimension = false })
+                }
+            }
+        }
+    }
+}
+
+/** Ways to split the value (one shown at a time). */
+private enum class Dimension { GAME, BAND, SET, RARITY, CONDITION, LANGUAGE, FINISH }
+
+/** Ranking pages of Finance. */
+private enum class FinancePage { TOP, MULTIPLES, MOVERS }
+
+@Composable
+private fun dimensionLabel(d: Dimension, currency: String): String = when (d) {
+    Dimension.GAME -> stringResource(R.string.by_game)
+    Dimension.BAND -> stringResource(R.string.by_band, currency)
+    Dimension.SET -> stringResource(R.string.by_set)
+    Dimension.RARITY -> stringResource(R.string.by_rarity)
+    Dimension.CONDITION -> stringResource(R.string.by_condition)
+    Dimension.LANGUAGE -> stringResource(R.string.by_language)
+    Dimension.FINISH -> stringResource(R.string.by_finish)
+}
+
+/** Most expensive cards, multiples or price movers on a page of their own. Each line says the
+ * unit and the printing; amounts stay in the report's currency. */
+@Composable
+private fun RankingPage(env: Env, page: FinancePage, r: FinanceOut, onBack: () -> Unit) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item { BackRow(stringResource(R.string.nav_finance), onBack) }
+        when (page) {
+            FinancePage.TOP -> {
                 item {
-                    Panel(
+                    ScreenHeader(
                         stringResource(R.string.most_expensive),
-                        subtitle = r.topShare?.let { stringResource(R.string.most_expensive_help, r.top.size, "${(it * 100).toInt()} %") },
-                    ) {
+                        r.topShare?.let { stringResource(R.string.most_expensive_help, r.top.size, "${(it * 100).toInt()} %") },
+                        mascot = false,
+                    )
+                }
+                item {
+                    if (r.top.isEmpty()) MessageCard(stringResource(R.string.no_priced_cards), null, icon = R.drawable.ic_finance)
+                    else Panel(stringResource(R.string.most_expensive)) {
                         r.top.forEach { t ->
                             ItemLine(
                                 env,
@@ -157,16 +236,21 @@ fun FinanceScreen(env: Env) {
                     }
                 }
             }
-            if (r.stacks.isNotEmpty()) {
+            FinancePage.MULTIPLES -> {
+                item { ScreenHeader(stringResource(R.string.multiples), stringResource(R.string.multiples_help), mascot = false) }
                 item {
-                    Panel(stringResource(R.string.multiples), subtitle = stringResource(R.string.multiples_help)) {
+                    if (r.stacks.isEmpty()) MessageCard(stringResource(R.string.nothing_yet), null, icon = R.drawable.ic_collection)
+                    else Panel(stringResource(R.string.multiples)) {
                         r.stacks.forEach { s ->
                             ItemLine(env, s.item, money(s.value, r.currency), detail = listOfNotNull(s.item.set?.code, s.item.collectorNumber, "× ${s.copies}").joinToString(" "))
                         }
                     }
                 }
             }
-            item { MoversPanel(env) }
+            FinancePage.MOVERS -> {
+                item { ScreenHeader(stringResource(R.string.price_movers), null, mascot = false) }
+                item { MoversPanel(env) }
+            }
         }
     }
 }

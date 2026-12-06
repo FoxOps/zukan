@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -135,7 +137,7 @@ private fun DeckList(env: Env, formats: List<DeckGameOut>, onOpen: (Int) -> Unit
     var creating by remember { mutableStateOf(false) }
     val message = errorText()
     val scope = rememberCoroutineScope()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reload++ }
+    OnReturnToApp { reload++ }
     LaunchedEffect(api, reload, env.stockVersion) {
         if (api == null) return@LaunchedEffect
         runCatchingCancellable { api.decks() }.onSuccess { decks = it; error = null }.onFailure { error = message(it) }
@@ -143,7 +145,7 @@ private fun DeckList(env: Env, formats: List<DeckGameOut>, onOpen: (Int) -> Unit
     val shownGames = env.catalog.map { it.id }.toSet()
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { ScreenHeader(stringResource(R.string.nav_decks), stringResource(R.string.decks_subtitle)) }
@@ -156,12 +158,22 @@ private fun DeckList(env: Env, formats: List<DeckGameOut>, onOpen: (Int) -> Unit
             else -> env.catalog.forEach { game ->
                 val gameDecks = all.filter { it.gameId == game.id }
                 if (gameDecks.isNotEmpty()) {
-                    item(key = "game-${game.id}") { SectionLabel("${game.name} (${gameDecks.size})", Modifier.padding(top = 8.dp)) }
+                    item(key = "game-${game.id}") { AlbumSectionHeading("${game.name} (${gameDecks.size})", Modifier.padding(top = 8.dp)) }
                     items(gameDecks, key = { it.id }) { d ->
-                        Surface(shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth().clickable { onOpen(d.id) }) {
-                            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(d.name, style = MaterialTheme.typography.titleMedium)
+                        Surface(
+                            onClick = { onOpen(d.id) },
+                            shape = CardShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(d.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                                    ZIcon(R.drawable.ic_chevron, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                                 Muted((formats.format(d.format)?.name ?: d.format) + " · " + stringResource(R.string.deck_changed, d.updatedAt.take(10)))
+                                if (d.copies > 0) LabeledProgress(pluralStringResource(R.plurals.album_deck_reserved, d.copies, d.allocated, d.copies), d.allocated, d.copies)
                                 DeckCount(d, formats.format(d.format))
                             }
                         }
@@ -291,7 +303,7 @@ private fun DeckDetail(env: Env, formats: List<DeckGameOut>, id: Int, onBack: ()
     val removed = stringResource(R.string.shopping_removed)
     val updated = stringResource(R.string.shopping_updated)
     val nothing = stringResource(R.string.shopping_nothing)
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reload++ }
+    OnReturnToApp { reload++ }
     LaunchedEffect(api, id, reload, env.stockVersion) {
         if (api == null) return@LaunchedEffect
         runCatchingCancellable { api.deck(id) }
@@ -310,14 +322,13 @@ private fun DeckDetail(env: Env, formats: List<DeckGameOut>, id: Int, onBack: ()
     val sections = formatSections(d?.deck?.format?.let { formats.format(it) })
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
             BackRow(stringResource(R.string.nav_decks), onBack) {
                 if (d != null) {
                     IconButton(onClick = { renaming = true }) { ZIcon(R.drawable.ic_edit, stringResource(R.string.action_rename)) }
-                    IconButton(onClick = { exporting = true }, enabled = d.entries.isNotEmpty()) { ZIcon(R.drawable.ic_share, stringResource(R.string.deck_export)) }
                     IconButton(onClick = { deleting = true }) { ZIcon(R.drawable.ic_delete, stringResource(R.string.shopping_delete)) }
                 }
             }
@@ -330,40 +341,46 @@ private fun DeckDetail(env: Env, formats: List<DeckGameOut>, id: Int, onBack: ()
         val deck = d.deck
         val format = formats.format(deck.format)
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionLabel(env.gameName(deck.gameId))
-                Text(deck.name, style = MaterialTheme.typography.headlineMedium)
-                PickerRow(format?.name ?: deck.format, { pickFormat = true })
-                DeckCount(deck, format, showValue = false)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ScreenHeader(deck.name, listOfNotNull(env.gameName(deck.gameId), format?.name ?: deck.format).joinToString(" · "), mascot = false)
+                AlbumValueRow(stringResource(R.string.deck_format), format?.name ?: deck.format, { pickFormat = true }, inGroup = false, divider = true)
+                AlbumStatusPill(
+                    if (deck.errors > 0) stringResource(R.string.deck_issues, deck.errors.toString()) else stringResource(R.string.deck_rules_met),
+                    ok = deck.errors == 0,
+                )
                 val requested = d.entries.sumOf { it.requested }
                 val allocated = d.entries.sumOf { it.allocated }
                 val missing = d.entries.sumOf { it.missing }
                 val elsewhere = d.entries.sumOf { it.heldElsewhere }
-                Muted(
-                    stringResource(R.string.deck_totals, requested.toString(), allocated.toString(), missing.toString()) +
-                        if (elsewhere > 0) " · " + stringResource(R.string.deck_held_elsewhere, elsewhere.toString()) else "",
-                )
-                deck.value?.takeIf { deck.copies > 0 }?.let { v ->
+                // Copies set aside for this deck against those it asks for.
+                AlbumSurface {
+                    LabeledProgress(pluralStringResource(R.plurals.album_deck_reserved, requested, allocated, requested), allocated, requested)
                     Muted(
-                        listOfNotNull(
-                            stringResource(R.string.deck_value) + ": " + money(v.total, v.currency),
-                            stringResource(R.string.deck_allocated) + ": " + money(v.allocated, v.currency),
-                            stringResource(R.string.deck_to_get_cheapest) + ": " + money(v.rest, v.currency),
-                            pluralStringResource(R.plurals.without_price_count, v.unpriced, v.unpriced).takeIf { v.unpriced > 0 },
-                        ).joinToString(" · "),
+                        stringResource(R.string.deck_totals, requested.toString(), allocated.toString(), missing.toString()) +
+                            if (elsewhere > 0) " · " + stringResource(R.string.deck_held_elsewhere, elsewhere.toString()) else "",
                     )
+                    deck.value?.takeIf { deck.copies > 0 }?.let { v ->
+                        Muted(
+                            listOfNotNull(
+                                stringResource(R.string.deck_value) + ": " + money(v.total, v.currency),
+                                stringResource(R.string.deck_allocated) + ": " + money(v.allocated, v.currency),
+                                stringResource(R.string.deck_to_get_cheapest) + ": " + money(v.rest, v.currency),
+                                pluralStringResource(R.plurals.without_price_count, v.unpriced, v.unpriced).takeIf { v.unpriced > 0 },
+                            ).joinToString(" · "),
+                        )
+                    }
                 }
+                DeckCount(deck, format, showValue = false)
                 FormatCheck(d.validation)
             }
         }
+        item { AlbumSectionHeading(stringResource(R.string.album_manage_deck), Modifier.padding(top = 8.dp)) }
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { adding = true }, enabled = !busy) {
-                    ZIcon(R.drawable.ic_plus, null)
-                    Text(stringResource(R.string.shopping_add_cards), Modifier.padding(start = 6.dp))
-                }
-                OutlinedButton(onClick = { importing = true }) { Text(stringResource(R.string.deck_import)) }
-                OutlinedButton(enabled = !busy, onClick = {
+                OutlineAction(stringResource(R.string.shopping_add_cards), { adding = true }, icon = R.drawable.ic_plus, enabled = !busy)
+                OutlineAction(stringResource(R.string.deck_import), { importing = true }, icon = R.drawable.ic_download)
+                OutlineAction(stringResource(R.string.deck_export), { exporting = true }, icon = R.drawable.ic_share, enabled = d.entries.isNotEmpty())
+                OutlinedButton(enabled = !busy, shape = FieldShape, modifier = Modifier.heightIn(min = 48.dp), onClick = {
                     busy = true
                     scope.launch {
                         runCatchingCancellable { api!!.deckShoppingList(id) }
@@ -379,8 +396,11 @@ private fun DeckDetail(env: Env, formats: List<DeckGameOut>, id: Int, onBack: ()
                             .onFailure { error = message(it) }
                         busy = false
                     }
-                }) { Text(stringResource(if (d.shoppingListId != null) R.string.shopping_update else R.string.shopping_create)) }
-                d.shoppingListId?.let { listId -> OutlinedButton(onClick = { env.openList(listId) }) { Text(stringResource(R.string.nav_lists)) } }
+                }) {
+                    ZIcon(R.drawable.ic_checklist, null, Modifier.padding(end = 8.dp).size(20.dp))
+                    Text(stringResource(if (d.shoppingListId != null) R.string.shopping_update else R.string.shopping_create), style = MaterialTheme.typography.labelLarge)
+                }
+                d.shoppingListId?.let { listId -> OutlineAction(stringResource(R.string.nav_lists), { env.openList(listId) }, icon = R.drawable.ic_list) }
             }
         }
         val terms = { g: String -> termIn(resources, g) }
@@ -388,7 +408,7 @@ private fun DeckDetail(env: Env, formats: List<DeckGameOut>, id: Int, onBack: ()
         if (blocks.isEmpty()) item { MessageCard(stringResource(R.string.deck_no_card), null) }
         blocks.forEach { block ->
             item(key = "block-${block.key}") {
-                SectionLabel("${block.title} (${block.rows.sumOf { it.line.quantity }})", Modifier.padding(top = 12.dp))
+                AlbumSectionHeading("${block.title} (${block.rows.sumOf { it.line.quantity }})", Modifier.padding(top = 12.dp))
             }
             items(block.rows, key = { r -> "${block.key}-${r.entry.cardId}-${r.line.printingId ?: "any"}" }) { row ->
                 val first = block.rows.firstOrNull { it.entry.cardId == row.entry.cardId } === row
@@ -526,9 +546,14 @@ private fun DeckRowView(
     val line = row.line
     val game = env.game(gameId)
     var menu by remember { mutableStateOf(false) }
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CardPicture(
                     thumbLink(line.image ?: e.image),
                     env.imageUrl,
@@ -540,8 +565,7 @@ private fun DeckRowView(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         shownName(e.name, e.translation),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = if (first) FontWeight.SemiBold else null,
+                        style = if (first) MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp) else MaterialTheme.typography.bodyLarge,
                         color = if (first) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.clickable(role = Role.Button) { env.openCard(e.cardId, line.printingId) },
                     )
