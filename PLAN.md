@@ -3083,6 +3083,10 @@ unchanged (no server change).
 - [x] Found with it on the emulator: each screen's first load ran twice (Compose replays ON_RESUME when a
   screen appears, the "reload on return" restarted the load just begun, cancelling it). `OnReturnToApp`
   (Common.kt) skips that first event; 9 screens use it. One load per visit, a reload on coming back.
+- [x] Card page (user's screenshot, 2026-12-06): "This version" took half a two-column grid and the other
+  half stayed empty (cheapest / dearest need every printing loaded: 1 of 57 here); a gold fill too.
+  Now one row per figure in a bordered group like "Prices by finish". Value rows ("Finish … Holo ›")
+  had their values starting mid-row: right-aligned now (label takes the rest, value up to 200 dp).
 - [ ] User: on a phone, compare with the kit's references (320 / 390 dp, light / dark), text at 200 %,
   TalkBack, theme change with a sheet open; walk the RECETTE cases (add and undo two Foil, release one of
   four set-aside copies, tick a purchase, binder +1 for a new reference only, missing price, currencies).

@@ -345,28 +345,22 @@ private fun PriceStatsGrid(stats: PriceStats, finishName: (String) -> String) {
         stats.dearest?.let { Triple(stringResource(R.string.most_expensive_version), money(it.price.trend, it.price.currency), label(it)) },
         stats.lowestOffer?.let { Triple(stringResource(R.string.lowest_offer), money(it.price.low, it.price.currency), label(it)) },
     )
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
-    ) {
-        cells.chunked(2).forEachIndexed { row, pair ->
-            Row(Modifier.fillMaxWidth()) {
-                pair.forEachIndexed { column, (title, value, desc) ->
-                    val highlight = row == 0 && column == 0 && stats.thisVersion != null
-                    // Gold cell: chocolate text (sand on gold was unreadable in dark mode).
-                    val label = if (highlight) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                    val text = if (highlight) MaterialTheme.colorScheme.onPrimaryContainer else androidx.compose.ui.graphics.Color.Unspecified
-                    Column(
-                        Modifier.weight(1f)
-                            .then(if (highlight) Modifier.background(MaterialTheme.colorScheme.primaryContainer) else Modifier)
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                    ) {
-                        Text(title, style = MaterialTheme.typography.labelSmall, color = label)
-                        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = text)
-                        Text(desc, style = MaterialTheme.typography.bodySmall, maxLines = 2, color = text)
-                    }
+    // One row per figure, as "Prices by finish": a card whose other printings are not all
+    // loaded has only "This version" (a two-column grid left an empty half then).
+    SettingsGroup {
+        cells.forEachIndexed { i, (title, value, desc) ->
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.bodyLarge)
+                    Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                Text(value, style = MaterialTheme.typography.titleMedium)
             }
+            if (i < cells.lastIndex) GroupDivider()
         }
     }
 }
