@@ -1,5 +1,5 @@
 <resources>
-    <string name="album_nav">Album</string>
+    <string name="album_nav">Start</string>
     <string name="album_catalog">Katalog</string>
     <string name="album_shopping">Einkäufe</string>
     <string name="album_cards">Meine Karten</string>
