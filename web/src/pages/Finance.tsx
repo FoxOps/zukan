@@ -13,6 +13,7 @@ import { PriceChart } from '../components/PriceChart'
 import { ShownName } from '../components/ShownName'
 import { conditionName, finishName, formatChange, formatMoney, languageName } from '../lib/format'
 import { useUrlState } from '../lib/hooks'
+import { itemLink } from './collection/types'
 import { Movers } from './dashboard/Widgets'
 
 type Share = Schemas['ShareOut']
@@ -132,12 +133,12 @@ function TopItems({ report, games }: { report: Report; games: Game[] }) {
                 return (
                   <tr key={item.id}>
                     <td>
-                      <Link to={`/cards/${item.card_id}/${item.printing_id}`} className="block w-9" tabIndex={-1} aria-hidden>
+                      <Link to={itemLink(item)} className="block w-9" tabIndex={-1} aria-hidden>
                         <CardImage thumb="small" src={item.image} alt="" landscape={item.orientation === 'landscape'} />
                       </Link>
                     </td>
                     <td>
-                      <Link to={`/cards/${item.card_id}/${item.printing_id}`} className="link-hover font-medium">
+                      <Link to={itemLink(item)} className="link-hover font-medium">
                         <ShownName name={item.name} translation={item.translation} />
                       </Link>
                     </td>
@@ -185,12 +186,12 @@ function StackItems({ report }: { report: Report }) {
             {stacks.map(({ item, copies, value }) => (
               <tr key={item.printing_id}>
                 <td>
-                  <Link to={`/cards/${item.card_id}/${item.printing_id}`} className="block w-9" tabIndex={-1} aria-hidden>
+                  <Link to={itemLink(item)} className="block w-9" tabIndex={-1} aria-hidden>
                     <CardImage thumb="small" src={item.image} alt="" landscape={item.orientation === 'landscape'} />
                   </Link>
                 </td>
                 <td>
-                  <Link to={`/cards/${item.card_id}/${item.printing_id}`} className="link-hover font-medium">
+                  <Link to={itemLink(item)} className="link-hover font-medium">
                     <ShownName name={item.name} translation={item.translation} />
                   </Link>
                 </td>

@@ -57,8 +57,9 @@ android {
         // Dev builds update the installed app (same id, name and SSO redirect as releases):
         // signed with the release key in CI, version code just under the coming release
         // (0.22.0 dev: 2199), so a dev build replaces 0.21.0 (2100) and 0.22.0 (2200)
-        // replaces the dev build. Dev builds of one version share their code. They never
-        // check for updates: each one is downloaded and installed by hand.
+        // replaces the dev build. Dev builds of one version share their code. Their updater
+        // (daily and from the settings) offers releases only: the release of their version
+        // or a later one. Other dev builds are downloaded and installed by hand.
         debug {
             versionNameSuffix = providers.gradleProperty("versionNameSuffix").orNull ?: "-dev"
             signingConfigs.findByName("release")?.let { signingConfig = it }

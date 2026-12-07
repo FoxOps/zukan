@@ -354,25 +354,21 @@ private fun AppSheet(session: SessionViewModel, state: SessionState, updates: Up
     SheetSection(stringResource(R.string.versions)) {
         InfoLine(stringResource(R.string.app_name_label), BuildConfig.VERSION_NAME)
         InfoLine(stringResource(R.string.server_version), state.serverVersion ?: stringResource(R.string.unknown))
-        if (updates.supported) {
-            OutlinedButton(
-                onClick = updates::checkNow,
-                enabled = updateState !is UpdateState.Checking,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) {
-                ZIcon(R.drawable.ic_refresh, null, Modifier.padding(end = 8.dp))
-                Text(stringResource(R.string.update_check))
-            }
-            val status = when (updateState) {
-                UpdateState.Checking -> stringResource(R.string.update_checking)
-                UpdateState.UpToDate -> stringResource(R.string.update_up_to_date)
-                is UpdateState.Failed -> if (updateState.release == null) updateState.message else null
-                else -> null
-            }
-            status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        } else {
-            Text(stringResource(R.string.update_dev_build), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedButton(
+            onClick = updates::checkNow,
+            enabled = updateState !is UpdateState.Checking,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) {
+            ZIcon(R.drawable.ic_refresh, null, Modifier.padding(end = 8.dp))
+            Text(stringResource(R.string.update_check))
         }
+        val status = when (updateState) {
+            UpdateState.Checking -> stringResource(R.string.update_checking)
+            UpdateState.UpToDate -> stringResource(R.string.update_up_to_date)
+            is UpdateState.Failed -> if (updateState.release == null) updateState.message else null
+            else -> null
+        }
+        status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
     SheetSection(stringResource(R.string.connection)) {
         InfoLine(stringResource(R.string.user), state.username.orEmpty())
