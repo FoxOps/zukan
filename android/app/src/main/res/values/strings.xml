@@ -126,7 +126,6 @@
     <string name="update_check">Check for updates</string>
     <string name="update_checking">Checking for updates…</string>
     <string name="update_up_to_date">Zukan is up to date</string>
-    <string name="update_dev_build">Development build: install new builds from their GitHub pre-releases.</string>
     <string name="update_available_title">Update available</string>
     <string name="update_available_text">Zukan %1$s is available (you have %2$s). Download it now (%3$s)?</string>
     <string name="update_download">Download</string>

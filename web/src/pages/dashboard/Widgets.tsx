@@ -9,11 +9,10 @@ import { Panel, PanelLink } from '../../components/Page'
 import { ShownName } from '../../components/ShownName'
 import { formatDateTime, formatMoney } from '../../lib/format'
 import { useTopItems } from './queries'
+import { itemLink } from '../collection/types'
 
-type Item = Schemas['ItemOut']
 type Mover = Schemas['MoverOut']
 
-const cardLink = (item: Item) => `/cards/${item.card_id}/${item.printing_id}`
 
 /** The copies worth the most (unit price × quantity), as pictures. */
 export function TopCards() {
@@ -26,7 +25,7 @@ export function TopCards() {
         {top.isSuccess && items.length === 0 && <p className="text-base-content/70">{t('No priced cards yet.')}</p>}
         <div className="grid grid-cols-3 gap-4">
           {items.map((item) => (
-            <Link key={item.id} to={cardLink(item)} className="group flex flex-col gap-1 text-xs">
+            <Link key={item.id} to={itemLink(item)} className="group flex flex-col gap-1 text-xs">
               <CardImage
                 thumb
                 src={item.image}
@@ -66,7 +65,7 @@ function MoverList({ title, movers, up }: { title: string; movers: Mover[]; up: 
       <ul className="flex flex-col gap-1">
         {movers.map(({ item, change }) => (
           <li key={item.id} className="flex items-center justify-between gap-2 text-sm">
-            <Link to={cardLink(item)} className="link-hover min-w-0 truncate">
+            <Link to={itemLink(item)} className="link-hover min-w-0 truncate">
               <ShownName name={item.name} translation={item.translation} />
               <span className="ml-1 text-xs text-base-content/70">
                 {item.set.code}

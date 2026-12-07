@@ -127,7 +127,6 @@
     <string name="update_check">Buscar actualizaciones</string>
     <string name="update_checking">Buscando actualizaciones…</string>
     <string name="update_up_to_date">Zukan está actualizado</string>
-    <string name="update_dev_build">Versión de desarrollo: instala las nuevas compilaciones desde sus versiones preliminares de GitHub.</string>
     <string name="update_available_title">Actualización disponible</string>
     <string name="update_available_text">Zukan %1$s está disponible (tienes la %2$s). ¿Descargarla ahora (%3$s)?</string>
     <string name="update_download">Descargar</string>

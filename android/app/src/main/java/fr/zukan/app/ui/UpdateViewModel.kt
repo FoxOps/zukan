@@ -51,7 +51,8 @@ sealed interface UpdateState {
  * App updates from the server's latest Android release (GitHub): checked once a day and
  * from Settings, offered in a dialog, downloaded only once the user accepts, then handed to
  * the system installer (Android asks for confirmation; apps installed outside a store
- * cannot update silently).
+ * cannot update silently). Dev builds too: they are offered the release of their version (and
+ * later ones), never other dev builds (the server only gives releases).
  */
 class UpdateViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as ZukanApp
@@ -60,13 +61,9 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
     val state: StateFlow<UpdateState> = _state.asStateFlow()
     private var download: Job? = null
 
-    /** Dev builds never check for updates (neither automatically nor from the settings):
-     * new builds are downloaded from their GitHub pre-release and installed by hand. */
-    val supported = !BuildConfig.DEBUG
-
     /** At most once a day, after signing in. */
     fun checkAutomatically() {
-        if (!supported || _state.value != UpdateState.Idle) return
+        if (_state.value != UpdateState.Idle) return
         viewModelScope.launch {
             val (last, _) = app.store.updateCheck()
             if (UpdatePolicy.shouldCheck(last, System.currentTimeMillis())) check(manual = false)
@@ -74,7 +71,6 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun checkNow() {
-        if (!supported) return
         viewModelScope.launch { check(manual = true) }
     }
 
