@@ -1,0 +1,8 @@
+# Same rules as the backend; Python 3.11+ (the runners' system Python). The formatter keeps
+# code at 100 columns; long user messages are left on one line (E501).
+line-length = 100
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]

@@ -1,0 +1,21 @@
+# Zukan Server on Tolgee (project 37115): web interface and server texts.
+# Credentials come from the environment only (see README.md).
+title = "Zukan Server"
+base_language = "en"
+# Languages translated on Tolgee and shipped; also listed in web/src/i18n/index.ts.
+languages = ["fr", "de", "es"]
+project_id_env = "TOLGEE_SERVER_PROJECT_ID"
+api_key_env = "TOLGEE_SERVER_API_KEY"
+
+# Web interface: the English text is the key (t('…') in web/src), en.json holds plurals.
+[[resources]]
+kind = "i18next"
+namespace = ""
+path = "web/src/locales/{lang}.json"
+keys_command = ["node", "web/scripts/check-i18n.mjs", "--keys"]
+
+# Maintenance page served by the backend (namespace avoids clashes with web keys).
+[[resources]]
+kind = "flat-json"
+namespace = "maintenance"
+path = "backend/app/locales/maintenance/{lang}.json"

@@ -1,0 +1,54 @@
+# Checks of translation files on pull requests (and on the Tolgee pull requests, started by
+# tolgee-pull.yml). No Tolgee access, no secrets: works for pull requests from forks.
+#   - tests of the sync tool (scripts/translations, Tolgee mocked)
+#   - web texts (web/scripts/check-i18n.mjs): missing translations are warnings only
+#   - every translation file (sync.py validate): syntax, keys, placeholders, plurals,
+#     Android escaping, and translations deleted compared with the target branch
+name: Translations check
+
+on:
+  pull_request:
+    branches: [main, dev]
+    paths:
+      - "web/src/**"
+      - "web/scripts/check-i18n.mjs"
+      - "backend/app/locales/**"
+      - "backend/app/services/maintenance_page.py"
+      - "android/app/src/main/res/values*/**"
+      - "scripts/translations/**"
+      - ".github/workflows/translations-check.yml"
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Branch the changes are for (deleted translations are checked against it)
+        type: string
+        default: dev
+
+permissions:
+  contents: read
+
+concurrency:
+  group: translations-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Translations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Sync tool tests (mocked Tolgee)
+        run: python3 -m unittest discover -s scripts/translations/tests
+      - name: Web texts
+        run: node web/scripts/check-i18n.mjs
+      - name: Translation files
+        env:
+          BASE: ${{ github.base_ref || inputs.base }}
+        run: |
+          [[ "$BASE" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::Bad base branch '$BASE'"; exit 2; }
+          python3 scripts/translations/sync.py validate --project all \
+            --base-ref "origin/$BASE" --report "$GITHUB_STEP_SUMMARY"

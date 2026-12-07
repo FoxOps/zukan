@@ -1,6 +1,13 @@
 // Check that every text passed to t('...') has a translation in each locale.
 // Keys are the English texts; `{{count}}` keys are plurals and need `_one` / `_other`.
 // Texts coming from the server (game colors and finishes, job kinds...) are listed below.
+//
+// A text missing from fr / de / es is a warning only: it shows in English until it is
+// translated on Tolgee (see scripts/translations). Missing English plurals and texts
+// no longer used are errors.
+//
+//   node scripts/check-i18n.mjs          check the locales
+//   node scripts/check-i18n.mjs --keys   print the texts as JSON (used by scripts/translations)
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -66,17 +73,30 @@ for (const file of files(SRC)) {
   for (const match of readFileSync(file, 'utf8').matchAll(call)) keys.add(match[2].replace(/\\(.)/g, '$1'))
 }
 
+if (process.argv.includes('--keys')) {
+  console.log(JSON.stringify([...keys].sort(), null, 2))
+  process.exit(0)
+}
+
 let problems = 0
+let warnings = 0
 for (const [lang, path] of Object.entries(LOCALES)) {
   const dictionary = JSON.parse(readFileSync(join(SRC, path), 'utf8'))
   const used = new Set()
   for (const key of keys) {
     const needed = key.includes('{{count}}') ? [`${key}_one`, `${key}_other`] : lang === 'en' ? [] : [key]
+    // Languages may need more plural forms than English (French `_many`...).
+    if (key.includes('{{count}}')) for (const form of ['zero', 'two', 'few', 'many']) used.add(`${key}_${form}`)
     for (const entry of needed) {
       used.add(entry)
       if (!(entry in dictionary)) {
-        console.error(`${lang}: missing ${JSON.stringify(entry)}`)
-        problems++
+        if (lang === 'en') {
+          console.error(`${lang}: missing ${JSON.stringify(entry)}`)
+          problems++
+        } else {
+          console.warn(`${lang}: not translated yet ${JSON.stringify(entry)}`)
+          warnings++
+        }
       }
     }
   }
@@ -88,4 +108,4 @@ for (const [lang, path] of Object.entries(LOCALES)) {
   }
 }
 if (problems) process.exit(1)
-console.log(`${keys.size} texts translated`)
+console.log(`${keys.size} texts${warnings ? `, ${warnings} translations missing (shown in English)` : ' translated'}`)

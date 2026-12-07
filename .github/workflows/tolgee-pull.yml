@@ -1,0 +1,110 @@
+# Tolgee → GitHub, once a week: reviewed translations only, as one pull request per project
+# into dev (automation/tolgee-server, automation/tolgee-app). Nothing is merged
+# automatically. GitHub fetches from Tolgee; Tolgee never calls GitHub.
+#
+# Pull requests are opened with GITHUB_TOKEN (Settings → Actions → General → "Allow GitHub
+# Actions to create and approve pull requests") or with the secret TOLGEE_PR_TOKEN when set.
+# Pull requests opened with GITHUB_TOKEN do not start pull_request workflows, so the
+# translations check is started on the branch explicitly (workflow_dispatch).
+#
+# The schedule runs from the default branch (main): it starts once this file is released.
+# Until then, run it by hand from dev.
+name: Tolgee pull
+
+on:
+  schedule:
+    - cron: "17 4 * * 1" # Mondays 04:17 UTC
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Tolgee project
+        type: choice
+        options: [all, server, app]
+        default: all
+      dry_run:
+        description: Only show what would change (no branch, no pull request)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Projects to pull
+    if: github.repository == 'FoxOps/zukan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      projects: ${{ steps.pick.outputs.projects }}
+    steps:
+      - name: Pick projects
+        id: pick
+        env:
+          CHOICE: ${{ inputs.project || 'all' }}
+          SERVER_ID: ${{ vars.TOLGEE_SERVER_PROJECT_ID }}
+          APP_ID: ${{ vars.TOLGEE_APP_PROJECT_ID }}
+        run: |
+          [ "$CHOICE" = all ] && wanted=(server app) || wanted=("$CHOICE")
+          projects=()
+          for p in "${wanted[@]}"; do
+            id_var="${p^^}_ID"
+            if [ -z "${!id_var}" ]; then
+              echo "::notice::Tolgee ${p}: repository variable TOLGEE_${p^^}_PROJECT_ID not set, skipped"
+            else
+              projects+=("\"$p\"")
+            fi
+          done
+          echo "projects=[$(IFS=,; echo "${projects[*]}")]" >> "$GITHUB_OUTPUT"
+
+  pull:
+    name: Pull ${{ matrix.project }}
+    needs: plan
+    if: needs.plan.outputs.projects != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # automation branch
+      pull-requests: write # open / update the pull request
+      actions: write # start translations-check on the branch
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.plan.outputs.projects) }}
+    concurrency:
+      group: tolgee-${{ matrix.project }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          fetch-depth: 0
+          token: ${{ secrets.TOLGEE_PR_TOKEN || github.token }}
+      - name: Pull reviewed translations
+        env:
+          PROJECT: ${{ matrix.project }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+          TOLGEE_API_URL: ${{ vars.TOLGEE_API_URL }}
+          TOLGEE_SERVER_PROJECT_ID: ${{ vars.TOLGEE_SERVER_PROJECT_ID }}
+          TOLGEE_APP_PROJECT_ID: ${{ vars.TOLGEE_APP_PROJECT_ID }}
+          TOLGEE_SERVER_API_KEY: ${{ matrix.project == 'server' && secrets.TOLGEE_SERVER_READ_API_KEY || '' }}
+          TOLGEE_APP_API_KEY: ${{ matrix.project == 'app' && secrets.TOLGEE_APP_READ_API_KEY || '' }}
+        run: |
+          set +e
+          python3 scripts/translations/sync.py pull --project "$PROJECT" $DRY_RUN \
+            --report "$RUNNER_TEMP/report.md"
+          code=$?
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - name: Validate
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: |
+          python3 scripts/translations/sync.py validate --project "$PROJECT"
+          if [ "$PROJECT" = server ]; then node web/scripts/check-i18n.mjs; fi
+      - name: Open or update the pull request
+        if: ${{ !inputs.dry_run }}
+        env:
+          PROJECT: ${{ matrix.project }}
+          GH_TOKEN: ${{ secrets.TOLGEE_PR_TOKEN || github.token }}
+        run: scripts/translations/publish_pr.sh "$PROJECT" "$RUNNER_TEMP/report.md"

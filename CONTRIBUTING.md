@@ -39,7 +39,8 @@ already gets everything right. Improvements to existing shortcomings are welcome
 - Report bugs with enough information to reproduce them.
 - Share feedback about collecting workflows and everyday usability.
 - Improve installation instructions, explanations, and troubleshooting guides.
-- Translate the interfaces or correct existing translations.
+- Translate the interfaces or correct existing translations (see
+  [Translating Zukan](#translating-zukan)).
 - Fix bugs, improve accessibility, or reduce resource usage.
 - Review code, suggest architectural improvements, or explain a technical tradeoff.
 - Add support for games, catalogs, or price sources through the provider system.
@@ -113,6 +114,61 @@ if you cannot edit those pages directly.
 Follow the conventions of the code you are changing. Keep unrelated formatting,
 renaming, and cleanup out of a focused fix. Explain a different approach when it
 would improve the existing code rather than copying a known problem.
+
+## Translating Zukan
+
+Translations are made on [Tolgee](https://tolgee.io), in two public projects:
+
+- [Zukan Server](https://app.tolgee.io/projects/37115): the web interface and the
+  server's pages;
+- [Zukan App](https://app.tolgee.io/projects/37116): the Android app.
+
+Sign in to Tolgee (a free account), open a project, choose your language and suggest
+translations. You do not need to be invited, and you do not need to know Git.
+Maintainers review the suggestions; accepted translations come to this repository in a
+weekly pull request and ship in the next release. Translations are always optional: a
+text not translated yet shows in English.
+
+How a text travels:
+
+1. A developer adds or changes an English text in the code.
+2. The change is merged into `dev`.
+3. A GitHub workflow sends the new English texts to Tolgee.
+4. Translators suggest translations, or corrections of existing ones.
+5. Maintainers review and accept them on Tolgee.
+6. Once a week, a GitHub workflow fetches the accepted translations.
+7. It opens a pull request per project (`Translations from Tolgee (…)`).
+8. Automated checks validate the files (placeholders, plurals, syntax).
+9. A maintainer reviews and merges the pull request into `dev`.
+10. The translations ship with the next release.
+
+Guidelines:
+
+- **Meaning first.** Write what a native speaker would expect in an application; keep
+  it short (buttons and menus, small phone screens). Follow the tone of the existing
+  translations of your language and reuse their terms for the same things.
+- **Game vocabulary.** Use each game's official terms in your language (card types,
+  rarities, finishes, deck sections). Do not translate card names, set names, product
+  names or Zukan; when a game has no official translation for a term, keep the English
+  one.
+- **Placeholders.** Keep every placeholder exactly: `{name}`, `{count}`, `{0}`, `{1}`
+  are replaced by values; `#` in a plural is the number. You may move them in the
+  sentence, not rename or remove them. Translations with wrong placeholders are refused.
+- **Plurals.** Fill each form Tolgee shows for your language (one, few, many, other…).
+- **English is the reference.** English texts are changed in the code by developers,
+  not on Tolgee. If an English text is unclear or wrong, leave a comment on Tolgee or
+  open an issue.
+- **Review.** Reviewers check meaning, consistency and placeholders before accepting.
+  Do not accept machine translations without reading them.
+- **License.** Translations are contributions under Zukan's license (CeCILL 2.1, see
+  [License and authorship](#license-and-authorship)). Only submit your own work or
+  material you may contribute. If you used an AI or machine translation tool, say so in
+  a comment on Tolgee, as for any [contribution made with AI tools](#contributions-made-with-ai-tools).
+
+You can also correct translations directly in a pull request (`web/src/locales/`,
+`backend/app/locales/`, `android/app/src/main/res/values-*/`). Prefer Tolgee for new
+translations, so that reviewers see them in one place. Maintainers and developers: the
+synchronization is described in [scripts/translations/README.md](scripts/translations/README.md).
 
 ## Contributions made with AI tools
 

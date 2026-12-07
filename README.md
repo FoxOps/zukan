@@ -126,6 +126,11 @@ Bug reports, feedback from collectors, translations, documentation improvements 
 support for additional games are welcome too. For a larger change, open an issue first
 so we can discuss the approach before you spend time implementing it.
 
+Translations are made by the community on Tolgee, for the
+[web interface and server](https://app.tolgee.io/projects/37115) and the
+[Android app](https://app.tolgee.io/projects/37116): see
+[Translating Zukan](CONTRIBUTING.md#translating-zukan).
+
 See the [Development guide](https://github.com/FoxOps/zukan/wiki/Development) for local
 setup, builds and checks, and [Plugin development](https://github.com/FoxOps/zukan/wiki/Plugin-development)
 for adding games or price sources.

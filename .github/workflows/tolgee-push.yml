@@ -1,0 +1,107 @@
+# GitHub → Tolgee: English texts (new keys, changed source strings) after they reach dev.
+# Translations are never sent and keys never deleted (scripts/translations/README.md).
+# Only the project whose English files changed is synchronized; a project without its
+# repository variable TOLGEE_<PROJECT>_PROJECT_ID is skipped (not set up yet).
+name: Tolgee push
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - "web/src/**/*.ts"
+      - "web/src/**/*.tsx"
+      - "web/src/locales/en.json"
+      - "web/scripts/check-i18n.mjs"
+      - "backend/app/locales/maintenance/en.json"
+      - "android/app/src/main/res/values/**"
+      - "scripts/translations/config/**"
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Tolgee project
+        type: choice
+        options: [all, server, app]
+        default: all
+      dry_run:
+        description: Only show what would change
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Projects to push
+    # Never from forks or other branches: dev only holds reviewed, merged changes.
+    if: github.repository == 'FoxOps/zukan' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      projects: ${{ steps.pick.outputs.projects }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pick projects
+        id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          CHOICE: ${{ inputs.project }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          SERVER_ID: ${{ vars.TOLGEE_SERVER_PROJECT_ID }}
+          APP_ID: ${{ vars.TOLGEE_APP_PROJECT_ID }}
+        run: |
+          wanted=()
+          if [ "$EVENT" = workflow_dispatch ]; then
+            [ "$CHOICE" = all ] && wanted=(server app) || wanted=("$CHOICE")
+          elif [[ ! "$BEFORE" =~ ^0+$ ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            changed=$(git diff --name-only "$BEFORE" "$AFTER")
+            grep -qE '^(web/src/.*\.tsx?|web/src/locales/en\.json|web/scripts/check-i18n\.mjs|backend/app/locales/maintenance/en\.json|scripts/translations/config/server\.toml)$' <<< "$changed" && wanted+=(server)
+            grep -qE '^(android/app/src/main/res/values/.*|scripts/translations/config/app\.toml)$' <<< "$changed" && wanted+=(app)
+          else
+            wanted=(server app)
+          fi
+          projects=()
+          for p in "${wanted[@]}"; do
+            id_var="${p^^}_ID"
+            if [ -z "${!id_var}" ]; then
+              echo "::notice::Tolgee ${p}: repository variable TOLGEE_${p^^}_PROJECT_ID not set, skipped"
+            else
+              projects+=("\"$p\"")
+            fi
+          done
+          echo "projects=[$(IFS=,; echo "${projects[*]}")]" >> "$GITHUB_OUTPUT"
+
+  push:
+    name: Push ${{ matrix.project }}
+    needs: plan
+    if: needs.plan.outputs.projects != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.plan.outputs.projects) }}
+    # One Tolgee operation at a time per project (shared with pull and bootstrap).
+    concurrency:
+      group: tolgee-${{ matrix.project }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Push English texts
+        env:
+          PROJECT: ${{ matrix.project }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+          TOLGEE_API_URL: ${{ vars.TOLGEE_API_URL }}
+          TOLGEE_SERVER_PROJECT_ID: ${{ vars.TOLGEE_SERVER_PROJECT_ID }}
+          TOLGEE_APP_PROJECT_ID: ${{ vars.TOLGEE_APP_PROJECT_ID }}
+          TOLGEE_SERVER_API_KEY: ${{ matrix.project == 'server' && secrets.TOLGEE_SERVER_WRITE_API_KEY || '' }}
+          TOLGEE_APP_API_KEY: ${{ matrix.project == 'app' && secrets.TOLGEE_APP_WRITE_API_KEY || '' }}
+        run: |
+          python3 scripts/translations/sync.py push --project "$PROJECT" $DRY_RUN \
+            --report "$GITHUB_STEP_SUMMARY"

@@ -236,3 +236,18 @@ def test_maintenance_page_languages():
         page = maintenance_page.render(lang, known=False)
         assert f'<html lang="{lang}"' in page and "$" not in page
     assert '<html lang="en"' in maintenance_page.render("ja", known=False)
+
+
+def test_maintenance_texts_fall_back_to_english(tmp_path, monkeypatch):
+    # Texts live in app/locales/maintenance (translated on Tolgee); a text missing
+    # from a language is shown in English instead of breaking the page.
+    folder = tmp_path / "locales" / "maintenance"
+    folder.mkdir(parents=True)
+    (folder / "en.json").write_text('{"title": "Maintenance", "note": "Nothing to do."}')
+    (folder / "fr.json").write_text('{"title": "Maintenance en cours", "note": ""}')
+    for lang in ("de", "es"):
+        (folder / f"{lang}.json").write_text("{}")
+    monkeypatch.setattr(maintenance_page, "files", lambda _package: tmp_path)
+    texts = maintenance_page._load_texts()
+    assert texts["fr"] == {"title": "Maintenance en cours", "note": "Nothing to do."}
+    assert texts["de"] == texts["en"]

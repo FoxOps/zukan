@@ -1,0 +1,89 @@
+# First import of the repository's translations into Tolgee. Manual only, never automatic.
+# Dry run by default: shows what would be imported and the conflicts. To import, choose
+# "apply" and type the project name (server, app or both) in "confirm".
+# Existing translations on Tolgee are never overwritten (scripts/translations/README.md).
+name: Tolgee bootstrap
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Tolgee project
+        type: choice
+        options: [server, app, both]
+      mode:
+        description: dry-run shows the plan; apply imports
+        type: choice
+        options: [dry-run, apply]
+        default: dry-run
+      confirm:
+        description: For apply, type the project name again (server, app or both)
+        type: string
+        default: ""
+      state:
+        description: State given to the imported translations (they are the released ones)
+        type: choice
+        options: [REVIEWED, TRANSLATED]
+        default: REVIEWED
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Check the request
+    if: github.repository == 'FoxOps/zukan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      projects: ${{ steps.pick.outputs.projects }}
+    steps:
+      - name: Check
+        id: pick
+        env:
+          PROJECT: ${{ inputs.project }}
+          MODE: ${{ inputs.mode }}
+          CONFIRM: ${{ inputs.confirm }}
+          REF: ${{ github.ref }}
+        run: |
+          [ "$REF" = refs/heads/dev ] || { echo "::error::Run it from dev ('Use workflow from')."; exit 1; }
+          if [ "$MODE" = apply ] && [ "$CONFIRM" != "$PROJECT" ]; then
+            echo "::error::To import, type '$PROJECT' in 'confirm'."
+            exit 1
+          fi
+          case "$PROJECT" in
+            both) echo 'projects=["server","app"]' >> "$GITHUB_OUTPUT" ;;
+            server|app) echo "projects=[\"$PROJECT\"]" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::Unknown project '$PROJECT'"; exit 1 ;;
+          esac
+
+  bootstrap:
+    name: Bootstrap ${{ matrix.project }} (${{ inputs.mode }})
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.plan.outputs.projects) }}
+    concurrency:
+      group: tolgee-${{ matrix.project }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Bootstrap
+        env:
+          PROJECT: ${{ matrix.project }}
+          APPLY: ${{ inputs.mode == 'apply' && '--apply' || '' }}
+          STATE: ${{ inputs.state }}
+          TOLGEE_API_URL: ${{ vars.TOLGEE_API_URL }}
+          TOLGEE_SERVER_PROJECT_ID: ${{ vars.TOLGEE_SERVER_PROJECT_ID }}
+          TOLGEE_APP_PROJECT_ID: ${{ vars.TOLGEE_APP_PROJECT_ID }}
+          # Read key for the dry run, write key to import.
+          TOLGEE_SERVER_API_KEY: ${{ matrix.project == 'server' && (inputs.mode == 'apply' && secrets.TOLGEE_SERVER_WRITE_API_KEY || secrets.TOLGEE_SERVER_READ_API_KEY) || '' }}
+          TOLGEE_APP_API_KEY: ${{ matrix.project == 'app' && (inputs.mode == 'apply' && secrets.TOLGEE_APP_WRITE_API_KEY || secrets.TOLGEE_APP_READ_API_KEY) || '' }}
+        run: |
+          python3 scripts/translations/sync.py bootstrap --project "$PROJECT" $APPLY --state "$STATE" \
+            --report "$GITHUB_STEP_SUMMARY"

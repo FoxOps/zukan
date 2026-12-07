@@ -15,60 +15,20 @@ from string import Template
 
 LANGUAGES = ("en", "fr", "de", "es")
 
-TEXTS: dict[str, dict[str, str]] = {
-    "en": {
-        "title": "Maintenance in progress · Zukan",
-        "home": "Zukan — home",
-        "tagline": "Your cards. Your collections.",
-        "eyebrow": "A short break",
-        "heading": "Zukan is taking a break",
-        "description": "Maintenance is in progress. Thank you for your patience: please come "
-        "back in a few moments.",
-        "actions": "Available actions",
-        "retry": "Try again",
-        "note": "Nothing to do on your side.",
-        "footer": "Your collections are waiting for you.",
-    },
-    "fr": {
-        "title": "Maintenance en cours · Zukan",
-        "home": "Zukan — accueil",
-        "tagline": "Vos cartes. Vos collections.",
-        "eyebrow": "Une petite pause",
-        "heading": "Zukan fait une pause",
-        "description": "Une maintenance est en cours. Merci de votre patience : nous vous "
-        "invitons à revenir dans quelques instants.",
-        "actions": "Actions disponibles",
-        "retry": "Réessayer",
-        "note": "Aucune action n’est nécessaire de votre côté.",
-        "footer": "Vos collections vous attendent.",
-    },
-    "de": {
-        "title": "Wartung läuft · Zukan",
-        "home": "Zukan — Startseite",
-        "tagline": "Deine Karten. Deine Sammlungen.",
-        "eyebrow": "Eine kleine Pause",
-        "heading": "Zukan macht eine Pause",
-        "description": "Gerade finden Wartungsarbeiten statt. Danke für deine Geduld: Schau "
-        "in wenigen Augenblicken wieder vorbei.",
-        "actions": "Verfügbare Aktionen",
-        "retry": "Erneut versuchen",
-        "note": "Du musst nichts weiter tun.",
-        "footer": "Deine Sammlungen warten auf dich.",
-    },
-    "es": {
-        "title": "Mantenimiento en curso · Zukan",
-        "home": "Zukan — inicio",
-        "tagline": "Tus cartas. Tus colecciones.",
-        "eyebrow": "Una pequeña pausa",
-        "heading": "Zukan se toma un descanso",
-        "description": "Hay un mantenimiento en curso. Gracias por tu paciencia: vuelve "
-        "dentro de unos instantes.",
-        "actions": "Acciones disponibles",
-        "retry": "Reintentar",
-        "note": "No tienes que hacer nada.",
-        "footer": "Tus colecciones te esperan.",
-    },
-}
+
+def _load_texts() -> dict[str, dict[str, str]]:
+    """Texts of each language from `app/locales/maintenance/<lang>.json` (translated on
+    Tolgee, see scripts/translations). A text missing from a language is shown in English."""
+    folder = files("app") / "locales" / "maintenance"
+    english = json.loads((folder / "en.json").read_text(encoding="utf-8"))
+    texts = {}
+    for lang in LANGUAGES:
+        own = json.loads((folder / f"{lang}.json").read_text(encoding="utf-8"))
+        texts[lang] = {key: own.get(key) or text for key, text in english.items()}
+    return texts
+
+
+TEXTS: dict[str, dict[str, str]] = _load_texts()
 
 
 @cache

@@ -3115,3 +3115,26 @@ PR open (#86–#88 already merged). Versions stay server 0.34.1 / Android 0.22.0
 - [x] Verified: backend ruff + 379 tests; web tsc, oxlint, i18n check, build; Android compiles.
 - [ ] Android `testDebugUnitTest lintDebug assembleDebug` run to finish; phone check (leave Shopping
   while loading: no error).
+
+### Tolgee community translation sync (user, 2026-12-07)
+Branch `feature/tolgee-integration` (name asked by the user) from `dev`, pull request into `dev`. Tolgee
+Cloud Free projects Zukan Server 37115 (web + maintenance page, namespace `maintenance`) and Zukan App
+37116 (Android). Tolgee is development time only: no SDK, no runtime call, no credentials in builds.
+User chose: maintenance texts to JSON and synced; weekly pull by GitHub (Tolgee never calls GitHub) as
+bot pull requests with GITHUB_TOKEN + dispatched translations-check (optional `TOLGEE_PR_TOKEN`);
+missing fr/de/es translations are warnings. No version change (development tooling + maintenance JSON).
+- [x] `scripts/translations/` (stdlib Python 3.11+): `sync.py validate|push|pull|bootstrap`, ICU ⇄
+  i18next / Android conversions (round trip of every repository text verified), in-place Android edits,
+  lock file `state/<project>.lock.json` for conflict detection, safe in-memory export reading, client
+  with throttle / retries / 429 `retryAfter`; 62 unit tests with a mocked Tolgee (3.11, 3.12, 3.14).
+- [x] Workflows `translations-check.yml` (no secrets, forks OK), `tolgee-push.yml` (dev, changed
+  project only), `tolgee-pull.yml` (Mondays + manual, `publish_pr.sh`), `tolgee-bootstrap.yml` (manual,
+  dry run default, typed confirmation); checkout pinned to a SHA; per-project concurrency.
+- [x] `check-i18n.mjs --keys`, missing translations as warnings, extra plural forms accepted;
+  `maintenance_page.py` reads `app/locales/maintenance/*.json` with English fallback.
+- [x] Docs: `scripts/translations/README.md` (setup, keys and scopes, troubleshooting, quotas),
+  CONTRIBUTING "Translating Zukan", README link.
+- [ ] User: Zukan Server → Use namespaces on; auto (machine) translation off; 4 project API keys +
+  secrets/variables; "Allow GitHub Actions to create … pull requests"; bootstrap dry run then apply;
+  update Zukan App's community guidelines (`{0}` / `#` instead of `%1$s`). Free plan: ~30k hosted
+  words for both projects = the free quota (ask Tolgee for the open-source plan).

@@ -1,0 +1,15 @@
+# Zukan App on Tolgee (project 37116): Android application.
+# Credentials come from the environment only (see README.md).
+title = "Zukan App"
+base_language = "en"
+# Languages translated on Tolgee and shipped; also listed in android/app/build.gradle.kts.
+languages = ["fr", "de", "es"]
+project_id_env = "TOLGEE_APP_PROJECT_ID"
+api_key_env = "TOLGEE_APP_API_KEY"
+
+# res/values/*.xml (English) and res/values-<lang>/ with the same file names.
+# translatable="false" strings, strings with markup and string arrays are not synchronized.
+[[resources]]
+kind = "android"
+namespace = ""
+res_dir = "android/app/src/main/res"
