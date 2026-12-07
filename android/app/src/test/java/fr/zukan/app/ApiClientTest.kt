@@ -30,6 +30,16 @@ class ApiClientTest {
     private fun json(body: String, code: Int = 200) =
         MockResponse.Builder().code(code).addHeader("Content-Type", "application/json").body(body).build()
 
+    /** Screens key their loads on `api`: it must equal itself, or every redraw restarts them
+     * (Retrofit's own proxy does not; the home screen never finished loading on a phone). */
+    @Test
+    fun apiEqualsItself() {
+        val c = client()
+        assertEquals(c.api, c.api)
+        assertEquals(c.api.hashCode(), c.api.hashCode())
+        assertTrue(c.api != client().api)
+    }
+
     @Test
     fun refreshesOnceAndRetries() = runTest {
         server.enqueue(json("""{"detail":"Invalid or expired token"}""", 401))

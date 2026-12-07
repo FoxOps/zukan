@@ -21,7 +21,7 @@ import net.openid.appauth.AuthorizationServiceConfiguration
 import net.openid.appauth.ResponseTypeValues
 import net.openid.appauth.connectivity.ConnectionBuilder
 
-/** fr.zukan.app:/oauth2redirect, or fr.zukan.app.dev:/oauth2redirect for dev builds. */
+/** fr.zukan.app:/oauth2redirect (dev builds too: they update the installed app). */
 const val REDIRECT_URI = "${BuildConfig.REDIRECT_SCHEME}:/oauth2redirect"
 
 /** What the server needs to log in with an identity provider's ID token. */

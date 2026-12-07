@@ -1,6 +1,5 @@
 package fr.zukan.app.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,13 +16,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,13 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.ImageLoader
 import fr.zukan.app.R
 import fr.zukan.app.data.CardSummaryOut
@@ -54,7 +49,6 @@ import fr.zukan.app.data.SetOut
 import fr.zukan.app.data.ZukanApi
 import fr.zukan.app.data.runCatchingCancellable
 import fr.zukan.app.data.userMessage
-import kotlinx.coroutines.delay
 
 
 /**
@@ -93,36 +87,35 @@ fun SearchScreen(
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
     ) {
-        item { ScreenHeader(stringResource(R.string.search_title), stringResource(R.string.search_subtitle)) }
+        // Rows form one continuous panel: the spacing lives in the other items.
+        val gap = Modifier.padding(bottom = 16.dp)
+        item { ScreenHeader(stringResource(R.string.search_title), stringResource(R.string.search_subtitle), gap) }
+        item { PillSearchField(query, model::setText, stringResource(R.string.search_hint), gap.fillMaxWidth()) }
         item {
-            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                PillSearchField(query, model::setText, stringResource(R.string.search_hint), Modifier.weight(1f))
-                FilterButton(filtered) { showFilters = true }
-            }
-        }
-        item {
-            GameChips(games, game, model::setGame, { showFilters = true })
+            // Game and the other filters share the sheet; the button names the chosen game.
+            val filtersOn = stringResource(R.string.filters_on)
+            OutlineAction(
+                games.firstOrNull { it.id == game }?.name ?: stringResource(R.string.album_filter_game), { showFilters = true },
+                gap.semantics { if (filtered) stateDescription = filtersOn }, icon = R.drawable.ic_filter,
+            )
         }
         when {
-            !searching -> item { SearchIntro(onScan, Modifier.padding(top = 12.dp)) }
-            error != null -> item {
-                MessageCard(stringResource(R.string.error_title), error, action = {
-                    OutlinedButton(onClick = model.pager::retry) { Text(stringResource(R.string.try_again)) }
-                })
-            }
-            results.isEmpty() && loading -> item {
-                Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            }
+            !searching -> item { SearchIntro(onScan) }
+            error != null -> item { ErrorCard(error, model.pager::retry) }
+            results.isEmpty() && loading -> item { Loading() }
             results.isEmpty() -> item {
-                MessageCard(stringResource(R.string.search_no_result), stringResource(R.string.search_no_result_help), action = {
-                    OutlinedButton(onClick = onScan) { Text(stringResource(R.string.scan_a_card)) }
-                })
+                MessageCard(
+                    stringResource(R.string.search_no_result), stringResource(R.string.search_no_result_help), icon = R.drawable.ic_search,
+                    action = { OutlineAction(stringResource(R.string.scan_title), onScan, icon = R.drawable.ic_scan) },
+                )
             }
+            else -> item { AlbumSectionHeading(stringResource(R.string.album_catalog_cards), gap) }
         }
-        items(results, key = { it.id }) { card -> ResultCard(card, games, imageUrl, imageLoader, onPick) }
+        itemsIndexed(results, key = { _, it -> it.id }) { index, card ->
+            ResultCard(card, games, imageUrl, imageLoader, onPick, Modifier.groupSegment(index == 0, index == results.lastIndex))
+        }
         if (rows.loaded && rows.error != null) {
             item {
                 Text(rows.error.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
@@ -139,8 +132,8 @@ fun SearchScreen(
     }
 
     if (showFilters) {
-        SearchFilters(api, games, game, set, colors, lang, onApply = { g, s, c, l ->
-            model.setFilters(g, s, c, l)
+        SearchFilters(api, games, current, onApply = {
+            model.setFilters(it)
             showFilters = false
         }, onDismiss = { showFilters = false })
     }
@@ -153,9 +146,9 @@ private fun SearchIntro(onScan: () -> Unit, modifier: Modifier = Modifier) {
         MessageCard(
             stringResource(R.string.search_intro_title),
             stringResource(R.string.search_intro_text),
-            picture = { Image(painterResource(R.drawable.illus_card_search), null, Modifier.size(96.dp)) },
+            icon = R.drawable.ic_search,
         )
-        GoldButton(stringResource(R.string.scan_a_card), onScan)
+        GoldButton(stringResource(R.string.scan_title), onScan, icon = R.drawable.ic_scan)
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionLabel(stringResource(R.string.how_it_works))
             listOf(R.string.search_step_game, R.string.search_step_filters).forEachIndexed { i, step ->
@@ -171,14 +164,26 @@ private fun SearchIntro(onScan: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ResultCard(card: CardSummaryOut, games: List<GameOut>, imageUrl: (String?) -> String?, imageLoader: ImageLoader, onPick: (CardSummaryOut) -> Unit) {
+private fun ResultCard(
+    card: CardSummaryOut,
+    games: List<GameOut>,
+    imageUrl: (String?) -> String?,
+    imageLoader: ImageLoader,
+    onPick: (CardSummaryOut) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val game = games.firstOrNull { it.id == card.gameId }
     val name = shownName(card.name, card.translation)
-    Surface(onClick = { onPick(card) }, shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            CardPicture(thumbLink(card.image), imageUrl, imageLoader, Modifier.width(52.dp), landscape = card.orientation == "landscape", contentDescription = name.text)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(name, style = MaterialTheme.typography.titleMedium, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Row(
+        modifier.fillMaxWidth().clickable(onClickLabel = name.text) { onPick(card) }.padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+            CardIdentityRow(
+                name = name,
+                modifier = Modifier.weight(1f),
+                thumbnail = { CardPicture(thumbLink(card.image), imageUrl, imageLoader, Modifier.width(44.dp), landscape = card.orientation == "landscape") },
+            ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     ColorSymbols(game, card.colors, imageUrl, imageLoader, size = 14)
                     RarityBadge(game, card.rarity, card.rarityCode, imageUrl, imageLoader)
@@ -190,35 +195,40 @@ private fun ResultCard(card: CardSummaryOut, games: List<GameOut>, imageUrl: (St
                 )
             }
             card.priceMin?.let {
-                Text(
-                    stringResource(R.string.price_from, money(it, card.currency)),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
+                Text(stringResource(R.string.price_from, money(it, card.currency)), style = MaterialTheme.typography.titleSmall)
             }
-        }
+            ZIcon(R.drawable.ic_chevron, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
-/** Game, set, colours and printed language, applied together. */
+/** Game, set (and order inside it), colours, game attributes, printed language and owned
+ * cards only, applied together. */
 @Composable
 private fun SearchFilters(
     api: ZukanApi?,
     games: List<GameOut>,
-    game: String?,
-    set: SetOut?,
-    colors: List<String>,
-    lang: String?,
-    onApply: (String?, SetOut?, List<String>, String?) -> Unit,
+    current: SearchQuery,
+    onApply: (SearchQuery) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var draftGame by remember { mutableStateOf(game) }
-    var draftSet by remember { mutableStateOf(set) }
-    var draftColors by remember { mutableStateOf(colors) }
-    var draftLang by remember { mutableStateOf(lang) }
+    var draftGame by remember { mutableStateOf(current.game) }
+    var draftSet by remember { mutableStateOf(current.set) }
+    var draftColors by remember { mutableStateOf(current.colors) }
+    var draftLang by remember { mutableStateOf(current.lang) }
+    var draftExact by remember { mutableStateOf(current.exactColors) }
+    var draftAttrs by remember { mutableStateOf(current.attrs) }
+    var draftOwned by remember { mutableStateOf(current.owned) }
+    var draftSort by remember { mutableStateOf(current.sort) }
     var pickSet by remember { mutableStateOf(false) }
     var pickLang by remember { mutableStateOf(false) }
+    var pickAttr by remember { mutableStateOf<String?>(null) }
+    var attrValues by remember { mutableStateOf<Map<String, List<String>>>(emptyMap()) }
     val gameInfo = games.firstOrNull { it.id == draftGame }
+    LaunchedEffect(draftGame) {
+        attrValues = emptyMap()
+        val g = gameInfo ?: return@LaunchedEffect
+        if (g.filters.isNotEmpty()) runCatchingCancellable { api?.gameFilters(g.id).orEmpty() }.onSuccess { attrValues = it }
+    }
     ZukanSheet(
         stringResource(R.string.filter_search),
         onDismiss,
@@ -227,8 +237,22 @@ private fun SearchFilters(
             FilterFooter(
                 onReset = {
                     draftGame = null; draftSet = null; draftColors = emptyList(); draftLang = null
+                    draftExact = false; draftAttrs = emptyMap(); draftOwned = false; draftSort = null
                 },
-                onApply = { onApply(draftGame, draftSet, draftColors, draftLang) },
+                onApply = {
+                    onApply(
+                        SearchQuery(
+                            game = draftGame,
+                            set = draftSet,
+                            colors = draftColors,
+                            lang = draftLang,
+                            exactColors = draftExact,
+                            attrs = draftAttrs,
+                            owned = draftOwned,
+                            sort = draftSort.takeIf { draftSet != null },
+                        ),
+                    )
+                },
             )
         },
     ) {
@@ -239,6 +263,8 @@ private fun SearchFilters(
                         draftGame = g
                         draftSet = null
                         draftColors = emptyList()
+                        draftAttrs = emptyMap()
+                        draftSort = null
                     }
                 }
                 PillChip(stringResource(R.string.all), draftGame == null, { choose(null) })
@@ -248,6 +274,19 @@ private fun SearchFilters(
         if (gameInfo != null) {
             SheetSection(stringResource(R.string.set)) {
                 PickerRow(draftSet?.let { "${it.code} · ${it.name}" } ?: stringResource(R.string.any_set), { pickSet = true })
+            }
+            if (draftSet != null) {
+                SheetSection(stringResource(R.string.sort_by)) {
+                    Column {
+                        listOf(
+                            null to R.string.sort_best,
+                            "number_asc" to R.string.sort_number_asc,
+                            "number_desc" to R.string.sort_number_desc,
+                            "name_asc" to R.string.sort_name_asc,
+                            "name_desc" to R.string.sort_name_desc,
+                        ).forEach { (value, label) -> ChoiceRow(stringResource(label), draftSort == value, { draftSort = value }) }
+                    }
+                }
             }
             if (gameInfo.colors.isNotEmpty()) {
                 SheetSection(stringResource(R.string.colors)) {
@@ -262,8 +301,34 @@ private fun SearchFilters(
                             )
                         }
                     }
+                    if (draftColors.isNotEmpty()) {
+                        Column {
+                            ChoiceRow(stringResource(R.string.colors_include), !draftExact, { draftExact = false })
+                            ChoiceRow(stringResource(R.string.colors_exact), draftExact, { draftExact = true })
+                        }
+                    }
                 }
             }
+            if (gameInfo.filters.isNotEmpty()) {
+                SheetSection(stringResource(R.string.game_attributes)) {
+                    gameInfo.filters.forEach { f ->
+                        val chosen = draftAttrs[f.key]
+                        Text(attributeFilterLabel(f.label), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        PickerRow(chosen ?: stringResource(R.string.any_value), { pickAttr = if (pickAttr == f.key) null else f.key }, expanded = pickAttr == f.key)
+                        if (pickAttr == f.key) {
+                            Column {
+                                ChoiceRow(stringResource(R.string.any_value), chosen == null, { draftAttrs = draftAttrs - f.key; pickAttr = null })
+                                attrValues[f.key].orEmpty().forEach { v ->
+                                    ChoiceRow(v, chosen == v, { draftAttrs = draftAttrs + (f.key to v); pickAttr = null })
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        SheetSection(stringResource(R.string.owned_only)) {
+            ChoiceRow(stringResource(R.string.owned_only), draftOwned, { draftOwned = !draftOwned }, role = androidx.compose.ui.semantics.Role.Checkbox)
         }
         SheetSection(stringResource(R.string.language)) {
             PickerRow(draftLang?.let { languageName(it) } ?: stringResource(R.string.any_language), { pickLang = !pickLang }, R.drawable.ic_globe, pickLang)
@@ -281,6 +346,25 @@ private fun SearchFilters(
     if (pickSet && draftGame != null) {
         SetPicker(api, draftGame!!, onPick = { draftSet = it; pickSet = false }, onDismiss = { pickSet = false })
     }
+}
+
+/** A game filter's name in the app's language (the server sends English labels). */
+@Composable
+private fun attributeFilterLabel(label: String): String = when (label) {
+    "Rarity" -> stringResource(R.string.attr_rarity)
+    "Type" -> stringResource(R.string.attr_type)
+    "Subtype" -> stringResource(R.string.attr_subtype)
+    "Category" -> stringResource(R.string.attr_category)
+    "Trainer type" -> stringResource(R.string.attr_trainer_type)
+    "Stage" -> stringResource(R.string.attr_stage)
+    "Supertype" -> stringResource(R.string.attr_supertype)
+    "Tag" -> stringResource(R.string.attr_tag)
+    "Classification" -> stringResource(R.string.attr_classification)
+    "Story" -> stringResource(R.string.attr_story)
+    "Inkwell" -> stringResource(R.string.attr_inkwell)
+    "Monster type" -> stringResource(R.string.attr_monster_type)
+    "Archetype" -> stringResource(R.string.attr_archetype)
+    else -> label
 }
 
 /** Sets of a game, newest first, filtered by name or code. */
@@ -315,7 +399,7 @@ fun SetPicker(api: ZukanApi?, game: String, onPick: (SetOut?) -> Unit, onDismiss
                             TextButton(onClick = { retry++ }) { Text(stringResource(R.string.try_again)) }
                         }
                     }
-                    sets == null -> item { Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+                    sets == null -> item { Loading() }
                 }
                 items(shown, key = { it.id }) { s ->
                     Row(

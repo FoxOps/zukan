@@ -9,10 +9,13 @@ import fr.zukan.app.ZukanApp
 import fr.zukan.app.R
 import fr.zukan.app.auth.SsoLogin
 import fr.zukan.app.data.ApiClient
+import fr.zukan.app.log.ZLog
+import fr.zukan.app.log.ZTag
 import fr.zukan.app.data.GameOut
 import fr.zukan.app.data.LoginIn
 import fr.zukan.app.data.MeOut
 import fr.zukan.app.data.OidcExchangeIn
+import fr.zukan.app.data.PasswordChangeIn
 import fr.zukan.app.data.ProviderOut
 import fr.zukan.app.data.ProvidersOut
 import fr.zukan.app.data.RefreshIn
@@ -55,9 +58,20 @@ data class SessionState(
     val serverLanguage: String? = null,
     // False: never picked, the app follows the phone's language.
     val languageChosen: Boolean = true,
-    // Optional modules the user has on (server setting).
+    // Optional modules the user has on (server setting), those the user may turn on, and
+    // those an administrator gives through groups.
     val modules: List<String> = emptyList(),
+    val availableModules: List<String> = emptyList(),
+    val managedModules: List<String> = emptyList(),
+    val role: String = "user",
+    val email: String? = null,
+    val hasPassword: Boolean = true,
+    // Signed in through an identity provider: it owns the email and password.
+    val sso: Boolean = false,
+    val ssoAccountUrl: String? = null,
     val error: String? = null,
+    // A change done ("Password changed"), said once.
+    val notice: String? = null,
 ) {
     val loggedIn get() = username != null
 
@@ -92,6 +106,7 @@ class SessionViewModel(application: Application, private val saved: SavedStateHa
         viewModelScope.launch {
             app.sessionExpired.collect { expired ->
                 if (expired) {
+                    ZLog.w(ZTag.AUTH, "session expired: signed out")
                     app.sessionExpired.value = false
                     // A new session: what the scanner and lists showed for the account goes.
                     app.endSession()
@@ -101,7 +116,7 @@ class SessionViewModel(application: Application, private val saved: SavedStateHa
         }
     }
 
-    fun clearError() = _state.update { it.copy(error = null) }
+    fun clearError() = _state.update { it.copy(error = null, notice = null) }
 
     /** Check the server and load its login options. */
     fun connect(input: String) = work {
@@ -112,11 +127,18 @@ class SessionViewModel(application: Application, private val saved: SavedStateHa
         val providers = client.api.providers()
         app.store.update { it.copy(serverUrl = url) }
         _state.update { it.copy(serverUrl = url, providers = providers, serverVersion = health.version) }
+        // The scheme, not the address: the log may be shared.
+        ZLog.i(ZTag.AUTH) {
+            "connected scheme=${url.substringBefore(':')} server=${health.version} localLogin=${providers.localLoginEnabled} " +
+                "sso=${providers.providers.size}"
+        }
     }
 
     fun login(username: String, password: String) = work {
         val client = requireClient()
+        ZLog.i(ZTag.AUTH) { "local login" }
         signIn(client, client.api.login(LoginIn(username.trim(), password)))
+        ZLog.i(ZTag.AUTH) { "local login done" }
     }
 
     /** The browser login of [provider]; the provider and server are kept with the activity's
@@ -149,12 +171,15 @@ class SessionViewModel(application: Application, private val saved: SavedStateHa
         val provider = loaded.providers?.providers?.firstOrNull { it.name == name }
         // Started for another server (changed meanwhile): not for this one.
         if (provider == null || server != loaded.serverUrl) error(app.getString(R.string.error_no_login))
+        ZLog.i(ZTag.AUTH) { "SSO answer provider=${provider.name}" }
         val result = sso.complete(data)
         val client = requireClient()
         signIn(client, client.api.exchange(provider.name, OidcExchangeIn(result.idToken, result.nonce, result.accessToken)))
+        ZLog.i(ZTag.AUTH) { "SSO login done" }
     }
 
     fun logout() = work {
+        ZLog.i(ZTag.AUTH) { "logout" }
         val refresh = app.store.tokens?.refresh
         // The session ends here first: nothing still running can bring it back.
         app.endSession()
@@ -163,6 +188,7 @@ class SessionViewModel(application: Application, private val saved: SavedStateHa
     }
 
     fun disconnect() = work {
+        ZLog.i(ZTag.AUTH) { "disconnected from the server" }
         app.endSession(baseUrl = null)
         app.store.update { it.copy(serverUrl = "") }
         _state.update { SessionState(loading = false) }
@@ -192,14 +218,31 @@ class SessionViewModel(application: Application, private val saved: SavedStateHa
     }
 
     private fun SessionState.withMe(me: MeOut) =
-        copy(priceSources = me.shownPriceSources, catalogGames = me.catalogGames, serverLanguage = me.language, languageChosen = me.languageChosen, modules = me.modules)
+        copy(
+            priceSources = me.shownPriceSources,
+            catalogGames = me.catalogGames,
+            serverLanguage = me.language,
+            languageChosen = me.languageChosen,
+            modules = me.modules,
+            availableModules = me.availableModules,
+            managedModules = me.managedModules,
+            role = me.role,
+            email = me.email,
+            hasPassword = me.hasPassword,
+            sso = me.sso,
+            ssoAccountUrl = me.ssoAccount?.accountUrl,
+        )
 
     /** Settings changed on the web meanwhile (back to the app). */
     fun refreshAccount() {
         val client = app.client.value ?: return
         if (!_state.value.loggedIn) return
         viewModelScope.launch {
-            runCatchingCancellable { client.api.me() }.onSuccess { me -> if (app.client.value === client) _state.update { it.withMe(me) } }
+            ZLog.d(ZTag.SYNC) { "account refresh" }
+            runCatchingCancellable { client.api.me() }
+                .onSuccess { me -> if (app.client.value === client) _state.update { it.withMe(me) } }
+                // Background refresh: nothing is shown, the account stays as it was.
+                .onFailure { ZLog.w(ZTag.SYNC, "account refresh failed: $it") }
         }
     }
 
@@ -236,6 +279,36 @@ class SessionViewModel(application: Application, private val saved: SavedStateHa
         if (next.isEmpty()) return@work
         val me = requireClient().api.updateMe(SettingsIn(priceSources = next))
         _state.update { it.withMe(me) }
+    }
+
+    /** Turns an optional module on or off (the whole list is sent, as on the web). */
+    fun setModule(module: String, on: Boolean) = work {
+        val current = _state.value.modules
+        val next = if (on) (current + module).distinct() else current - module
+        val me = requireClient().api.updateMe(SettingsIn(modules = next))
+        _state.update { it.withMe(me) }
+    }
+
+    /** New email ("" removes it), confirmed with the current password when there is one;
+     * local accounts only. [done] once saved. */
+    fun changeEmail(email: String, currentPassword: String?, done: () -> Unit) = work {
+        val body = JsonObject(
+            buildMap {
+                put("email", email.trim().ifEmpty { null }?.let(::JsonPrimitive) ?: JsonNull)
+                currentPassword?.takeIf { it.isNotEmpty() }?.let { put("current_password", JsonPrimitive(it)) }
+            },
+        )
+        val me = requireClient().api.changeEmail(body)
+        _state.update { it.withMe(me).copy(notice = app.getString(R.string.email_changed)) }
+        done()
+    }
+
+    /** New password (8 characters at least), the current one when the account has one. */
+    fun changePassword(currentPassword: String?, newPassword: String, done: () -> Unit) = work {
+        requireClient().api.changePassword(PasswordChangeIn(currentPassword?.takeIf { it.isNotEmpty() }, newPassword))
+        val me = requireClient().api.me()
+        _state.update { it.withMe(me).copy(notice = app.getString(R.string.password_changed)) }
+        done()
     }
 
     private fun requireClient(): ApiClient = app.client.value ?: error(app.getString(R.string.error_not_connected))

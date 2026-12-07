@@ -11,7 +11,7 @@ import { EmptyState, Metric, PageHeader, Panel } from '../components/Page'
 import { Pagination } from '../components/Pagination'
 import { PriceChart } from '../components/PriceChart'
 import { ShownName } from '../components/ShownName'
-import { conditionName, finishName, formatMoney, languageName } from '../lib/format'
+import { conditionName, finishName, formatChange, formatMoney, languageName } from '../lib/format'
 import { useUrlState } from '../lib/hooks'
 import { Movers } from './dashboard/Widgets'
 
@@ -22,10 +22,6 @@ const RANGES = [30, 90, 365]
 // Breakdown entries shown at once; longer lists get pages.
 const BREAKDOWN_PAGE = 10
 const PERIOD_LABELS: Record<number, string> = { 1: '1 day', 7: '7 days', 30: '30 days', 90: '90 days', 365: '1 year' }
-
-function percent(value: number) {
-  return new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format(value)
-}
 
 /** Change of the value over one period: amount and percentage, with an arrow so the
  * direction never depends on color alone. */
@@ -48,7 +44,7 @@ function ChangeTile({ change, currency }: { change: Report['changes'][number]; c
       label={label}
       value={<span className={`text-xl ${flat ? '' : up ? 'text-success' : 'text-error'}`}>{flat ? '=' : up ? '↑' : '↓'} {formatMoney(Math.abs(diff), currency)}</span>}
     >
-      {past > 0 ? percent(diff / past) : ''} · {t('from {{value}}', { value: formatMoney(past, currency) })}
+      {past > 0 ? formatChange(diff / past) : ''} · {t('from {{value}}', { value: formatMoney(past, currency) })}
     </Metric>
   )
 }
@@ -87,7 +83,7 @@ function Breakdown({
                   <span className="min-w-0 truncate">{name}</span>
                   <span className="shrink-0 tabular-nums">
                     <span className="font-medium">{formatMoney(value, currency)}</span>
-                    <span className="ml-2 text-xs text-base-content/70">{total > 0 ? percent(value / total).replace('+', '') : '—'}</span>
+                    <span className="ml-2 text-xs text-base-content/70">{total > 0 ? formatChange(value / total).replace('+', '') : '—'}</span>
                   </span>
                 </div>
                 <div className="mt-1 h-2 w-full rounded-full bg-base-300">
@@ -113,7 +109,7 @@ function TopItems({ report, games }: { report: Report; games: Game[] }) {
         report.top_share !== null && report.top_share !== undefined
           ? t('By the price of one copy. These {{count}} hold {{share}} of the value.', {
               count: report.top.length,
-              share: percent(report.top_share).replace('+', ''),
+              share: formatChange(report.top_share).replace('+', ''),
             })
           : undefined
       }
@@ -251,7 +247,7 @@ export default function Finance() {
               <Metric label={t('Average card')} value={formatMoney(r.average, r.currency)}>
                 {t('Median: {{value}}', { value: formatMoney(r.median, r.currency) })}
               </Metric>
-              <Metric label={t('Priced cards')} value={r.quantity ? percent(r.priced / r.quantity).replace('+', '') : '—'}>
+              <Metric label={t('Priced cards')} value={r.quantity ? formatChange(r.priced / r.quantity).replace('+', '') : '—'}>
                 <span>
                   {r.unpriced > 0 ? (
                     <Link className="link" to={`/collection?${new URLSearchParams({ ...(game ? { game } : {}), noprice: '1' })}`}>

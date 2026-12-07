@@ -1,0 +1,40 @@
+<resources>
+    <string name="album_nav">Accueil</string>
+    <string name="album_catalog">Catalogue</string>
+    <string name="album_shopping">Achats</string>
+    <string name="album_cards">Mes cartes</string>
+    <string name="album_view_all">Tout voir</string>
+    <string name="album_storage">Mon rangement</string>
+    <string name="album_sections">Toutes les rubriques</string>
+    <string name="back">Retour</string>
+    <string name="loading_label">Chargement</string>
+    <string name="album_group_collection">Collection</string>
+    <string name="album_group_organise">Organiser</string>
+    <string name="album_group_tracking">Suivi et préférences</string>
+    <string name="album_value_estimated">Valeur estimée</string>
+    <string name="album_scan_first">Scanner ma première carte</string>
+    <string name="album_filter_game">Filtrer par jeu</string>
+    <string name="album_my_copies">Mes exemplaires</string>
+    <string name="album_catalog_cards">Cartes du catalogue</string>
+    <string name="album_prices_by_finish">Prix par finition</string>
+    <string name="album_rankings">Classements</string>
+    <string name="album_show">Afficher</string>
+    <string name="album_manage_deck">Gérer le deck</string>
+    <string name="album_unavailable">Indisponible</string>
+    <string name="album_gallery">Galerie</string>
+    <string name="album_printing">Version</string>
+    <string name="album_breakdown">Répartition</string>
+    <string name="album_sign_in">Se connecter</string>
+    <string name="album_sign_in_help">Accédez à votre collection sur votre serveur Zukan.</string>
+    <string name="album_add_value">Valeur estimée de l’ajout</string>
+    <plurals name="album_deck_reserved">
+        <item quantity="one">%1$d carte réservée sur %2$d</item>
+        <item quantity="many">%1$d cartes réservées sur %2$d</item>
+        <item quantity="other">%1$d cartes réservées sur %2$d</item>
+    </plurals>
+    <plurals name="album_bought">
+        <item quantity="one">%1$d sur %2$d achetée</item>
+        <item quantity="many">%1$d sur %2$d achetées</item>
+        <item quantity="other">%1$d sur %2$d achetées</item>
+    </plurals>
+</resources>

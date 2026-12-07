@@ -67,7 +67,7 @@ function refreshSession(): Promise<Refresh> {
 /** fetch with CSRF header and a silent token refresh on 401. A refresh the server could not
  * answer (down, overloaded) is not an expired session: the request fails with that status
  * (network error: no answer) and the user stays signed in. */
-export async function authFetch(input: Request): Promise<Response> {
+async function authFetch(input: Request): Promise<Response> {
   const request = new Request(input, { credentials: 'same-origin' })
   request.headers.set('X-TCG-CSRF', '1')
   const retry = request.clone()
@@ -89,7 +89,7 @@ export const api = createClient<paths>({ baseUrl: '', fetch: authFetch })
 type Result<T> = { data?: T; error?: unknown; response: Response }
 
 /** Message for a status without explanation from the server, in the interface language. */
-export function statusMessage(status: number): string {
+function statusMessage(status: number): string {
   const t = i18n.t.bind(i18n)
   if (status === 0) return t('The server cannot be reached. Check your connection and try again.')
   if (status === 401) return t('Your session has expired. Please log in again.')

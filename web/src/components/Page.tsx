@@ -135,3 +135,15 @@ export function DialogHeader({ eyebrow, title, children }: { eyebrow?: ReactNode
 export function Eyebrow({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`text-[11px] font-semibold uppercase tracking-[0.12em] text-secondary ${className}`}>{children}</div>
 }
+
+/** Title button of a section that folds open, its arrow turned while open. */
+export function FoldButton({ open, onToggle, children }: { open: boolean; onToggle: () => void; children: ReactNode }) {
+  return (
+    <button type="button" className="flex items-center gap-2 font-semibold" aria-expanded={open} onClick={onToggle}>
+      <span className={`transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden>
+        ▸
+      </span>
+      {children}
+    </button>
+  )
+}

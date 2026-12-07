@@ -1,7 +1,8 @@
 package fr.zukan.app.scan
 
 import android.graphics.Rect
-import android.util.Log
+import fr.zukan.app.log.ZLog
+import fr.zukan.app.log.ZTag
 import androidx.annotation.OptIn
 import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
@@ -120,7 +121,7 @@ class TextAnalyzer(
                     }
                 }
                 val best = CardTurn.best(turn, readings.mapValues { (_, r) -> CardTurn.score(reads(r.second)) })
-                if (best != turn) Log.d(TAG, "Reading frames turned by $best°")
+                if (best != turn) ZLog.d(ZTag.OCR) { "reading frames turned by ${best}°" }
                 turn = best
                 input = readings.getValue(best).first
                 text = readings.getValue(best).second
@@ -155,7 +156,7 @@ class TextAnalyzer(
             val readings = try {
                 ASIAN.associateWith { await(other(it).process(input)) }
             } catch (e: Exception) {
-                Log.w(TAG, "Asian text recognition failed, sending the Latin reading", e)
+                ZLog.w(ZTag.OCR, "Asian text recognition failed, sending the Latin reading", e)
                 emptyMap()
             }
             val best = ScriptPicker.pick(readings.mapValues { (_, t) -> toLines(t).map { it.text } } + (OcrScript.LATIN to lines.map { it.text }))
@@ -163,8 +164,9 @@ class TextAnalyzer(
             onIdentify(if (chosen === text) lines else toLines(chosen), picture(proxy, total, chosen))
         } catch (e: Exception) {
             // A failed recognition only loses this frame.
-            Log.w(TAG, "Text recognition failed", e)
+            ZLog.w(ZTag.OCR, "text recognition failed, frame lost", e)
         } finally {
+            if (ZLog.DEV) frameStats(android.os.SystemClock.elapsedRealtime() - now)
             val task = stalled.get()
             if (task == null) {
                 proxy.close()
@@ -176,6 +178,31 @@ class TextAnalyzer(
                 }
             }
         }
+    }
+
+    // Dev builds: recognition time, summed up every STATS_MS (one line, not one per frame).
+    private var statFrames = 0
+    private var statTotal = 0L
+    private var statMax = 0L
+    private var statSince = 0L
+
+    private fun frameStats(took: Long) {
+        ZLog.v(ZTag.OCR) { "frame read took=${took}ms turn=${turn}° asian=$asian streak=$asianStreak" }
+        // The first frame also loads the model; a slow one after that is worth seeing.
+        if (took > SLOW_FRAME_MS) ZLog.w(ZTag.PERF, "slow text recognition frame took=${took}ms (first=${statFrames == 0 && statSince == 0L})")
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (statSince == 0L) statSince = now
+        statFrames++
+        statTotal += took
+        statMax = maxOf(statMax, took)
+        if (now - statSince < STATS_MS) return
+        ZLog.d(ZTag.PERF) {
+            "text recognition: frames=$statFrames in ${(now - statSince) / 1000}s avg=${statTotal / statFrames}ms max=${statMax}ms script=$script"
+        }
+        statFrames = 0
+        statTotal = 0
+        statMax = 0
+        statSince = now
     }
 
     /** Sideways text, or a weak reading for a while: worth reading other turns. */
@@ -201,12 +228,15 @@ class TextAnalyzer(
         kanjiOnlyFrames = if (kanjiOnly) kanjiOnlyFrames + 1 else 0
         if (found != asian || kanjiOnlyFrames >= KANJI_ONLY_FRAMES) {
             // Not this script: try the next model (from Japanese reading Han: Chinese).
-            asian = if (kanjiOnly) OcrScript.CHINESE else ASIAN[(ASIAN.indexOf(asian) + 1) % ASIAN.size]
+            val next = if (kanjiOnly) OcrScript.CHINESE else ASIAN[(ASIAN.indexOf(asian) + 1) % ASIAN.size]
+            if (asianStreak > 0) ZLog.d(ZTag.OCR) { "script lost by $asian, next model $next (kanjiOnly=$kanjiOnly)" }
+            asian = next
             asianStreak = (asianStreak - 1).coerceAtLeast(0)
             kanjiOnlyFrames = 0
             return
         }
         if (kanjiOnly) return
+        if (asianStreak == 0) ZLog.d(ZTag.OCR) { "script found: $asian (lines=${lines.size})" }
         asianStreak = ASIAN_STREAK
         if (onAsianFrame(lines)) onIdentify(lines, null)
     }
@@ -227,7 +257,7 @@ class TextAnalyzer(
         // Only lose the picture on failure, never the text.
         return runCatching {
             ScanPicture.crop(plane.buffer, proxy.width, proxy.height, plane.rowStride, rotation, bounds)
-        }.onFailure { Log.w(TAG, "No picture of the card", it) }.getOrNull()
+        }.onFailure { ZLog.w(ZTag.OCR, "no picture of the card", it) }.getOrNull()
     }
 
     /** A recognition result; a model that hangs (seen on old phones) loses the frame
@@ -255,10 +285,12 @@ class TextAnalyzer(
     }
 
     companion object {
-        private const val TAG = "TextAnalyzer"
         const val ASIAN_EVERY = 3
         const val ASIAN_STREAK = 3
         const val MIN_FRAME_MS = 160L
+        // Dev builds: text recognition times summed up this often.
+        const val STATS_MS = 5_000L
+        const val SLOW_FRAME_MS = 1_000L
         const val KANJI_ONLY_FRAMES = 2
         const val EMPTY_FRAMES = 6
         const val AWAIT_SECONDS = 10L

@@ -8,13 +8,23 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.NavigationDrawerItemDefaults
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -47,7 +57,17 @@ import coil3.ImageLoader
 import coil3.svg.SvgDecoder
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import fr.zukan.app.data.AppLanguage
+import fr.zukan.app.log.ImageCacheLog
+import fr.zukan.app.log.ZLog
+import fr.zukan.app.log.ZTag
+import fr.zukan.app.ui.BinderScreen
 import fr.zukan.app.ui.CardDetailsSheet
+import fr.zukan.app.ui.DecksScreen
+import fr.zukan.app.ui.Env
+import fr.zukan.app.ui.FinanceScreen
+import fr.zukan.app.ui.Loading
+import fr.zukan.app.ui.LocalOpenMenu
+import fr.zukan.app.ui.OverviewScreen
 import fr.zukan.app.ui.CollectionScreen
 import fr.zukan.app.ui.CollectionViewModel
 import fr.zukan.app.ui.SearchViewModel
@@ -61,6 +81,16 @@ import fr.zukan.app.ui.SettingsScreen
 import fr.zukan.app.ui.ShoppingScreen
 import fr.zukan.app.ui.UpdateDialog
 import fr.zukan.app.ui.UpdateViewModel
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.LazyColumn
+import fr.zukan.app.ui.AlbumBrandSignature
+import fr.zukan.app.ui.AlbumScreen
+import fr.zukan.app.ui.AlbumSectionHeading
+import fr.zukan.app.ui.LocalBack
+import fr.zukan.app.ui.ScreenHeader
+import fr.zukan.app.ui.SettingsGroup
+import fr.zukan.app.ui.SettingsRow
 import fr.zukan.app.ui.ZIcon
 
 class MainActivity : ComponentActivity() {
@@ -75,32 +105,70 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { ZukanTheme { App(session, scan, updates, collection, search, application as ZukanApp) } }
+        setContent {
+            val theme by session.settings.collectAsStateWithLifecycle()
+            ZukanTheme(theme.theme) { App(session, scan, updates, collection, search, application as ZukanApp) }
+        }
     }
 }
 
-private enum class Tab(@StringRes val label: Int, @DrawableRes val icon: Int) {
-    COLLECTION(R.string.tab_collection, R.drawable.ic_collection),
-    SCAN(R.string.tab_scan, R.drawable.ic_scan),
-    SEARCH(R.string.tab_search, R.drawable.ic_search),
-    // Every account (servers before 0.33: Decks module only, they refuse others).
-    SHOPPING(R.string.tab_shopping, R.drawable.ic_checklist),
-    SETTINGS(R.string.tab_settings, R.drawable.ic_settings),
+/** Side menu (☰): the signature, then the More screen's destinations in the same order. */
+@Composable
+private fun ZukanDrawer(tab: Tab, modules: List<String>, onTab: (Tab) -> Unit) {
+    ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            AlbumBrandSignature()
+        }
+        visibleGroups(modules).flatMap { it.tabs }.forEach { t ->
+            NavigationDrawerItem(
+                label = { Text(stringResource(t.drawerLabel), fontWeight = if (tab == t) FontWeight.Bold else null) },
+                icon = { ZIcon(t.icon, contentDescription = null) },
+                selected = tab == t,
+                onClick = { onTab(t) },
+                colors = NavigationDrawerItemDefaults.colors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    unselectedContainerColor = Color.Transparent,
+                ),
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
+        }
+    }
 }
 
-/** Four or five destinations on paper / chocolate, the current one on a gold pill. */
+/** More: every section in titled groups (ref. 27-more), gated by the account's modules. */
+@Composable
+private fun AlbumDestinations(modules: List<String>, onTab: (Tab) -> Unit) {
+    LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        item { ScreenHeader(stringResource(R.string.album_sections), null) }
+        visibleGroups(modules).forEach { group ->
+            item(key = group.title) { AlbumSectionHeading(stringResource(group.title)) }
+            item(key = "${group.title}-rows") {
+                SettingsGroup {
+                    group.tabs.forEachIndexed { i, destination ->
+                        SettingsRow(destination.icon, stringResource(destination.drawerLabel), null, { onTab(destination) }, divider = i < group.tabs.lastIndex)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Keep the parent destination selected while its secondary screen is open. */
 @Composable
 private fun ZukanNavigationBar(tab: Tab, tabs: List<Tab>, onTab: (Tab) -> Unit) {
+    val selected = parentTab(tab)
     Column {
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
         NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
             tabs.forEach { t ->
                 NavigationBarItem(
-                    selected = tab == t,
+                    selected = selected == t,
                     onClick = { onTab(t) },
                     icon = { ZIcon(t.icon, contentDescription = null) },
                     // One line: long labels (German "Einstellungen") on big fonts end with "…".
-                    label = { Text(stringResource(t.label), fontWeight = if (tab == t) FontWeight.Bold else null, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    label = { Text(stringResource(t.label), fontWeight = if (selected == t) FontWeight.Bold else null, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     colors = NavigationBarItemDefaults.colors(
                         indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                         selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -143,6 +211,10 @@ private fun App(
                 // Game symbols and rarity pictograms are SVG files.
                 add(SvgDecoder.Factory())
             }
+            .apply {
+                // Dev builds: cache hits, misses and failed pictures (Zukan.Cache).
+                if (ZLog.DEV) eventListener(ImageCacheLog({ app.imageMemory }, { app.imageDisk }))
+            }
             .build()
     }
     // Not on leaving the screen (rotation): the memory cache is shared.
@@ -151,18 +223,33 @@ private fun App(
         previousLoader[0]?.takeIf { it !== imageLoader }?.shutdown()
         previousLoader[0] = imageLoader
     }
-    val imageUrl = { path: String? -> client?.imageUrl(path) }
+    val imageUrl = remember(client) { { path: String? -> client?.imageUrl(path) } }
 
     when {
-        state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        state.loading -> Loading(Modifier.fillMaxSize())
         !state.loggedIn -> Scaffold { padding -> Box(Modifier.padding(padding)) { LoginScreen(session, state) } }
         else -> {
-            // The collection is the home screen; back from another tab returns to it.
-            var tab by rememberSaveable { mutableStateOf(Tab.COLLECTION) }
-            // Shopping lists come from decks: with the Decks module only.
-            val tabs = Tab.entries.toList()
-            LaunchedEffect(tabs) { if (tab !in tabs) tab = Tab.COLLECTION }
-            BackHandler(enabled = tab != Tab.COLLECTION) { tab = Tab.COLLECTION }
+            // The album is the home screen; back from another tab returns to it.
+            var tab by rememberSaveable { mutableStateOf(Tab.ALBUM) }
+            val tabs = Tab.entries.filter { it.bottom }
+            // A module turned off (here or on the web): its screen goes.
+            LaunchedEffect(state.modules) { tab.module?.let { if (it !in state.modules) tab = Tab.ALBUM } }
+            // Back: a section goes to its parent (More or the Album), then to the Album.
+            val goBack = { backTarget(tab)?.let { ZLog.d(ZTag.UI) { "back from=$tab to=$it" }; tab = it } }
+            LaunchedEffect(tab) { ZLog.i(ZTag.UI) { "screen $tab" } }
+            BackHandler(enabled = tab != Tab.ALBUM) { goBack() }
+            val drawer = rememberDrawerState(DrawerValue.Closed)
+            val drawerScope = rememberCoroutineScope()
+            BackHandler(enabled = drawer.isOpen) { drawerScope.launch { drawer.close() } }
+            // Lists, decks and followed sets opened from another screen (a deck's list, a
+            // list's deck): the screen shows that one; null: its overview.
+            var openList by rememberSaveable { mutableStateOf<Int?>(null) }
+            var openDeck by rememberSaveable { mutableStateOf<Int?>(null) }
+            var openBinder by rememberSaveable { mutableStateOf<Int?>(null) }
+            var stockChanges by rememberSaveable { mutableIntStateOf(0) }
+            LaunchedEffect(openList, openDeck, openBinder) {
+                ZLog.d(ZTag.UI) { "inner pages: list=${openList ?: "-"} deck=${openDeck ?: "-"} binder=${openBinder ?: "-"}" }
+            }
             val snackbar = remember { SnackbarHostState() }
             val tabStates = rememberSaveableStateHolder()
             // Offers a newer app (asks before downloading anything).
@@ -182,15 +269,53 @@ private fun App(
             UpdateDialog(updates, updateState)
             LaunchedEffect(scanState.undo) {
                 val undo = scanState.undo ?: return@LaunchedEffect
+                ZLog.d(ZTag.UI) { "message with undo: ${undo.text}" }
                 val result = snackbar.showSnackbar(undo.text, actionLabel = undoLabel, duration = SnackbarDuration.Long)
                 if (result == SnackbarResult.ActionPerformed) scan.undo() else scan.consumeUndo()
             }
-            LaunchedEffect(scanState.message, state.error) {
-                val message = scanState.message ?: state.error ?: return@LaunchedEffect
+            LaunchedEffect(scanState.message, state.error, state.notice) {
+                val message = scanState.message ?: state.error ?: state.notice ?: return@LaunchedEffect
+                ZLog.d(ZTag.UI) { "message: $message" }
                 snackbar.showSnackbar(message)
                 scan.consumeMessage()
                 session.clearError()
             }
+            val stockVersion = scanState.stock.version + stockChanges
+            // Kept while its values stay the same, so the module screens it is passed to
+            // skip recomposing when the scan state changes.
+            val env = remember(client, state.games, state.catalog, state.priceSources, state.modules, imageUrl, imageLoader, stockVersion) {
+                Env(
+                    api = client?.api,
+                    games = state.games,
+                    catalog = state.catalog,
+                    priceSources = state.priceSources,
+                    modules = state.modules,
+                    imageUrl = imageUrl,
+                    imageLoader = imageLoader,
+                    snackbar = snackbar,
+                    openCard = { cardId, printingId -> scan.openCard(cardId, printingId) },
+                    openList = { openList = it; tab = Tab.SHOPPING },
+                    openDeck = { openDeck = it; tab = Tab.DECKS },
+                    openBinder = { openBinder = it; tab = Tab.BINDER },
+                    stockVersion = stockVersion,
+                    onStockChanged = { stockChanges++ },
+                )
+            }
+            ModalNavigationDrawer(
+                drawerState = drawer,
+                // Opened with ☰; swiping closes it.
+                gesturesEnabled = drawer.isOpen,
+                drawerContent = {
+                    ZukanDrawer(tab, state.modules) {
+                        tab = it
+                        drawerScope.launch { drawer.close() }
+                    }
+                },
+            ) {
+            CompositionLocalProvider(
+                LocalOpenMenu provides { drawerScope.launch { drawer.open() } },
+                LocalBack provides (if (tab == Tab.ALBUM) null else ({ goBack() })),
+            ) {
             Scaffold(
                 snackbarHost = { SnackbarHost(snackbar) },
                 bottomBar = { ZukanNavigationBar(tab, tabs) { tab = it } },
@@ -200,6 +325,12 @@ private fun App(
                     // another one is shown.
                     tabStates.SaveableStateProvider(tab.name) {
                     when (tab) {
+                        Tab.ALBUM -> AlbumScreen(env,
+                            onScan = { tab = Tab.SCAN }, onCollection = { tab = Tab.COLLECTION },
+                            onFinance = { tab = Tab.FINANCE }, onDecks = { tab = Tab.DECKS },
+                            onBinder = { tab = Tab.BINDER }, onCard = scan::openItem,
+                        )
+                        Tab.MORE -> AlbumDestinations(state.modules) { tab = it }
                         Tab.SCAN -> ScanScreen(scan, scanState, state.catalog, settings, state.priceSources, imageUrl, imageLoader, snackbar, onSearch = { tab = Tab.SEARCH }) { game ->
                             session.updateSettings { it.copy(game = game) }
                         }
@@ -219,15 +350,21 @@ private fun App(
                             onOpen = scan::openItem,
                         )
                         Tab.SEARCH -> SearchScreen(search, client?.api, settings.game, state.catalog, imageUrl, imageLoader, onScan = { tab = Tab.SCAN }, onPick = scan::openCard)
-                        Tab.SHOPPING -> ShoppingScreen(client?.api)
+                        Tab.SHOPPING -> ShoppingScreen(env, openList, onOpen = { openList = it })
                         Tab.SETTINGS -> SettingsScreen(session, state, settings, updates, updateState)
+                        Tab.OVERVIEW -> OverviewScreen(env)
+                        Tab.FINANCE -> FinanceScreen(env)
+                        Tab.DECKS -> DecksScreen(env, openDeck, onOpen = { openDeck = it })
+                        Tab.BINDER -> BinderScreen(env, openBinder, onOpen = { openBinder = it })
                     }
                     }
                 }
             }
+            }
+            }
             // A card opened from the collection or search: no camera, no tab change.
             details?.let { d ->
-                CardDetailsSheet(scan, d, state.catalog, settings, state.priceSources, imageUrl, imageLoader, snackbar)
+                CardDetailsSheet(scan, d, state.catalog, settings, state.priceSources, imageUrl, imageLoader, snackbar, env)
             }
         }
     }

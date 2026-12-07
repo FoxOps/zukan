@@ -94,7 +94,7 @@ async def latest_android() -> AndroidRelease | None:
             )
             response.raise_for_status()
             release = _pick(response.json())
-    except (httpx.HTTPError, ValueError):
+    except httpx.HTTPError, ValueError:
         log.warning("Android release lookup on %s failed", repo, exc_info=True)
     _cache = (time.monotonic(), repo, release)
     return release

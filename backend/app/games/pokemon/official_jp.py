@@ -27,6 +27,7 @@ from app.core.budget import BudgetSpent, RequestBudget
 from app.core.config import get_settings
 from app.core.db import get_sessionmaker
 from app.games.base import CardData, CatalogIndex, PrintingData, SecondaryBatch
+from app.games.pokemon.asia import number_key
 
 log = logging.getLogger(__name__)
 
@@ -176,10 +177,6 @@ async def wanted_printings() -> list[Wanted]:
             )
         )
         return [Wanted(*row) for row in rows]
-
-
-def number_key(value: str | None) -> str:
-    return (value or "").lstrip("0").casefold() or "0"
 
 
 class OfficialJapaneseSource:

@@ -8,8 +8,8 @@ import { useShoppingCache, useShoppingLists, type ShoppingList } from '../api/sh
 import { Icon } from '../components/Icon'
 import { EmptyState, PageHeader } from '../components/Page'
 import { Select } from '../components/Select'
-import { useToast } from '../components/toast'
 import { formatDate } from '../lib/format'
+import { Modal } from '../components/Modal'
 
 /** Where a list comes from: a deck, a followed set, or the user's own list. */
 export function SourceBadge({ list }: { list: ShoppingList }) {
@@ -22,7 +22,6 @@ export function SourceBadge({ list }: { list: ShoppingList }) {
 /** New standalone list: a name and its game (empty until cards are added). */
 function CreateDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation()
-  const toast = useToast()
   const navigate = useNavigate()
   const cache = useShoppingCache()
   const { shown: games } = useShownGames()
@@ -37,44 +36,36 @@ function CreateDialog({ open, onClose }: { open: boolean; onClose: () => void })
       setName('')
       navigate(`/shopping/${detail.id}`)
     },
-    onError: (e) => toast(e.message, 'error'),
   })
   return (
-    <dialog className={`modal ${open ? 'modal-open' : ''}`} onClose={onClose}>
-      {open && (
-        <form
-          className="modal-box rounded-[20px] animate-in fade-in zoom-in-95 duration-200"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (name.trim() && gameId) create.mutate()
-          }}
-        >
-          <h3 className="text-2xl">{t('New shopping list')}</h3>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <label className="fieldset py-0">
-              <span className="fieldset-legend">{t('Name')}</span>
-              <input className="input w-full" value={name} maxLength={100} autoFocus onChange={(e) => setName(e.target.value)} />
-            </label>
-            <label className="fieldset py-0">
-              <span className="fieldset-legend">{t('Game')}</span>
-              <Select className="w-full" value={gameId} onChange={setGame} aria-label={t('Game')} options={games.map((g) => ({ value: g.id, label: g.name }))} />
-            </label>
-          </div>
-          <div className="modal-action">
-            <button type="button" className="btn btn-ghost" onClick={onClose}>
-              {t('Cancel')}
-            </button>
-            <button type="submit" className="btn btn-primary" disabled={!name.trim() || !gameId || create.isPending}>
-              {create.isPending && <span className="loading loading-spinner loading-sm" />}
-              {t('Create')}
-            </button>
-          </div>
-        </form>
-      )}
-      <form method="dialog" className="modal-backdrop">
-        <button onClick={onClose}>{t('Close')}</button>
-      </form>
-    </dialog>
+    <Modal
+      open={open}
+      onClose={onClose}
+      onSubmit={() => {
+        if (name.trim() && gameId) create.mutate()
+      }}
+    >
+      <h3 className="text-2xl">{t('New shopping list')}</h3>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <label className="fieldset py-0">
+          <span className="fieldset-legend">{t('Name')}</span>
+          <input className="input w-full" value={name} maxLength={100} autoFocus onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="fieldset py-0">
+          <span className="fieldset-legend">{t('Game')}</span>
+          <Select className="w-full" value={gameId} onChange={setGame} aria-label={t('Game')} options={games.map((g) => ({ value: g.id, label: g.name }))} />
+        </label>
+      </div>
+      <div className="modal-action">
+        <button type="button" className="btn btn-ghost" onClick={onClose}>
+          {t('Cancel')}
+        </button>
+        <button type="submit" className="btn btn-primary" disabled={!name.trim() || !gameId || create.isPending}>
+          {create.isPending && <span className="loading loading-spinner loading-sm" />}
+          {t('Create')}
+        </button>
+      </div>
+    </Modal>
   )
 }
 

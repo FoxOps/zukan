@@ -1815,7 +1815,10 @@ export interface components {
         };
         /** Body_import_csv_api_collection_import_post */
         Body_import_csv_api_collection_import_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** CandidateCardOut */

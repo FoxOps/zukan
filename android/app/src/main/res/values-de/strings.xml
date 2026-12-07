@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- German. Same keys as values/strings.xml; words as on the web interface (web/src/locales/de.json). -->
 <resources>
-    <string name="tagline">図鑑 · Karten-Enzyklopädie</string>
 
     <!-- Tabs -->
     <string name="tab_scan">Scannen</string>
-    <string name="tab_search">Suche</string>
     <string name="tab_settings">Einstellungen</string>
     <string name="undo">Rückgängig</string>
 
@@ -101,7 +99,6 @@
     <string name="after_add">Nach dem Hinzufügen</string>
     <string name="after_add_stay">Auf der Karte bleiben</string>
     <string name="after_add_next">Nächste Karte scannen</string>
-    <string name="filters">Filter</string>
     <string name="any_set">Alle Sets</string>
     <string name="any_language">Alle Sprachen</string>
     <string name="filter_sets">Set-Name oder Code</string>
@@ -136,7 +133,6 @@
     <string name="update_later">Später</string>
     <string name="update_skip">Diese Version überspringen</string>
     <string name="update_downloading">Zukan %1$s wird heruntergeladen…</string>
-    <string name="update_cancel">Abbrechen</string>
     <string name="update_ready_title">Bereit zur Installation</string>
     <string name="update_ready_text">Android fragt dich, ob du Zukan %1$s installieren möchtest.</string>
     <string name="update_install">Installieren</string>
@@ -149,13 +145,10 @@
     <string name="clear">Leeren</string>
     <string name="close">Schließen</string>
     <string name="filters_on">Filter aktiv</string>
-    <string name="filters_off">Kein Filter</string>
-    <string name="more_games">Weitere Spiele</string>
     <string name="reset_filters">Filter zurücksetzen</string>
     <string name="apply_filters">Filter anwenden</string>
     <string name="collection_title">Meine Sammlung</string>
     <string name="collection_subtitle">Alle deine Karten an einem Ort</string>
-    <string name="all_cards">Alle Karten</string>
     <string name="error_title">Etwas ist schiefgelaufen</string>
     <string name="collection_empty_help">Scanne eine Karte oder finde sie in der Suche, um sie hinzuzufügen.</string>
     <string name="no_price">Kein Preis</string>
@@ -173,7 +166,6 @@
     <string name="search_subtitle">Finde eine Karte, egal in welcher Sprache</string>
     <string name="search_intro_title">Eine Karte im Kopf?</string>
     <string name="search_intro_text">Gib ihren Namen ein, um sie zu finden.\nDu kannst auch den Scanner verwenden.</string>
-    <string name="scan_a_card">Karte scannen</string>
     <string name="how_it_works">So funktioniert es</string>
     <string name="search_step_game">Wähle ein Spiel oder behalte alle Spiele.</string>
     <string name="search_step_filters">Grenze in den Filtern nach Set, Farbe oder Sprache ein.</string>
@@ -216,7 +208,6 @@
     <string name="remove_from_collection">Aus meiner Sammlung entfernen</string>
     <string name="copies">Exemplare</string>
     <string name="finish">Ausführung</string>
-    <string name="view_grid">Bildraster</string>
     <string name="view_list">Liste</string>
     <string name="export_csv">Exportieren (CSV)</string>
     <string name="export_failed">Export fehlgeschlagen: %1$s</string>
@@ -232,16 +223,12 @@
     <string name="group_display">Anzeige</string>
     <string name="games_shown">Angezeigte Spiele</string>
     <string name="games_shown_help">Spiele, die Suche und Scanner anbieten. Wird mit der Weboberfläche geteilt.</string>
-    <string name="all_games">Alle Spiele</string>
     <string name="interface_language">Sprache der Oberfläche</string>
     <string name="interface_language_help">Kartennamen und -bilder folgen ihr ebenfalls. Wird mit der Weboberfläche geteilt.</string>
     <!-- Shopping lists (Decks module) -->
-    <string name="tab_shopping">Listen</string>
     <string name="shopping_title">Einkaufslisten</string>
     <string name="shopping_subtitle">Deine eigenen Listen und die deiner Decks und verfolgten Sets</string>
     <string name="shopping_empty">Noch keine Einkaufsliste</string>
-    <string name="shopping_empty_help">Öffne im Web die Einkaufsliste, um eine zu erstellen, oder nutze Liste erstellen bei einem Deck oder verfolgten Set.</string>
-    <string name="shopping_progress">Gekauft: %1$d / %2$d</string>
     <string name="shopping_complete">Erledigt</string>
     <string name="shopping_delete">Löschen</string>
     <string name="shopping_delete_title">Diese Liste löschen?</string>

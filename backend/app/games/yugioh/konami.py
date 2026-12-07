@@ -90,7 +90,7 @@ class Cache:
         self.path = path or get_settings().image_dir / "cache" / "yugioh-konami.json"
         try:
             raw = json.loads(self.path.read_text())
-        except (OSError, ValueError):
+        except OSError, ValueError:
             raw = {}
         self.pages: dict[str, dict[str, Page]] = {
             cid: {

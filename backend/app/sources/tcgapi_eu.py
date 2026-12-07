@@ -9,13 +9,13 @@ artists of the sets holding such gaps.
 
 import logging
 from collections.abc import AsyncIterator
-from datetime import datetime
 from typing import Any
 
 import httpx
 
-from app.core.budget import BudgetSpent, RequestBudget
+from app.core.budget import RequestBudget
 from app.core.config import api_token, get_settings
+from app.core.values import parse_date
 from app.games.base import CatalogIndex, SecondaryBatch
 from app.sources.base import (
     ARTIST,
@@ -24,12 +24,9 @@ from app.sources.base import (
     BoundSource,
     ExternalPrinting,
     ExternalSet,
-    check_set,
+    check_gap_sets,
     game_key,
-    match_sets,
-    remember,
     sets_with_gaps,
-    stored_by_set,
     unchecked,
 )
 
@@ -47,17 +44,13 @@ def token() -> str | None:
     return api_token("GAMES", "TCGAPIEU")
 
 
-def _released(value: str | None):
-    return datetime.fromisoformat(value.replace("Z", "+00:00")).date() if value else None
-
-
 def parse_set(raw: dict[str, Any]) -> ExternalSet:
     codes = [c for c in (raw.get("code"), raw.get("id"), raw.get("ptcgo_code")) if c]
     return ExternalSet(
         key=raw["id"],
         name=raw["name"],
         codes=codes,
-        release_date=_released(raw.get("release_date")),
+        release_date=parse_date(raw.get("release_date")),
     )
 
 
@@ -109,30 +102,19 @@ class TcgApiEuSource:
             return
         name = game_key(self, game_id)
         budget = RequestBudget(self.id, "day", get_settings().tcgapi_eu_daily_requests, 90)
-        try:
-            theirs = [
-                parse_set(raw)
-                async for page in self._pages(http, budget, f"{name}/sets", "sets")
-                for raw in page
-            ]
-            matches = match_sets(index.sets, theirs, game_id)
-            stored = stored_by_set(index)
-            # Sets with the most gaps first, in case the quota runs out.
-            wanted = sorted(
-                ((key, ext) for key, ext in matches.items() if ext in gaps),
-                key=lambda pair: -gaps[pair[1]],
-            )
-            log.info("tcg-api.eu %s: %s sets with gaps matched", game_id, len(wanted))
-            for key, set_ext in wanted:
-                cards = [
-                    parse_card(raw)
-                    async for page in self._pages(http, budget, f"{name}/cards", "cards", set=key)
-                    for raw in page
-                ]
-                yield check_set(game_id, self.id, stored[set_ext], cards)
-                await remember(self.id, game_id, set_ext, gaps[set_ext])
-        except BudgetSpent as exc:
-            log.warning("%s; the rest waits for the next run", exc)
+
+        async def read_sets() -> list[ExternalSet]:
+            pages = self._pages(http, budget, f"{name}/sets", "sets")
+            return [parse_set(raw) async for page in pages for raw in page]
+
+        async def read_cards(key: Any) -> list[ExternalPrinting]:
+            pages = self._pages(http, budget, f"{name}/cards", "cards", set=key)
+            return [parse_card(raw) async for page in pages for raw in page]
+
+        async for batch in check_gap_sets(
+            self.id, "tcg-api.eu", game_id, index, gaps, read_sets, read_cards, "the next run"
+        ):
+            yield batch
 
 
 source = TcgApiEuSource()

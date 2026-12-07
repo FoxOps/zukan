@@ -2961,3 +2961,157 @@ Audit: `zukan-web-ui-audit-2026-11-25.md` (source `b595318`, F1–F3, P1–P4, t
   deck page at 390 px without horizontal scroll.
 - [ ] User: after deploy, let the Pokémon Asia sync run (forced by `catalog_version`), then check S10b
   028 (French: `ピカチュウ (Pikachu)`, `ja` listed).
+
+### Report server 0.34.0 + Android 0.21.0: Lists line wrap, Android parity with the web (user, 2026-12-03)
+Branch `2026-12-04-000-android-parity-lists-wrap` from `dev`, pull request into `dev`. Server 0.34.1
+(dependency updates only), Android 0.22.0. Dependabot #86 (AGP 9.5.3), #87 (web group, 9 updates) and
+#88 (minimatch 11.0.10 in `web/tools/openapi`, security, was on `main`) retargeted to the branch and merged.
+Gap study: Android called 25 endpoints, the web ~95. User choices: Shopping lists full, Search filters,
+Card page, Decks, Binder, Overview / Finance, Account settings; **not** Collection editing (item dialog,
+CSV / zip import, bundle export) and **not** admin pages. Navigation: a side menu (☰) like the web sidebar,
+bottom bar unchanged.
+- [x] Lists: long card names wrapped one letter per line ("Lugia VSTAR", "Champion of Dusk"): the copy
+  boxes (up to 4 × 48 dp) and the edition column ("N'importe quelle édition") took the row's width
+  first. Now name, translation, edition and language / finish use the whole width, boxes below.
+- [x] Side menu (`ModalNavigationDrawer`, ☰ on each tab's header): Overview, Collection, Finance, Decks,
+  Binder (with the module), Lists, Settings. Lists, decks and followed sets open each other (a deck's
+  list, a list's deck or set). `ui/Env.kt` carries what these screens share.
+- [x] Shopping lists: new list (name, game), rename, add cards by catalog search, copies −/+ and
+  accepted editions, remove a card (⋮ per line), download .txt / .md / .pdf (share sheet), open the
+  source deck or set, Update list; "Add to shopping list" on the card page (existing list of the game
+  or a new one, copies, any edition or only this one).
+- [x] Card page (under the card's tray): previous / next card of the set, decks holding the copies,
+  price history per finish of the main market (30 d / 90 d / 1 y / all, Compose `Canvas` chart), card
+  text and attributes with the game's symbols (`GameOut.symbols`), legality badges, artist.
+- [x] Search: exact colors, game attribute filters (`GameOut.filters` + `/api/games/{g}/filters`,
+  labels translated), order inside a set (best match, number, name), owned cards only.
+- [x] Overview: value and its 30-day change, other currencies not added, cards with a price, most valuable
+  cards, value over time (game, 30 / 90 / 365 d), price movers (24 h / 7 d / 30 d), games, recent changes
+  with Undo. Finance: value, average / median, priced share, changes, value over time, breakdowns by game,
+  card price, set, rarity, condition, language, finish, most expensive singles, most valuable multiples.
+- [x] Binder: followed sets with progress, follow a set (language / finish), checklist (All / Missing /
+  Owned, search), tick opens the card to add a copy, untick removes one after a confirm, filters,
+  stop following, Create / Update shopping list.
+- [x] Decks: decks per game, new deck (game, format), rename, format, delete; cards by section and type
+  with To get / In other decks / Owned / Allocated badges, copies per line, set aside / give back /
+  choose copies, printing and split off a copy, move to a section or make commander, add cards (section,
+  owned only, "n in deck" / "Owned n"), import (preview, pick a card or leave out, section, replace) and
+  export (set codes, copy or share .txt), deck value, format check with the ~55 rule messages in the
+  app's language (`ui/DeckIssues.kt`; English server text for unknown codes).
+- [x] Settings: optional modules (`available_modules`), email and password for local accounts only (SSO:
+  provider's address and "Edit my profile", the IdP owns them), theme System / Light / Dark (stored on the
+  phone), About (versions, data sources, trademark notices per game).
+- [x] Texts: 387 new strings + 4 plurals in en / fr / de / es (`strings_parity.xml`, `plurals_parity.xml`),
+  taken from the web's translations; French says "version" for a printing as the rest of the app.
+  Server words (sections, card type groups, inks, domains) translated by `ui/Terms.kt`.
+- [x] Versions: server 0.34.1, Android 0.22.0 (0.34.0 / 0.21.0 already on main); `.env.example`: only the
+  `TCG_USER_AGENT` example follows the version (no new variable). No server code change.
+- [x] Verified: Android 100 unit tests (new `ParityHelpersTest`, `ParityApiTest`), lintRelease (32 → 13
+  warnings, the rest dependency notices and three two-count strings), assembleDebug; backend 357 tests;
+  web tsc + vite build, oxlint 0 warnings, i18n check (956 texts) with the Dependabot updates;
+  `web/tools/openapi` installs with minimatch 11.0.10. Not run on a phone or emulator (no local server
+  with a catalog at hand).
+- [x] Dev builds update the installed app (user: "Zukan dev" was blocked by the SSO): same id `fr.zukan.app`,
+  name and SSO redirect as releases, release key in CI, version code just under the coming release
+  (0.22.0 dev: 2199 > 0.21.0's 2100, < 0.22.0's 2200; dev builds of one version share it, so they
+  update each other). The updater (automatic and from the settings) runs in release builds only:
+  dev builds are downloaded from their GitHub pre-release and installed by hand (user's choice).
+  The old "Zukan dev" app can be uninstalled.
+- [ ] User: try the app on a phone: Lists with long names, side menu, each new screen; French texts.
+
+### Report server 0.34.0 + Android 0.22.0-dev: L'Album design for Android (user, 2026-12-05)
+Branch `2026-12-05-000-android-album-design` from `dev` (PR #89 merged: the designer kit was built on
+its tip `10b8980`), pull request into `dev`. Designer kit "Zukan GUI/Android GUI v2" (28 screens, 12 state
+variants, light / dark, Compose starter and patch). User choices: every screen group; keep the side menu
+(☰ opens it) and add the More tab. Presentation only: ViewModels, API calls and stock / reservation /
+purchase writes unchanged. Versions stay server 0.34.1 / Android 0.22.0 (unreleased); `.env.example`
+unchanged (no server change).
+- [x] Starter applied as delivered (`AlbumComponents.kt`, `AlbumScreen.kt`, signatures, album strings,
+  patch on MainActivity / Components / Search / Binder / ResultPanel).
+- [x] Shared frame, built once: `PageTopRow` ("‹ Back" + ☰) and `ScreenHeader` (Nunito 32 sp, subtitle),
+  `BackRow` on inner pages; 12 / 16 / 20 dp shapes; bordered `SettingsGroup` + `SettingsRow` (icon tile),
+  `AlbumValueRow` ("label … value ›"), `AlbumStatusPill`, `OutlineAction`, `groupSegment` (one panel
+  across lazy rows), `MessageCard` / `ErrorCard` / `Loading` restyled as the states page; 16 dp margins.
+- [x] Navigation (`Navigation.kt`): Album / Catalogue / Purchases / More; More and the drawer share
+  three groups gated by modules; Back goes to the parent (More or Album) then the Album.
+- [x] Album home (ref. 01): hero panel with the latest cards and gold Scan, shelf of 3 + View all, decks /
+  binder buttons by module, "Estimated value · source · currency ›" to Finance (other currencies under it),
+  empty collection "Scan my first card".
+- [x] Collection: count subtitle, search, "Filter by game" (names the game) + Gallery / List, "My copies"
+  with sort and export, rows in one panel (reference · finish · language, −/+ and price kept); empty
+  collection vs. empty filter told apart. Catalogue: same frame, results in one panel with "from" price.
+- [x] Card page / add sheet (refs. 03, 08, 09, 32): identity panel, "My copies", "Prices by finish"
+  (missing price: "Unavailable"), market links; printing / finish / language / condition as value rows
+  opening pickers; quantity 1–99; "Estimated value of the addition" (unit trend × copies); Add / Remove.
+- [x] Scan (refs. 04–06): page frame, game filter button and torch, camera in a 20 dp panel, compact
+  status line, "Search by name" always shown; permission and camera error pages in the same frame.
+- [x] Finance (refs. 12–15): one breakdown at a time ("Show: By game ›" picker), Rankings group opening
+  Most expensive / Multiples / Price movers pages (Back closes them first). Overview inherits the panels.
+- [x] Decks: bordered deck cards with "n of m cards set aside" progress; deck page with "game · format",
+  format row, rules status pill, progress panel, Manage the deck (add, import, export, list). Binder:
+  bordered set cards, set page with progress panel and the checklist in one panel. Purchases: lists with
+  bought progress, list page with its progress panel and item cards.
+- [x] Settings (ref. 24): Display first, label / value rows opening the existing sheets, App and About as
+  navigation rows. Sign-in (ref. 26): theme's signature, "Sign in", gold action, outlined Change server.
+- [x] Texts: 21 strings + 2 plurals in en / fr / de / es (`album_strings.xml`); 13 strings and 4 drawables
+  no longer used removed (old logo, mascot, search picture, tagline…).
+- [x] Verified: assembleDebug, 105 unit tests (new `AlbumTest`: tabs, module groups, Back, progress
+  bounds, value of an addition), lintDebug (no new warning). Emulator: sign-in page in light and dark.
+  Signed-in screens not captured: the local test server's Docker port forwarding answers nothing on
+  this host (the API answers inside its container).
+- [x] Album stuck on its spinner on the user's phone (2026-12-06, screenshot: no shelf, no value). The
+  server answers both calls fast (checked on the test server); not reproduced here (no signed-in emulator).
+  Shelf and value now load apart, each call ends after 20 s with "Try again" and its error text, and what
+  was shown stays while reloading. If it happens again, the error text names the cause.
+- [x] Home tab renamed (user, 2026-12-06: "Album" did not sound right): Home / Accueil / Start / Inicio in
+  the bottom bar, side menu and More page (code names stay `album_*`).
+- [x] Home spinner, root cause (2026-12-06, found with the new debug log on the emulator): Retrofit's
+  `api` proxy is not equal to itself (equals goes to its handler). Screens key `LaunchedEffect` /
+  `remember` on `api` (14 places, 9 screens): each redraw restarted the load and cancelled the call in
+  flight; the home screen also dropped what it had loaded, so on a phone it never finished. `api` is now
+  a plain delegating object (`object : ZukanApi by retrofit(http)`); test `ApiClientTest.apiEqualsItself`.
+  The 20 s limit now really ends in "Try again" (a timeout is a cancellation: `withTimeoutOrNull`).
+- [x] Logging system (user's spec, 2026-12-06), replacing the first `DebugLog.kt`: package
+  `fr.zukan.app.log` (`ZLog` levels V/D/I/W/E with lazy messages and `time {}`, `ZTag`, `Redact`,
+  `ImageCacheLog`); no direct `android.util.Log` left. Tags `Zukan.App/API/Auth/OCR/Database/Cache/Sync/
+  Stock/UI/Performance/Error`. Dev builds: all levels; release: WARN/ERROR plus the start line, dev-only
+  code removed (checked in the release dex: dev strings absent, warnings and errors present). Central
+  redaction (headers, bearer, JWT, secret pairs, server host, query strings, e-mails), `LoggingTest`.
+  New coverage: DataStore (settings diff, session saved/cleared, Keystore), picture cache summaries,
+  list pages, OCR frame times (5 s summaries, slow frames), camera, cold start, slow calls, snackbar
+  messages, crashes in every build. Doc: `docs/android-logging.md` (Fish commands, tags, levels, privacy).
+- [x] Found with it on the emulator: each screen's first load ran twice (Compose replays ON_RESUME when a
+  screen appears, the "reload on return" restarted the load just begun, cancelling it). `OnReturnToApp`
+  (Common.kt) skips that first event; 9 screens use it. One load per visit, a reload on coming back.
+- [x] Card page (user's screenshot, 2026-12-06): "This version" took half a two-column grid and the other
+  half stayed empty (cheapest / dearest need every printing loaded: 1 of 57 here); a gold fill too.
+  Now one row per figure in a bordered group like "Prices by finish". Value rows ("Finish … Holo ›")
+  had their values starting mid-row: right-aligned now (label takes the rest, value up to 200 dp).
+- [ ] User: on a phone, compare with the kit's references (320 / 390 dp, light / dark), text at 200 %,
+  TalkBack, theme change with a sheet open; walk the RECETTE cases (add and undo two Foil, release one of
+  four set-aside copies, tick a purchase, binder +1 for a new reference only, missing price, currencies).
+
+### Report server 0.34.0 + Android 0.22.0-dev: maintenance, cleanup and refactor (user, 2026-12-06)
+Branch `2026-12-06-000-maintenance-cleanup-refactor` from `dev`, pull request into `dev`. No Dependabot
+PR open (#86–#88 already merged). Versions stay server 0.34.1 / Android 0.22.0 (unreleased);
+`.env.example` unchanged (every setting already listed). User chose all tiers and Python 3.14.
+- [x] Server: `core/values.py` (`parse_date` for 9 copies, `to_price` for 3), `core/cache.py` `TtlCache`
+  for 5 catalog caches, `sources/base.check_gap_sets` shared by apitcg / tcg-api.eu, `api/deps.conflict`,
+  one Pokémon `number_key`; deck detail / export / shopping group lines once (was cards × lines),
+  deck and bundle import write lines in one upsert, `release_excess` and CSV set mode, catalog merges
+  and bundle follows read once. Removed `display_names`, `SLUGS`, duplicate Yu-Gi-Oh! language list;
+  `HTTP_413_CONTENT_TOO_LARGE`; Python 3.14 target (ruff py314). Kept: MTG `_plain` (lower vs casefold),
+  MTG / Pokémon `_decimal` (keep zero prices), admin quota reads (3 sources).
+- [x] Web: `Modal` / `ConfirmDialog` for 14 dialogs, global mutation error toast (39 copies), `cardQuery`
+  / `usersQuery` / `meQuery.queryKey`, `formatChange` / `formatNumber` / cached `formatShare`, condition
+  text colours in `CONDITIONS`, `FoldButton`, deck line dialogs in `pages/decks/LineDialogs.tsx` +
+  `lines.ts`. Removed `@tailwindcss/forms`, `favicon-48.png`, unused exports. Not shared: the two "New …"
+  dialogs (little left in common after `Modal`).
+- [x] Android: `runCatchingCancellable` for 10 network calls (leaving a screen no longer shows an error),
+  `LocalClipboard`, remembered `Env` / `imageUrl`, card extras load in parallel, `rememberReload` (8
+  screens), `Loading()`, `OutlineBadge`, `shortDate`, `shareRows`, 8 duplicate string keys merged, 3
+  unused strings and 6 unused declarations, ~170 unused imports; `DeckSheets.kt`, `ShoppingSheets.kt`,
+  shared panels in `Components.kt`.
+- [x] Verified: backend ruff + 379 tests; web tsc, oxlint, i18n check, build; Android compiles.
+- [ ] Android `testDebugUnitTest lintDebug assembleDebug` run to finish; phone check (leave Shopping
+  while loading: no error).

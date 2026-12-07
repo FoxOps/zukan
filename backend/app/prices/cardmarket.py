@@ -39,7 +39,7 @@ class CardmarketSource:
         for target in wanted:
             try:
                 guide = guides.get(int(target.market_ids[self.id]))
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 continue
             if guide is None:
                 continue

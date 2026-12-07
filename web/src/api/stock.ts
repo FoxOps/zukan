@@ -33,7 +33,6 @@ export function useAdjust() {
       toast(t('Change undone'), 'info')
       return invalidate()
     },
-    onError: (e) => toast(e.message, 'error'),
   })
   return useMutation({
     mutationFn: (body: AdjustIn) => call(api.POST('/api/collection/adjust', { body })),
@@ -46,6 +45,5 @@ export function useAdjust() {
       })
       return invalidate()
     },
-    onError: (e) => toast(e.message, 'error'),
   })
 }

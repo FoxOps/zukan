@@ -81,7 +81,7 @@ class Card(Base):
     )
     refresh_attempted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    printings: Mapped[list["Printing"]] = relationship(back_populates="card")
+    printings: Mapped[list[Printing]] = relationship(back_populates="card")
 
 
 # Descending whole-catalog name sort, still with non-Latin-only cards last.

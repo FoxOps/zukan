@@ -14,6 +14,8 @@ import { ShownName } from '../../components/ShownName'
 import { useToast } from '../../components/toast'
 import { finishName, formatDate, languageName } from '../../lib/format'
 import { SourceBadge } from '../Shopping'
+import { ConfirmDialog } from '../../components/Modal'
+import { FoldButton } from '../../components/Page'
 
 const PAGE_SIZE = 12
 
@@ -34,12 +36,9 @@ function AddCards({ list, busy, onAdd }: { list: ShoppingDetail; busy: boolean; 
   return (
     <div className="card rounded-[20px] border border-base-300 bg-base-100">
       <div className="card-body gap-3 p-4">
-        <button type="button" className="flex items-center gap-2 font-semibold" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          <span className={`transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden>
-            ▸
-          </span>
+        <FoldButton open={open} onToggle={() => setOpen((o) => !o)}>
           {t('Add cards')}
-        </button>
+        </FoldButton>
         {open && (
           <>
             <SearchInput
@@ -174,7 +173,6 @@ export default function ShoppingDetailPage() {
       await cache(null, id)
       navigate('/shopping')
     },
-    onError: (e) => toast(e.message, 'error'),
   })
 
   if (query.isPending) return <span className="loading loading-spinner loading-lg m-auto block" />
@@ -252,25 +250,16 @@ export default function ShoppingDetailPage() {
         </ul>
       )}
 
-      <dialog className={`modal ${deleting ? 'modal-open' : ''}`} onClose={() => setDeleting(false)}>
-        {deleting && (
-          <div className="modal-box rounded-[20px]">
-            <h3 className="text-2xl">{t('Delete {{name}}?', { name: list.name })}</h3>
-            <p className="py-2 text-sm text-base-content/70">{t('The list and its ticks are deleted, in the Android app too. Your collection does not change.')}</p>
-            <div className="modal-action">
-              <button className="btn btn-ghost" onClick={() => setDeleting(false)}>
-                {t('Cancel')}
-              </button>
-              <button className="btn btn-error" disabled={remove.isPending} onClick={() => remove.mutate()}>
-                {t('Delete')}
-              </button>
-            </div>
-          </div>
-        )}
-        <form method="dialog" className="modal-backdrop">
-          <button onClick={() => setDeleting(false)}>{t('Close')}</button>
-        </form>
-      </dialog>
+      <ConfirmDialog
+        open={deleting}
+        onClose={() => setDeleting(false)}
+        title={t('Delete {{name}}?', { name: list.name })}
+        confirmLabel={t('Delete')}
+        pending={remove.isPending}
+        onConfirm={() => remove.mutate()}
+      >
+        <p className="py-2 text-sm text-base-content/70">{t('The list and its ticks are deleted, in the Android app too. Your collection does not change.')}</p>
+      </ConfirmDialog>
     </div>
   )
 }

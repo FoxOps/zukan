@@ -2,6 +2,7 @@ package fr.zukan.app.data
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 // Mirrors of the server API (see /api/docs). Decimals arrive as strings.
 
@@ -72,11 +73,28 @@ data class MeOut(
     @SerialName("price_sources") val priceSources: List<String> = emptyList(),
     // Games shown in the catalog (search, scanner), null for all; shared with the web UI.
     @SerialName("catalog_games") val catalogGames: List<String>? = null,
-    // Optional modules the user has on ("decks": shopping lists).
+    // Optional modules the user has on ("decks", "binder").
     val modules: List<String> = emptyList(),
+    // Modules the user may turn on, and those an administrator decides (servers 0.30+).
+    @SerialName("available_modules") val availableModules: List<String> = emptyList(),
+    @SerialName("managed_modules") val managedModules: List<String> = emptyList(),
+    val email: String? = null,
+    // A local password is set (SSO accounts may have none).
+    @SerialName("has_password") val hasPassword: Boolean = true,
+    // Signed in through an identity provider: it owns the email and password.
+    val sso: Boolean = false,
+    @SerialName("sso_account") val ssoAccount: SsoAccountOut? = null,
 ) {
     val shownPriceSources get() = priceSources.ifEmpty { listOf(priceSource) }
 }
+
+/** The identity provider of an SSO account, and its profile page. */
+@Serializable
+data class SsoAccountOut(
+    val provider: String,
+    @SerialName("display_name") val displayName: String,
+    @SerialName("account_url") val accountUrl: String? = null,
+)
 
 /** Fields left null are not changed. */
 @Serializable
@@ -88,7 +106,12 @@ data class SettingsIn(
     // Makes this source the main one.
     @SerialName("price_source") val priceSource: String? = null,
     @SerialName("price_sources") val priceSources: List<String>? = null,
+    // Optional modules turned on (the whole list).
+    val modules: List<String>? = null,
 )
+
+@Serializable
+data class PasswordChangeIn(@SerialName("current_password") val currentPassword: String? = null, @SerialName("new_password") val newPassword: String)
 
 @Serializable
 data class PriceSourceOut(val id: String, val name: String, val currency: String)
@@ -122,7 +145,19 @@ data class GameOut(
     // Cardmarket URL segment ("Magic"), null when the game has no Cardmarket links.
     val cardmarket: String? = null,
     val rarities: List<RarityOut> = emptyList(),
+    // Pictograms of the tokens in card texts ("{R}", "{exhaust}"), servers 0.19+.
+    val symbols: List<SymbolOut> = emptyList(),
+    // Attribute filters of the catalog (`GET /api/games/{id}/filters` gives their values).
+    val filters: List<FilterOut> = emptyList(),
+    // Trademark notice of the game (About).
+    @SerialName("legal_notice") val legalNotice: String? = null,
 )
+
+@Serializable
+data class SymbolOut(val token: String, val name: String, val icon: String? = null)
+
+@Serializable
+data class FilterOut(val key: String, val label: String)
 
 @Serializable
 data class OcrLineIn(
@@ -168,6 +203,9 @@ data class SetOut(
     val name: String,
     val lang: String? = null,
     @SerialName("release_date") val releaseDate: String? = null,
+    // Cards in the set (servers 0.20+), and its symbol.
+    val total: Int? = null,
+    val icon: String? = null,
 )
 
 @Serializable
@@ -192,7 +230,12 @@ data class OwnedOut(
     val condition: String,
     val language: String,
     val quantity: Int,
+    // Copies set aside in the user's decks (Decks module).
+    val decks: List<OwnedDeckOut> = emptyList(),
 )
+
+@Serializable
+data class OwnedDeckOut(@SerialName("deck_id") val deckId: Int, val name: String, val quantity: Int)
 
 @Serializable
 data class PrintingOut(
@@ -216,6 +259,9 @@ data class PrintingOut(
     val links: List<LinkOut> = emptyList(),
     val prices: List<PriceOut> = emptyList(),
     val owned: List<OwnedOut> = emptyList(),
+    val artist: String? = null,
+    // Printing-level attributes (flavor text, legality of this printing...).
+    val attributes: JsonObject = JsonObject(emptyMap()),
 )
 
 @Serializable
@@ -294,10 +340,28 @@ data class ItemOut(
 data class ItemPageOut(val items: List<ItemOut>, val total: Int, val page: Int, @SerialName("page_size") val pageSize: Int)
 
 @Serializable
-data class GameValueOut(@SerialName("game_id") val gameId: String, val total: String, val quantity: Int, val currency: String = "EUR")
+data class GameValueOut(
+    @SerialName("game_id") val gameId: String,
+    val total: String,
+    val quantity: Int,
+    val currency: String = "EUR",
+    // Cards with and without a price.
+    val priced: Int = 0,
+    val unpriced: Int = 0,
+)
 
 @Serializable
-data class ValueOut(val currency: String = "EUR", val total: String, val quantity: Int, val games: List<GameValueOut> = emptyList())
+data class CurrencyTotalOut(val currency: String, val total: String)
+
+@Serializable
+data class ValueOut(
+    val currency: String = "EUR",
+    val total: String,
+    val quantity: Int,
+    val games: List<GameValueOut> = emptyList(),
+    // Total per currency (games priced in another one are never added up).
+    val totals: List<CurrencyTotalOut> = emptyList(),
+)
 
 @Serializable
 data class AdjustOut(val item: ItemOut, @SerialName("transaction_id") val transactionId: Int)
@@ -321,6 +385,10 @@ data class CardSummaryOut(
     @SerialName("price_min") val priceMin: String? = null,
     @SerialName("price_max") val priceMax: String? = null,
     val currency: String? = null,
+    val set: SetOut? = null,
+    @SerialName("collector_number") val collectorNumber: String? = null,
+    // Copies the user owns (servers 0.25+).
+    @SerialName("owned_copies") val ownedCopies: Int = 0,
 )
 
 @Serializable
@@ -336,10 +404,9 @@ data class CardOut(
     // Printing the catalog shows for the card (servers 0.6+).
     @SerialName("default_printing_id") val defaultPrintingId: Int? = null,
     val printings: List<PrintingOut>,
+    // Rules text, types, stats, legality: per game (see the web's Attributes).
+    val attributes: JsonObject = JsonObject(emptyMap()),
 )
-
-@Serializable
-data class ErrorOut(val detail: kotlinx.serialization.json.JsonElement? = null)
 
 /** A shopping list, for every account (servers 0.33+; before, Decks module only): the
  * user's own list, or one made on the web from a deck or a followed set. Ticked while
@@ -359,6 +426,8 @@ data class ShoppingListOut(
     val bought: Int,
     val items: List<ShoppingItemOut> = emptyList(),
 ) {
+    val own get() = source == null
+
     val complete get() = copies > 0 && bought >= copies
 
     /** Item [itemId] with [count] copies bought, the others as they are. */
@@ -392,6 +461,8 @@ data class ShoppingItemOut(
     val quantity: Int,
     // All copies bought; servers before 0.31 send only this.
     val bought: Boolean,
+    // Added by hand to a deck's or a set's list (goes at its next update).
+    val manual: Boolean = false,
     // Copies ticked as bought, one box per copy.
     @SerialName("bought_count") private val boughtCopies: Int? = null,
 ) {
@@ -415,9 +486,30 @@ data class ShoppingEditionOut(
     @SerialName("collector_number") val collectorNumber: String? = null,
 )
 
+/** Fields left null are not changed. */
 @Serializable
 data class ShoppingItemIn(
-    @SerialName("bought_count") val boughtCount: Int,
+    @SerialName("bought_count") val boughtCount: Int? = null,
     // All copies bought, for servers before 0.31 (they ignore `bought_count`).
-    val bought: Boolean,
+    val bought: Boolean? = null,
+    // Copies wanted, and the accepted editions (empty: any edition).
+    val quantity: Int? = null,
+    @SerialName("printing_ids") val printingIds: List<Int>? = null,
 )
+
+@Serializable
+data class ShoppingListIn(val name: String, @SerialName("game_id") val gameId: String)
+
+@Serializable
+data class ShoppingListRenameIn(val name: String)
+
+@Serializable
+data class ShoppingItemAddIn(
+    @SerialName("card_id") val cardId: Int,
+    val quantity: Int = 1,
+    @SerialName("printing_ids") val printingIds: List<Int> = emptyList(),
+)
+
+/** Answer of "Create / Update shopping list" from a deck or a followed set. */
+@Serializable
+data class ShoppingSyncOut(val status: String, val list: ShoppingListOut? = null)

@@ -207,12 +207,10 @@ export function ScheduleEditor() {
   const save = useMutation({
     mutationFn: () => call(api.PUT('/api/admin/sync-schedule', { body: draft! })),
     onSuccess: (data) => done(data, t('Schedule saved')),
-    onError: (e) => toast(e.message, 'error'),
   })
   const reset = useMutation({
     mutationFn: () => call(api.DELETE('/api/admin/sync-schedule')),
     onSuccess: (data) => done(data, t('Schedule back to the defaults')),
-    onError: (e) => toast(e.message, 'error'),
   })
   const zones = useMemo(() => timezones().map((z) => ({ value: z, label: z.replaceAll('_', ' ') })), [])
   // Closed by default; this browser remembers it open.

@@ -1,8 +1,8 @@
 [project]
 name = "zukan"
-version = "0.34.0"
+version = "0.34.1"
 description = "Zukan (図鑑, illustrated encyclopedia): self-hosted TCG collection manager"
-requires-python = ">=3.13"
+requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.115",
     # Not uvicorn[standard]: no auto-reload (watchfiles) or websockets in production.
@@ -90,7 +90,7 @@ markers = [
 
 [tool.ruff]
 line-length = 100
-target-version = "py313"
+target-version = "py314"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "ASYNC"]

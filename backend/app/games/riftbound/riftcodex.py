@@ -4,12 +4,13 @@ images from Riot's CDN, TCGplayer ids, Cardmarket expansion ids per set.
 `/sets` lists sets, `/cards?page=&size=100` the cards (about 15 pages)."""
 
 import asyncio
-from datetime import date, datetime
+from datetime import date
 from typing import Any
 
 import httpx
 
 from app.core.http import get_with_retry
+from app.core.values import parse_date
 from app.games.riftbound.records import (
     RiftCard,
     as_int,
@@ -83,7 +84,7 @@ def parse_cards(raw: list[dict[str, Any]]) -> list[RiftCard]:
 
 def set_release(raw: dict[str, Any]) -> date | None:
     value = raw.get("published_on")
-    return datetime.fromisoformat(value).date() if value else None
+    return parse_date(value)
 
 
 def cardmarket_expansions(sets: list[dict[str, Any]]) -> dict[int, list[str]]:

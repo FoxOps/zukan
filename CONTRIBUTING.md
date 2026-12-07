@@ -72,6 +72,20 @@ For a bug, include:
 - Relevant logs or screenshots, with passwords, tokens, personal information, and
   private collection data removed.
 
+### Android debug log
+
+Android dev builds (version ending in `-dev`) write a detailed log under tags starting with
+`Zukan.` (`Zukan.API`, `Zukan.Error`, `Zukan.OCR`…); release builds keep only warnings and
+errors. With USB debugging on, reproduce the problem, then:
+
+```bash
+adb logcat -d -v threadtime | grep -E ' Zukan\.[A-Za-z]+ *:' > zukan-log.txt
+```
+
+The log never contains passwords, tokens, keys, headers, typed searches, the server's address
+or e-mail addresses. Card names and IDs do appear: check the file before posting it publicly.
+Tags, levels, live commands and conventions: [docs/android-logging.md](docs/android-logging.md).
+
 For a feature, describe the collecting or administration problem you want to solve,
 how it would help, and any alternatives you have considered. Mockups and concrete
 examples are useful, but a complete technical design is not required.

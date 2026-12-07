@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import fr.zukan.app.R
 
 // Zukan identity v1.0: gold, chocolate, cream, leaf green, night.
@@ -107,10 +108,10 @@ private val typography = Typography().run {
         displayLarge = displayLarge.copy(fontFamily = Nunito, fontWeight = title),
         displayMedium = displayMedium.copy(fontFamily = Nunito, fontWeight = title),
         displaySmall = displaySmall.copy(fontFamily = Nunito, fontWeight = title),
-        headlineLarge = headlineLarge.copy(fontFamily = Nunito, fontWeight = title),
+        headlineLarge = headlineLarge.copy(fontFamily = Nunito, fontWeight = title, fontSize = 32.sp, lineHeight = 38.sp),
         headlineMedium = headlineMedium.copy(fontFamily = Nunito, fontWeight = title),
         headlineSmall = headlineSmall.copy(fontFamily = Nunito, fontWeight = title),
-        titleLarge = titleLarge.copy(fontFamily = Nunito, fontWeight = title),
+        titleLarge = titleLarge.copy(fontFamily = Nunito, fontWeight = title, fontSize = 20.sp, lineHeight = 26.sp),
         titleMedium = titleMedium.copy(fontFamily = Inter, fontWeight = FontWeight.SemiBold),
         titleSmall = titleSmall.copy(fontFamily = Inter, fontWeight = FontWeight.SemiBold),
         bodyLarge = bodyLarge.copy(fontFamily = Inter),
@@ -129,9 +130,14 @@ private val shapes = Shapes(
 )
 
 @Composable
-fun ZukanTheme(content: @Composable () -> Unit) {
+fun ZukanTheme(theme: String = "system", content: @Composable () -> Unit) {
+    val night = when (theme) {
+        "light" -> false
+        "dark" -> true
+        else -> isSystemInDarkTheme()
+    }
     MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) dark else light,
+        colorScheme = if (night) dark else light,
         typography = typography,
         shapes = shapes,
         content = content,

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { AdminHeader } from '../../components/AdminHeader'
 import { Navigate } from 'react-router'
 import { api, call, type Schemas } from '../../api/client'
-import { useMe, useProviders } from '../../api/queries'
+import { useMe, useProviders, usersQuery } from '../../api/queries'
 import { useToast } from '../../components/toast'
 import { Select } from '../../components/Select'
 
@@ -19,16 +19,12 @@ export default function Users() {
   const localDisabled = providers.data?.local_login_enabled === false
   const toast = useToast()
   const client = useQueryClient()
-  const users = useQuery({
-    queryKey: ['users'],
-    queryFn: () => call(api.GET('/api/users')),
-    enabled: me.data?.role === 'admin',
-  })
+  const users = useQuery({ ...usersQuery, enabled: me.data?.role === 'admin' })
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [email, setEmail] = useState('')
   const [deleting, setDeleting] = useState<number | null>(null)
-  const refresh = () => client.invalidateQueries({ queryKey: ['users'] })
+  const refresh = () => client.invalidateQueries({ queryKey: usersQuery.queryKey })
 
   const create = useMutation({
     mutationFn: () =>
@@ -44,7 +40,6 @@ export default function Users() {
       setEmail('')
       return refresh()
     },
-    onError: (e) => toast(e.message, 'error'),
   })
   const update = useMutation({
     mutationFn: ({ id, body }: { id: number; body: Update }) =>
@@ -53,7 +48,6 @@ export default function Users() {
       toast(t('User updated'))
       return refresh()
     },
-    onError: (e) => toast(e.message, 'error'),
   })
   const remove = useMutation({
     mutationFn: (id: number) => call(api.DELETE('/api/users/{user_id}', { params: { path: { user_id: id } } })),
@@ -62,7 +56,6 @@ export default function Users() {
       setDeleting(null)
       return refresh()
     },
-    onError: (e) => toast(e.message, 'error'),
   })
 
   if (me.data?.role !== 'admin') return <Navigate to="/" replace />

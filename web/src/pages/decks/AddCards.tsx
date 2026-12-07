@@ -8,6 +8,7 @@ import { AdvancedFilters, ColorFilter, SearchInput, SetSelect, type ColorMode } 
 import { Pagination } from '../../components/Pagination'
 import { Select } from '../../components/Select'
 import { ShownName } from '../../components/ShownName'
+import { FoldButton } from '../../components/Page'
 
 type Card = Schemas['CardSummaryOut']
 type Entry = Schemas['DeckEntryOut']
@@ -110,12 +111,9 @@ export function AddCards({
     <div className="card rounded-[20px] border border-base-300 bg-base-100">
       <div className="card-body gap-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <button type="button" className="flex items-center gap-2 font-semibold" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-            <span className={`transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden>
-              ▸
-            </span>
+          <FoldButton open={open} onToggle={() => setOpen((o) => !o)}>
             {t('Add cards')}
-          </button>
+          </FoldButton>
           {open && sections.length > 1 && (
             <label className="flex items-center gap-2 text-sm">
               <span className="text-base-content/70">{t('Add to')}</span>

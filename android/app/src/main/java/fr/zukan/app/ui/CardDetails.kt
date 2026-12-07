@@ -3,10 +3,8 @@ package fr.zukan.app.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -75,6 +73,8 @@ fun CardDetailsSheet(
     imageUrl: (String?) -> String?,
     imageLoader: ImageLoader,
     snackbar: SnackbarHostState,
+    // The card page's sections (text, legality, prices over time, set neighbours).
+    env: Env? = null,
 ) {
     CardSheet(stringResource(R.string.card_details), scan::closeDetails, snackbar) {
         val card = details.card
@@ -92,6 +92,11 @@ fun CardDetailsSheet(
                 onAdjust = { f, c, l, d -> scan.adjust(Panel.DETAILS, f, c, l, d) },
                 onClose = scan::closeDetails,
                 scanNext = false,
+                extra = env?.let { e ->
+                    card.current?.card?.let { c ->
+                        { p: PrintingOut, f: String -> CardExtras(e, c.id, e.game(c.gameId), p, f) }
+                    }
+                },
             )
             details.error != null -> MessageCard(
                 stringResource(R.string.error_title),
@@ -99,7 +104,7 @@ fun CardDetailsSheet(
                 Modifier.padding(24.dp),
                 action = { OutlinedButton(onClick = scan::retryDetails) { Text(stringResource(R.string.try_again)) } },
             )
-            else -> Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            else -> Loading()
         }
     }
 }

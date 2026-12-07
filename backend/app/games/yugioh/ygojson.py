@@ -19,6 +19,7 @@ from typing import Any
 import httpx
 
 from app.core.progress import progress
+from app.core.values import parse_date
 from app.games.yugioh.codes import base_code, number_key, rarity_key
 from app.games.yugioh.rarities import slug_name
 
@@ -108,13 +109,6 @@ async def download(http: httpx.AsyncClient, target: Path) -> None:
                 await progress()
 
 
-def _date(value: str | None) -> date | None:
-    try:
-        return date.fromisoformat(value) if value else None
-    except ValueError:
-        return None
-
-
 def _card(raw: dict[str, Any]) -> YCard:
     texts = raw.get("text") or {}
     names = {
@@ -184,7 +178,7 @@ def _read_set(raw: dict[str, Any], data: YgoJson) -> None:
                     external_id=prefix,
                     name=names.get(local) or names.get("en") or prefix,
                     lang=lang,
-                    release_date=_date(info.get("date")),
+                    release_date=parse_date(info.get("date")),
                     icon_url=None,
                 )
             for c in content.get("cards") or []:

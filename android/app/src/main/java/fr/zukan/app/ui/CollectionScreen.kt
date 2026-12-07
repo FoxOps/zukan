@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,20 +22,17 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -49,16 +45,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import coil3.ImageLoader
 import fr.zukan.app.R
@@ -69,10 +66,10 @@ import fr.zukan.app.data.SetOut
 import fr.zukan.app.data.Settings
 import fr.zukan.app.data.ValueOut
 import fr.zukan.app.data.ZukanApi
+import fr.zukan.app.data.runCatchingCancellable
 import fr.zukan.app.data.userMessage
 import java.io.File
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -159,7 +156,7 @@ fun CollectionScreen(
         if (api != null && !exporting) {
             exporting = true
             scope.launch {
-                runCatching { shareCsv(context, api, filter.game) }
+                runCatchingCancellable { shareCsv(context, api, filter.game) }
                     .onFailure { exportFailed(context, it) }
                 exporting = false
             }
@@ -169,27 +166,40 @@ fun CollectionScreen(
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 104.dp),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        // List rows form one continuous panel: the spacing lives in the lines and tiles.
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        line { ScreenHeader(stringResource(R.string.collection_title), stringResource(R.string.collection_subtitle)) }
-        line { ValueCard(value, filter.game, mainSource, Modifier.padding(top = 12.dp)) }
         line {
-            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                PillSearchField(query, model::setText, stringResource(R.string.search_collection), Modifier.weight(1f))
-                FilterButton(filter.narrowed) { showFilters = true }
+            ScreenHeader(
+                stringResource(R.string.collection_title),
+                if (rows.loaded) pluralStringResource(R.plurals.cards_count, total, total) else stringResource(R.string.collection_subtitle),
+            )
+        }
+        line { ValueCard(value, filter.game, mainSource) }
+        line { PillSearchField(query, model::setText, stringResource(R.string.search_collection), Modifier.fillMaxWidth()) }
+        line {
+            // Game and the other filters share the sheet; the button names the chosen game.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val gameName = games.firstOrNull { it.id == filter.game }?.name
+                val filtersOn = stringResource(R.string.filters_on)
+                OutlineAction(
+                    gameName ?: stringResource(R.string.album_filter_game), { showFilters = true },
+                    Modifier.semantics { if (filter.narrowed) stateDescription = filtersOn }, icon = R.drawable.ic_filter,
+                )
+                OutlineAction(
+                    stringResource(if (grid) R.string.view_list else R.string.album_gallery), { onGrid(!grid) },
+                    icon = if (grid) R.drawable.ic_list else R.drawable.ic_grid,
+                )
             }
         }
-        line { GameChips(games, filter.game, { model.setFilter(filter.withGame(it)) }, { showFilters = true }) }
         line {
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    games.firstOrNull { it.id == filter.game }?.name ?: stringResource(R.string.all_cards),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontSize = 20.sp,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
+                    stringResource(R.string.album_my_copies),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 val sortLabel = stringResource(R.string.sort)
@@ -199,9 +209,6 @@ fun CollectionScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(stringResource(filter.sort.label), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                }
-                IconButton(onClick = { onGrid(!grid) }) {
-                    ZIcon(if (grid) R.drawable.ic_list else R.drawable.ic_grid, stringResource(if (grid) R.string.view_list else R.string.view_grid), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 IconButton(onClick = export, enabled = !exporting && items.isNotEmpty()) {
                     if (exporting) {
@@ -213,31 +220,30 @@ fun CollectionScreen(
             }
         }
         when {
-            error != null -> line {
-                MessageCard(stringResource(R.string.error_title), error, action = {
-                    OutlinedButton(onClick = reload) { Text(stringResource(R.string.try_again)) }
-                })
-            }
-            !loaded -> line { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
-            items.isEmpty() -> line {
+            error != null -> line { ErrorCard(error, reload) }
+            !loaded -> line { Loading() }
+            // A filter or a search with nothing: not the same as an empty collection.
+            items.isEmpty() && (query.isNotBlank() || filter.narrowed || filter.game != null) -> line {
                 MessageCard(
-                    stringResource(R.string.collection_empty),
-                    stringResource(R.string.collection_empty_help),
-                    picture = { Image(painterResource(R.drawable.zukan_mascot), null, Modifier.size(72.dp)) },
+                    stringResource(R.string.no_cards_found), null, icon = R.drawable.ic_search,
+                    action = { OutlineAction(stringResource(R.string.reset_filters), { model.setText(""); model.setFilter(CollectionFilter()) }) },
                 )
             }
+            items.isEmpty() -> line {
+                MessageCard(stringResource(R.string.collection_empty), stringResource(R.string.collection_empty_help), icon = R.drawable.ic_collection)
+            }
         }
-        items(
+        itemsIndexed(
             items,
-            key = { it.id },
-            span = { if (grid) GridItemSpan(1) else GridItemSpan(maxLineSpan) },
-            contentType = { if (grid) "tile" else "row" },
-        ) { item ->
+            key = { _, it -> it.id },
+            span = { _, _ -> if (grid) GridItemSpan(1) else GridItemSpan(maxLineSpan) },
+            contentType = { _, _ -> if (grid) "tile" else "row" },
+        ) { index, item ->
             val game = games.firstOrNull { it.id == item.gameId }
             if (grid) {
-                ItemTile(item, imageUrl, imageLoader, onOpen)
+                Box(Modifier.padding(bottom = 12.dp)) { ItemTile(item, imageUrl, imageLoader, onOpen) }
             } else {
-                ItemCard(item, game, imageUrl, imageLoader, onAdjust, onOpen)
+                ItemCard(item, game, imageUrl, imageLoader, onAdjust, onOpen, Modifier.groupSegment(index == 0, index == items.lastIndex))
             }
         }
         if (items.size < total) {
@@ -275,9 +281,9 @@ fun CollectionScreen(
     }
 }
 
-/** A grid line of its own (headers, messages). */
+/** A grid line of its own (headers, messages), with the space under it. */
 private fun LazyGridScope.line(content: @Composable () -> Unit) =
-    item(span = { GridItemSpan(maxLineSpan) }, contentType = "line") { content() }
+    item(span = { GridItemSpan(maxLineSpan) }, contentType = "line") { Box(Modifier.padding(bottom = 16.dp)) { content() } }
 
 /** The collection as CSV (same file as the web UI's export), handed to the app the user picks. */
 private suspend fun shareCsv(context: Context, api: ZukanApi, game: String?) {
@@ -308,26 +314,22 @@ private fun ValueCard(value: ValueOut?, game: String?, mainSource: PriceSourceOu
         value?.games?.map { it.total to it.currency }.orEmpty()
     }
     val currencies = amounts.map { it.second }.distinct()
-    Surface(
-        shape = RoundedCornerShape(32.dp),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Row(Modifier.padding(horizontal = 20.dp, vertical = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.estimated_value).uppercase(), style = MaterialTheme.typography.labelLarge)
+    AlbumSurface(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val source = listOfNotNull(mainSource?.name, currencies.joinToString(", ").ifEmpty { mainSource?.currency }).joinToString(" · ")
+                Text(
+                    listOf(stringResource(R.string.estimated_value), source).filter { it.isNotEmpty() }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Text(
                     if (value == null) "—" else if (amounts.isEmpty()) money("0", mainSource?.currency) else moneyByCurrency(amounts),
-                    style = MaterialTheme.typography.displaySmall,
+                    style = MaterialTheme.typography.headlineMedium,
                 )
-                val source = listOfNotNull(mainSource?.name, currencies.joinToString(", ").ifEmpty { mainSource?.currency }).joinToString(" · ")
-                if (source.isNotEmpty()) Text(source, style = MaterialTheme.typography.bodyMedium)
             }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("$quantity", style = MaterialTheme.typography.headlineLarge)
-                Text(pluralStringResource(R.plurals.cards, quantity), style = MaterialTheme.typography.bodyLarge)
-                ZIcon(R.drawable.ic_collection, null, Modifier.padding(top = 6.dp))
+            Column(horizontalAlignment = Alignment.End) {
+                Text("$quantity", style = MaterialTheme.typography.headlineSmall)
+                Text(pluralStringResource(R.plurals.cards, quantity), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -341,48 +343,32 @@ private fun ItemCard(
     imageLoader: ImageLoader,
     onAdjust: (ItemOut, Int) -> Unit,
     onOpen: (ItemOut) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val name = shownName(item.name, item.translation)
-    Surface(
-        onClick = { onOpen(item) },
-        shape = CardShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth(),
+    Row(
+        modifier.fillMaxWidth().clickable(onClickLabel = name.text) { onOpen(item) }.padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            CardPicture(thumbLink(item.image), imageUrl, imageLoader, Modifier.width(52.dp), landscape = item.orientation == "landscape", contentDescription = name.text)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            CardIdentityRow(
+                name = name,
+                modifier = Modifier.weight(1f),
+                thumbnail = { CardPicture(thumbLink(item.image), imageUrl, imageLoader, Modifier.width(44.dp), landscape = item.orientation == "landscape") },
+            ) {
+                val finish = game?.finishes?.firstOrNull { it.code == item.finish }?.name ?: item.finish
+                // "EOS 1 · Foil · French": the printed reference, the finish and the language.
                 Text(
-                    name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontSize = 17.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    listOfNotNull(item.set?.code, item.collectorNumber, item.set?.name).joinToString(" · "),
+                    listOfNotNull(listOfNotNull(item.set?.code, item.collectorNumber).joinToString(" ").ifEmpty { null }, finish, languageName(item.language)).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     ConditionTag(item.condition)
-                    // The copy's language as a flag (its name for screen readers), then the finish.
-                    LangFlag(item.language, Modifier.semantics { contentDescription = languageName(item.language) })
-                    val finish = game?.finishes?.firstOrNull { it.code == item.finish }?.name ?: item.finish
-                    Text(
-                        finish,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    LangFlag(item.language, Modifier.clearAndSetSemantics {})
                     ColorSymbols(game, item.colors, imageUrl, imageLoader, size = 14)
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     RarityBadge(game, item.rarity, item.rarityCode, imageUrl, imageLoader, lang = item.language)
                     TrendIcons(item.trends)
                 }
@@ -394,12 +380,9 @@ private fun ItemCard(
                 Text(
                     price ?: "—",
                     style = MaterialTheme.typography.titleMedium,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(end = 4.dp).semantics { if (price == null) contentDescription = noPrice },
                 )
             }
-        }
     }
 }
 

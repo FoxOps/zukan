@@ -409,7 +409,7 @@ def _korea_form(tab: str, page: int) -> dict[str, str]:
 def _korea_rows(text: str) -> list[dict[str, Any]]:
     try:
         result = json.loads(text).get("result") or []
-    except (ValueError, AttributeError):
+    except ValueError, AttributeError:
         return []
     rows = list(result.values()) if isinstance(result, dict) else result
     return [r for r in rows if isinstance(r, dict)]

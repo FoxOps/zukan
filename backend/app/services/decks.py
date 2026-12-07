@@ -409,9 +409,31 @@ async def _take_back(session: AsyncSession, rows: list[DeckAllocation], count: i
 async def release_excess(session: AsyncSession, deck: Deck, card_ids: Iterable[int]) -> None:
     """Release copies allocated beyond what the deck asks for (card removed, quantity
     lowered). Does not commit."""
-    for card_id in set(card_ids):
-        here = await _allocated_here(session, deck.id, card_id)
-        extra = here - await requested(session, deck.id, card_id)
+    ids = set(card_ids)
+    if not ids:
+        return
+    here = dict(
+        (
+            await session.execute(
+                select(Printing.card_id, func.sum(DeckAllocation.quantity))
+                .join(CollectionItem, CollectionItem.id == DeckAllocation.item_id)
+                .join(Printing, Printing.id == CollectionItem.printing_id)
+                .where(DeckAllocation.deck_id == deck.id, Printing.card_id.in_(ids))
+                .group_by(Printing.card_id)
+            )
+        ).all()
+    )
+    asked = dict(
+        (
+            await session.execute(
+                select(DeckCard.card_id, func.sum(DeckCard.quantity))
+                .where(DeckCard.deck_id == deck.id, DeckCard.card_id.in_(ids))
+                .group_by(DeckCard.card_id)
+            )
+        ).all()
+    )
+    for card_id in ids:
+        extra = (here.get(card_id) or 0) - (asked.get(card_id) or 0)
         if extra > 0:
             await release(session, deck, card_id, extra)
 
@@ -522,6 +544,39 @@ async def set_line(
             set_={"quantity": quantity},
         )
     )
+
+
+# Rows per INSERT (5 parameters each, PostgreSQL takes up to 32767).
+_INSERT_CHUNK = 1000
+
+
+async def set_lines(
+    session: AsyncSession, deck: Deck, lines: dict[tuple[int, str, int | None], int]
+) -> None:
+    """`set_line` for many lines ((card, section, printing) -> quantity), the kept ones in
+    a few statements. Does not commit."""
+    rows = []
+    for (card_id, section, printing_id), quantity in lines.items():
+        if quantity == 0:
+            await set_line(session, deck, card_id, section, printing_id, 0)
+        else:
+            rows.append(
+                {
+                    "deck_id": deck.id,
+                    "card_id": card_id,
+                    "section": section,
+                    "printing_id": printing_id,
+                    "quantity": quantity,
+                }
+            )
+    for start in range(0, len(rows), _INSERT_CHUNK):
+        stmt = insert(DeckCard).values(rows[start : start + _INSERT_CHUNK])
+        await session.execute(
+            stmt.on_conflict_do_update(
+                constraint="uq_deck_card_deck_id_card_id_section_printing_id",
+                set_={"quantity": stmt.excluded.quantity},
+            )
+        )
 
 
 def line_missing(

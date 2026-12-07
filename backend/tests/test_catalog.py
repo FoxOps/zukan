@@ -1,4 +1,5 @@
 import asyncio
+import importlib
 import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -636,9 +637,8 @@ async def test_search_by_set_abbreviation(client, session, synced):
 
 
 async def test_sorcery_refresh_downloads_the_catalog_once(session, synced, sorcery_api):
-    from app.games.sorcery import provider as sorcery
-
-    sorcery._cached_catalog = None
+    sorcery = importlib.import_module("app.games.sorcery.provider")
+    sorcery.CATALOG.clear()
     calls = sorcery_api.call_count
     card_ids = list(await session.scalars(select(Card.id).order_by(Card.id).limit(2)))
     await session.execute(update(Card).where(Card.id.in_(card_ids)).values(attributes={}))

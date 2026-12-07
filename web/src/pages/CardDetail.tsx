@@ -2,8 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
-import { api, call } from '../api/client'
-import { useGame, useMe } from '../api/queries'
+import { cardQuery, useGame, useMe } from '../api/queries'
 import { Attributes } from '../components/Attributes'
 import { LangFlag } from '../components/Badges'
 import { CardImage } from '../components/CardImage'
@@ -29,9 +28,8 @@ export default function CardDetail() {
   const navigate = useNavigate()
   const location = useLocation()
   const card = useQuery({
-    queryKey: ['card', Number(cardId)],
+    ...cardQuery(Number(cardId)),
     meta: { inlineError: true },
-    queryFn: () => call(api.GET('/api/cards/{card_id}', { params: { path: { card_id: Number(cardId) } } })),
     // Outdated data is being fetched again by the server: load the card again.
     refetchInterval: (query) => (query.state.data?.refreshing ? 5000 : false),
   })

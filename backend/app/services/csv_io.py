@@ -280,7 +280,7 @@ async def parse_rows(
                 if value.get("manual_price")
                 else None
             )
-        except (ValueError, InvalidOperation):
+        except ValueError, InvalidOperation:
             report.errors.append(
                 RowError(line, "Invalid quantity or price", code="invalid_quantity_or_price")
             )
@@ -369,22 +369,28 @@ async def import_csv(
 
 
 async def apply_rows(
-    session: AsyncSession, user_id: int, rows: list["_Row"], set_mode: bool, report: ImportReport
+    session: AsyncSession, user_id: int, rows: list[_Row], set_mode: bool, report: ImportReport
 ) -> bool:
     """Write parsed rows; False (rolled back, error reported) when stock refuses one.
     Does not commit."""
-    for row in rows:
-        if set_mode:
-            item = await session.scalar(
-                select(CollectionItem).where(
-                    CollectionItem.user_id == user_id,
-                    CollectionItem.printing_id == row.printing.id,
-                    CollectionItem.finish == row.variant.finish,
-                    CollectionItem.condition == row.variant.condition,
-                    CollectionItem.language == row.variant.language,
-                )
+    # Set mode: the stored copies of the file's printings, read once (quantities kept
+    # up to date here when a variant comes back in a later row).
+    items: dict[tuple[int, str, str, str], CollectionItem] = {}
+    stored: dict[tuple[int, str, str, str], int] = {}
+    if set_mode and rows:
+        for found in await session.scalars(
+            select(CollectionItem).where(
+                CollectionItem.user_id == user_id,
+                CollectionItem.printing_id.in_({row.printing.id for row in rows}),
             )
-            delta = row.quantity - (item.quantity if item else 0)
+        ):
+            key = (found.printing_id, found.finish, found.condition, found.language)
+            items[key], stored[key] = found, found.quantity
+    for row in rows:
+        key = (row.printing.id, row.variant.finish, row.variant.condition, row.variant.language)
+        if set_mode:
+            item = items.get(key)
+            delta = row.quantity - stored.get(key, 0)
         else:
             delta = row.quantity
         if delta:
@@ -397,6 +403,7 @@ async def apply_rows(
                 await session.rollback()
                 report.imported = 0
                 return False
+            items[key], stored[key] = item, stored.get(key, 0) + delta
         if item is not None and (row.manual_price is not None or row.notes):
             if row.manual_price is not None:
                 item.manual_price = row.manual_price

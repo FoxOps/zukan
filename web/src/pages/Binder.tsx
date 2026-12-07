@@ -10,8 +10,8 @@ import { HiddenGamesNote } from '../components/HiddenGames'
 import { FinishBadge, LangFlag } from '../components/Badges'
 import { Select } from '../components/Select'
 import { SetIcon } from '../components/SetIcon'
-import { useToast } from '../components/toast'
 import { finishName, languageName } from '../lib/format'
+import { Modal } from '../components/Modal'
 
 /** Owned printings of a binder, as a bar and "owned / total (percent)". */
 export function BinderProgress({ binder }: { binder: Binder }) {
@@ -51,7 +51,6 @@ export function BinderFilters({ binder }: { binder: Binder }) {
  * finish copies must have to count. */
 function FollowDialog({ open, followed, onClose }: { open: boolean; followed: number[]; onClose: () => void }) {
   const { t } = useTranslation()
-  const toast = useToast()
   const client = useQueryClient()
   const navigate = useNavigate()
   const { shown: games } = useShownGames()
@@ -71,7 +70,6 @@ function FollowDialog({ open, followed, onClose }: { open: boolean; followed: nu
       onClose()
       navigate(`/binder/${binder.id}`)
     },
-    onError: (e) => toast(e.message, 'error'),
   })
   const pickGame = (id: string) => {
     setGameId(id)
@@ -81,85 +79,80 @@ function FollowDialog({ open, followed, onClose }: { open: boolean; followed: nu
   }
 
   return (
-    <dialog className={`modal ${open ? 'modal-open' : ''}`} onClose={onClose}>
-      {open && (
-        <div className="modal-box rounded-[20px] animate-in fade-in zoom-in-95 duration-200">
-          <h3 className="text-2xl">{t('Follow a set')}</h3>
-          <div className="mt-4 flex flex-col gap-3">
-            <label className="fieldset py-0">
-              <span className="fieldset-legend">{t('Game')}</span>
-              <Select
-                className="w-full"
-                value={gameId}
-                onChange={pickGame}
-                aria-label={t('Game')}
-                options={[
-                  { value: '', label: t('Choose a game') },
-                  ...gameGroups(games).flatMap((group) =>
-                    group.games.map((g) => ({ value: g.id, label: gameLabel(group, g, t) })),
-                  ),
-                ]}
-              />
-            </label>
-            {game && (
-              <>
+    open && (
+      <Modal open onClose={onClose}>
+        <h3 className="text-2xl">{t('Follow a set')}</h3>
+        <div className="mt-4 flex flex-col gap-3">
+          <label className="fieldset py-0">
+            <span className="fieldset-legend">{t('Game')}</span>
+            <Select
+              className="w-full"
+              value={gameId}
+              onChange={pickGame}
+              aria-label={t('Game')}
+              options={[
+                { value: '', label: t('Choose a game') },
+                ...gameGroups(games).flatMap((group) =>
+                  group.games.map((g) => ({ value: g.id, label: gameLabel(group, g, t) })),
+                ),
+              ]}
+            />
+          </label>
+          {game && (
+            <>
+              <label className="fieldset py-0">
+                <span className="fieldset-legend">{t('Set')}</span>
+                <Select
+                  className="w-full"
+                  value={setId}
+                  onChange={setSetId}
+                  aria-label={t('Set')}
+                  options={[
+                    { value: '', label: t('Choose a set') },
+                    ...choices.map((s) => ({
+                      value: String(s.id),
+                      label: `${s.code} - ${s.name}${s.exclusive_lang ? ` (${languageName(s.exclusive_lang)})` : ''}`,
+                    })),
+                  ]}
+                />
+              </label>
+              <div className="grid grid-cols-2 gap-3">
                 <label className="fieldset py-0">
-                  <span className="fieldset-legend">{t('Set')}</span>
+                  <span className="fieldset-legend">{t('Language')}</span>
                   <Select
                     className="w-full"
-                    value={setId}
-                    onChange={setSetId}
-                    aria-label={t('Set')}
-                    options={[
-                      { value: '', label: t('Choose a set') },
-                      ...choices.map((s) => ({
-                        value: String(s.id),
-                        label: `${s.code} - ${s.name}${s.exclusive_lang ? ` (${languageName(s.exclusive_lang)})` : ''}`,
-                      })),
-                    ]}
+                    value={language}
+                    onChange={setLanguage}
+                    aria-label={t('Language')}
+                    options={[{ value: '', label: t('Any language') }, ...game.languages.map((l) => ({ value: l, label: languageName(l) }))]}
                   />
                 </label>
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="fieldset py-0">
-                    <span className="fieldset-legend">{t('Language')}</span>
-                    <Select
-                      className="w-full"
-                      value={language}
-                      onChange={setLanguage}
-                      aria-label={t('Language')}
-                      options={[{ value: '', label: t('Any language') }, ...game.languages.map((l) => ({ value: l, label: languageName(l) }))]}
-                    />
-                  </label>
-                  <label className="fieldset py-0">
-                    <span className="fieldset-legend">{t('Finish')}</span>
-                    <Select
-                      className="w-full"
-                      value={finish}
-                      onChange={setFinish}
-                      aria-label={t('Finish')}
-                      options={[{ value: '', label: t('Any finish') }, ...game.finishes.map((f) => ({ value: f.code, label: finishName(game, f.code) }))]}
-                    />
-                  </label>
-                </div>
-                <p className="text-xs text-base-content/70">{t('Only copies in this language and finish check a card off.')}</p>
-              </>
-            )}
-          </div>
-          <div className="modal-action">
-            <button className="btn btn-ghost" onClick={onClose}>
-              {t('Cancel')}
-            </button>
-            <button className="btn btn-primary" disabled={!setId || follow.isPending} onClick={() => follow.mutate()}>
-              {follow.isPending && <span className="loading loading-spinner loading-sm" />}
-              {t('Follow')}
-            </button>
-          </div>
+                <label className="fieldset py-0">
+                  <span className="fieldset-legend">{t('Finish')}</span>
+                  <Select
+                    className="w-full"
+                    value={finish}
+                    onChange={setFinish}
+                    aria-label={t('Finish')}
+                    options={[{ value: '', label: t('Any finish') }, ...game.finishes.map((f) => ({ value: f.code, label: finishName(game, f.code) }))]}
+                  />
+                </label>
+              </div>
+              <p className="text-xs text-base-content/70">{t('Only copies in this language and finish check a card off.')}</p>
+            </>
+          )}
         </div>
-      )}
-      <form method="dialog" className="modal-backdrop">
-        <button onClick={onClose}>{t('Close')}</button>
-      </form>
-    </dialog>
+        <div className="modal-action">
+          <button className="btn btn-ghost" onClick={onClose}>
+            {t('Cancel')}
+          </button>
+          <button className="btn btn-primary" disabled={!setId || follow.isPending} onClick={() => follow.mutate()}>
+            {follow.isPending && <span className="loading loading-spinner loading-sm" />}
+            {t('Follow')}
+          </button>
+        </div>
+      </Modal>
+    )
   )
 }
 

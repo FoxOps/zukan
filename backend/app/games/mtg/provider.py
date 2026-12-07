@@ -376,17 +376,23 @@ def parse_ocr(lines: list[OcrLine]) -> OcrHints:
     hints = OcrHints()
     bottom = bottom_part(ordered)
     for line in bottom:
-        if hints.set_code is None and (match := _SET_LANG.search(line.text)):
-            if not match.group(1).isdigit():
-                hints.set_code = match.group(1)
-                hints.lang = PRINTED_LANGUAGES[match.group(2)]
+        if (
+            hints.set_code is None
+            and (match := _SET_LANG.search(line.text))
+            and not match.group(1).isdigit()
+        ):
+            hints.set_code = match.group(1)
+            hints.lang = PRINTED_LANGUAGES[match.group(2)]
     for line in bottom:
         if hints.set_code is not None:
             break
-        if line.text == line.text.upper() and (match := _SET_LANG_GLUED.match(line.text)):
-            if not match.group(1).isdigit():
-                hints.set_code = match.group(1)
-                hints.lang = PRINTED_LANGUAGES[match.group(2)]
+        if (
+            line.text == line.text.upper()
+            and (match := _SET_LANG_GLUED.match(line.text))
+            and not match.group(1).isdigit()
+        ):
+            hints.set_code = match.group(1)
+            hints.lang = PRINTED_LANGUAGES[match.group(2)]
     # Power/toughness sits bottom right, collector info bottom left; old frames end the
     # copyright line with it, which ML Kit may return as a block of its own on the right.
     on_left = [line for line in bottom if line.left is None or line.left < 0.6]

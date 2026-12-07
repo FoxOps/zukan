@@ -48,7 +48,7 @@ class ShoppingList(TimestampMixin, Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
-    items: Mapped[list["ShoppingItem"]] = relationship(
+    items: Mapped[list[ShoppingItem]] = relationship(
         back_populates="shopping_list",
         cascade="all, delete-orphan",
         passive_deletes=True,
@@ -87,7 +87,7 @@ class ShoppingItem(Base):
     source_quantity: Mapped[int | None]
 
     shopping_list: Mapped[ShoppingList] = relationship(back_populates="items")
-    editions: Mapped[list["ShoppingEdition"]] = relationship(
+    editions: Mapped[list[ShoppingEdition]] = relationship(
         back_populates="item",
         cascade="all, delete-orphan",
         passive_deletes=True,

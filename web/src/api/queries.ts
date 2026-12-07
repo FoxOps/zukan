@@ -1,14 +1,27 @@
 import { useEffect, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { api, call, type Schemas } from './client'
 
 export type Game = Schemas['GameOut']
-export type Me = Schemas['MeOut']
 
-export const meQuery = {
+export const meQuery = queryOptions({
   queryKey: ['me'],
   queryFn: () => call(api.GET('/api/auth/me')),
+})
+
+/** One card with its printings (card page, deck and shopping pickers share it). */
+export function cardQuery(cardId: number) {
+  return queryOptions({
+    queryKey: ['card', cardId],
+    queryFn: () => call(api.GET('/api/cards/{card_id}', { params: { path: { card_id: cardId } } })),
+  })
 }
+
+/** Every account (administrators). */
+export const usersQuery = queryOptions({
+  queryKey: ['users'],
+  queryFn: () => call(api.GET('/api/users')),
+})
 
 export function useMe() {
   return useQuery({
