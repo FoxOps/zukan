@@ -9,7 +9,7 @@ plugins {
 val keystorePath: String? = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull
 
 // CI passes -PversionName (prod: the release version); else the version being developed.
-val appVersion: String = providers.gradleProperty("versionName").orNull ?: "0.22.0"
+val appVersion: String = providers.gradleProperty("versionName").orNull ?: "0.22.1"
 // Version code of "X.Y.Z": X * 10000 + Y * 100 + Z, as the prod workflow (scripts/ci/guard.sh).
 val releaseCode: Int = appVersion.split('.').map { it.toIntOrNull() ?: 0 }.let { (it + 0 + 0 + 0).take(3) }
     .let { (x, y, z) -> x * 10000 + y * 100 + z }

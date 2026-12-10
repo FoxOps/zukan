@@ -114,4 +114,77 @@ class ScanStabilizerTest {
         // Already there: unchanged.
         assertEquals(earlier, ScanStabilizer.withNumberLine(earlier, listOf(now)))
     }
+
+    // Two modern Magic cards of one set: no "/" number, the small print is the same.
+    private val flask = listOf("Bottle of Ink", "Artifact", "0015 U", "BRR • EN", "Illus. Jane Doe", "™ & © 2022 Wizards of the Coast")
+    private val golem = listOf("Copper Golem", "Artifact Creature — Golem", "0016 U", "BRR • EN", "Illus. Jane Doe", "™ & © 2022 Wizards of the Coast")
+
+    // Without a "/" number a steady card waits NUMBER_WAIT frames more: sent on the 5th.
+    private val untilSent = listOf(false, false, false, false, true)
+
+    @Test
+    fun nextCardOfTheSameSetIsSent() {
+        val stabilizer = ScanStabilizer(framesNeeded = 2)
+        assertEquals(untilSent, stabilizer.run(flask, flask, flask, flask, flask))
+        // Over 0.6 of the words shared with the card sent: that alone kept it from being sent.
+        assertEquals(true, ScanStabilizer.jaccard(ScanStabilizer.words(flask), ScanStabilizer.words(golem)) >= 0.6)
+        assertEquals(listOf(false, false, false, true), stabilizer.run(golem, golem, golem, golem))
+        assertEquals(null, stabilizer.hold)
+    }
+
+    @Test
+    fun sameCardLeftInViewIsNotSentAgain() {
+        val stabilizer = ScanStabilizer(framesNeeded = 2)
+        assertEquals(untilSent, stabilizer.run(flask, flask, flask, flask, flask))
+        assertEquals(listOf(false, false, false), stabilizer.run(flask, flask, flask))
+        assertEquals(ScanStabilizer.Hold.SAME_AS_SENT, stabilizer.hold)
+    }
+
+    @Test
+    fun cardTakenAwayIsForgotten() {
+        val stabilizer = ScanStabilizer(framesNeeded = 2)
+        assertEquals(untilSent, stabilizer.run(flask, flask, flask, flask, flask))
+        // A blink of glare does not forget it...
+        assertEquals(listOf(false, false, false), stabilizer.run(emptyList(), flask, flask))
+        // ...nothing in view for a while does.
+        repeat(ScanStabilizer.FORGET_EMPTY) { stabilizer.offer(emptyList()) }
+        assertEquals(untilSent, stabilizer.run(flask, flask, flask, flask, flask))
+    }
+
+    @Test
+    fun noisyRulesTextOfAModernCardStillSteady() {
+        // Reported video: ECL cards ("0237 U", no "/" number), small French rules text read
+        // differently each frame, the name and type line the same: ~8 s before being sent.
+        fun frame(vararg rules: String) =
+            listOf("Voleuse neugle 1BG", "Créature : neugle et gredin") + rules + listOf("0237 U", "ECL • FR")
+        val frames = listOf(
+            frame("Quand cette créature arrive", "ciblez un joueur", "perd deux points"),
+            frame("Ouand cete creature arive", "cibiez un jouer", "pard deux pnts"),
+            frame("Quard cette créatare arrlve", "ciblez nn joueur", "perd dcux points"),
+        )
+        assertEquals(true, ScanStabilizer.jaccard(ScanStabilizer.words(frames[0]), ScanStabilizer.words(frames[1])) < 0.6)
+        val stabilizer = ScanStabilizer(framesNeeded = 3)
+        // Steady on the 3rd frame, then the number wait.
+        assertEquals(listOf(false, false, false, false, false, true), stabilizer.run(*(frames + frames).toTypedArray()))
+    }
+
+    @Test
+    fun nextCardBuildsItsOwnRun() {
+        val stabilizer = ScanStabilizer(framesNeeded = 3)
+        assertEquals(listOf(false, false, true), stabilizer.run(elves, elves, elves))
+        stabilizer.restart()
+        // Without the earlier frames' run, the next card's first frame is not sent at once.
+        val half = listOf("Faucon estafette", "TLA • FR")
+        assertEquals(listOf(false, false), stabilizer.run(half, half))
+        // The card sent is still known.
+        assertEquals(listOf(false, false, false), stabilizer.run(elves, elves, elves))
+    }
+
+    @Test
+    fun anotherNumberIsSentEvenWithTheSameName() {
+        val stabilizer = ScanStabilizer(framesNeeded = 2)
+        assertEquals(listOf(false, true), stabilizer.run(elves, elves))
+        val reprint = listOf("Elfes de Llanowar", "Créature : elfe et druide", "196/280 C", "M19 • FR")
+        assertEquals(listOf(false, true), stabilizer.run(reprint, reprint))
+    }
 }
