@@ -39,19 +39,26 @@ object Versions {
         return 0
     }
 
+    /** A dev build ("0.22.0-dev", "0.22.0-dev.abc1234"): it comes before the "0.22.0" release. */
+    fun isDev(version: String): Boolean = '-' in version.trim()
+
     private fun parts(version: String) =
         version.trim().removePrefix("v").substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
 }
 
-/** When an update is offered: newer than the installed app and, for the automatic check
- * (at most once a day), not a version the user chose to skip. */
+/** When an update is offered: newer than the installed app (a dev build is offered the release
+ * of its own version too) and, for the automatic check (at most once a day), not a version the
+ * user chose to skip. */
 object UpdatePolicy {
     const val CHECK_EVERY_MS = 24 * 3600 * 1000L
 
     fun shouldCheck(lastCheck: Long, now: Long): Boolean = now - lastCheck >= CHECK_EVERY_MS || now < lastCheck
 
-    fun offer(release: AndroidReleaseOut, installed: String, skipped: String?, manual: Boolean): Boolean =
-        Versions.compare(release.version, installed) > 0 && (manual || release.version != skipped)
+    fun offer(release: AndroidReleaseOut, installed: String, skipped: String?, manual: Boolean): Boolean {
+        val order = Versions.compare(release.version, installed)
+        val newer = order > 0 || (order == 0 && Versions.isDev(installed))
+        return newer && (manual || release.version != skipped)
+    }
 }
 
 class ChecksumException : IOException("Downloaded APK checksum mismatch")

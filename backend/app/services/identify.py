@@ -253,10 +253,21 @@ def _fits_total(printing: Printing, printed_total: str | None) -> bool:
     return total >= int(printed_total)
 
 
-def _total_matches(printing: Printing, printed_total: str | None) -> bool:
-    """The set's catalog size is the printed one ("273/301" in a 301-card set)."""
+def _total_distance(printing: Printing, printed_total: str | None) -> int:
+    """How closely the set's catalog size fits the printed one ("250/301"): 0 for the same
+    size, the extra cards when the catalog counts more (promos, secret rares: Shadowmoor
+    is 302 for its printed 301), then unknown sizes, then sets too small to hold it."""
     total = printing.set.total
-    return bool(printed_total and printed_total.isdigit() and total == int(printed_total))
+    if not (printed_total and printed_total.isdigit()):
+        return 0
+    if not total:
+        return _UNKNOWN_TOTAL
+    extra = total - int(printed_total)
+    return extra if extra >= 0 else _TOO_SMALL
+
+
+_UNKNOWN_TOTAL = 1_000_000
+_TOO_SMALL = 2_000_000
 
 
 def _printing_order(printing: Printing, lang: str | None) -> tuple:
@@ -377,7 +388,7 @@ async def _confirm_printing(
             rank[p.id] >= candidate.matched,
             bool(code) and not in_read_set(p),
             p.set_id != symbol_set,
-            not _total_matches(p, hints.printed_total),
+            _total_distance(p, hints.printed_total),
         )
     )
     candidate.printing_ids = [p.id for p in printings]

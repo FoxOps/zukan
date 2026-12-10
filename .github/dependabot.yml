@@ -62,6 +62,11 @@ updates:
     groups:
       android:
         update-types: [minor, patch]
+    # Kotlin stays on 2.4.x: CodeQL (java-kotlin analysis) rejects 2.5.0 ("supports versions
+    # below 2.4.30", 2026-12-07). Remove this once CodeQL supports Kotlin 2.5.
+    ignore:
+      - dependency-name: "org.jetbrains.kotlin*"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: /

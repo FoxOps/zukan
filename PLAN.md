@@ -3014,8 +3014,9 @@ bottom bar unchanged.
 - [x] Dev builds update the installed app (user: "Zukan dev" was blocked by the SSO): same id `fr.zukan.app`,
   name and SSO redirect as releases, release key in CI, version code just under the coming release
   (0.22.0 dev: 2199 > 0.21.0's 2100, < 0.22.0's 2200; dev builds of one version share it, so they
-  update each other). The updater (automatic and from the settings) runs in release builds only:
-  dev builds are downloaded from their GitHub pre-release and installed by hand (user's choice).
+  update each other). Dev builds are downloaded from their GitHub pre-release and installed by hand;
+  since 2026-12-07 their updater (automatic and from the settings) offers the release of their
+  version or a later one (was release builds only, see the 2026-12-07 report).
   The old "Zukan dev" app can be uninstalled.
 - [ ] User: try the app on a phone: Lists with long names, side menu, each new screen; French texts.
 
@@ -3115,3 +3116,53 @@ PR open (#86–#88 already merged). Versions stay server 0.34.1 / Android 0.22.0
 - [x] Verified: backend ruff + 379 tests; web tsc, oxlint, i18n check, build; Android compiles.
 - [ ] Android `testDebugUnitTest lintDebug assembleDebug` run to finish; phone check (leave Shopping
   while loading: no error).
+
+### Report server 0.34.1 + Android 0.22.0: dev builds update to releases, Dependabot, cleanup (user, 2026-12-07)
+Branch `2026-12-07-000-dev-build-updates-dependabot` from `dev`, pull request into `dev`. Versions stay
+server 0.34.1 / Android 0.22.0 (unreleased: main has 0.34.0 / 0.21.0); `.env.example` unchanged (no
+server change).
+- [x] Android: dev builds check for updates too (daily and Settings › "Check for updates"; the
+  `!BuildConfig.DEBUG` gate is gone, with its "install by hand" note). `Versions.isDev`: a dev build
+  (`0.22.0-dev`) is offered the release of its own version (`0.22.0`, version code 2200 > 2199) or a
+  later one; the server only gives releases, so dev builds are never offered other dev builds. The
+  installer check (same package, version, signing key) is unchanged: CI dev builds carry the release key,
+  local debug-key builds get "invalid update". Test `devBuildsAreOfferedTheirRelease`.
+- [x] Dependabot: #93 (web: i18next 27.2.10, recharts 3.11.3, plugin-react 6.3.1, oxlint 1.96.0,
+  vite 8.4.1) and #94 (Gradle 9.9.3, Compose BOM 2026.12.00) merged through this branch. Kotlin held at
+  2.4.21: CodeQL rejects 2.5.0 ("supports versions below 2.4.30"); `dependabot.yml` ignores Kotlin
+  minor / major updates until CodeQL supports 2.5 (then remove the rule).
+- [x] Cleanup sweep (after #91 little was left): web card page link `itemLink` shared by the dashboard
+  widgets and Finance (was copied 5 times). No unused strings / declarations / exports, no deprecated
+  APIs found in backend, web or Android.
+- [x] Verified: Android 115 unit tests, lintDebug, assembleDebug; web oxlint, i18n check, tsc + build.
+- [ ] User: install the next dev APK, Settings › Check for updates says up to date (0.21.0 is older);
+  once 0.22.0 is released the dev build offers it.
+
+### Report server 0.34.1 + Android 0.22.0: next scan slow after an add, SHM 250 read as BRR (user, 2026-12-10)
+Branch `2026-12-10-000-scan-next-card-shm` from `dev`, pull request into `dev`. Server 0.34.2,
+Android 0.22.1 (0.34.1 / 0.22.0 already on main); `.env.example`: user agent 0.34.2 only. No
+Dependabot pull request open.
+- [x] Android scanner, "next scan only starts once the Added message is gone": the user's screen
+  recording showed the first card slow too (~9 s, "Scan now" offered), so the message was not the
+  cause. Modern Magic cards (2023+, "0237 U", no "/" number) were only found steady by whole-text word
+  overlap (≥ 0.6), which small rules text read differently each frame rarely reaches.
+  `ScanStabilizer`: frames whose top lines (name, type line; lines now sorted by `top`) match are the
+  same card too. "Already sent" compares the collector number, else those top lines (not the shared
+  set code / © / rarity small print), and is forgotten once nothing is in view for `FORGET_EMPTY`
+  frames. `restart()` on each return to the camera: the previous card's run no longer sends the next
+  one on its first half-read frame.
+- [x] Android: frames read before a result are dropped on return to the camera. The recording showed
+  Faucon estafette read as "TLA 251", the number line borrowed (`withNumberLine`) from the previous
+  card (Esprit errant, VOW 251), so the wrong card (Renforts du Lotus blanc, TLA 251) came back.
+- [x] Android "Scan now": the next frame with text is sent with its picture (set symbol compare for
+  Magic), falling back to the latest reading after 1 s. Dev-build log `frames held: …` / `sent` each
+  time the stabilizer's reason changes.
+- [x] Server, SHM 250 (Elsewhere Flask) shown as BRR 15 / 78: name-only match ordered printings newest
+  first; the printed total only counted when equal to the catalog's (Shadowmoor is 302 with its promo
+  for the printed 301). Printings now rank by how closely their set's size fits the printed total
+  (`_total_distance`: equal, then fewest extra cards, then unknown, then too small). MTG parser reads
+  "250/301" glued to the © line ("Inc250/301") and the total's 1 / 0 misread as l, I, |, O.
+- [x] Tests: Android `ScanStabilizerTest` (same-set next card, same card kept, card taken away,
+  noisy modern card, next card's own run); backend `test_old_frame_printing_by_printed_total`
+  (fails on the old code with BRR 15).
+- [ ] User: rescan the video's cards (VOW / TLA / ECL) and SHM 250 with the dev build.

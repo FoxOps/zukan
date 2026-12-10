@@ -27,6 +27,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -49,6 +50,10 @@ private val SYMBOL_GAMES = setOf("mtg")
 
 /** An Asian reading this recent is what "Scan now" sends. */
 private const val ASIAN_FRESH_MS = 2000L
+
+/** "Scan now" waits this long for a frame with text to send with its picture, then sends
+ * the latest reading without one. */
+private const val SCAN_NOW_WAIT_MS = 1000L
 
 data class Undoable(val transactionId: Int, val text: String)
 
@@ -160,17 +165,59 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
         } else if (readingSince == 0L) {
             readingSince = now
         }
+        // "Scan now" asked: this frame is identified at once, with its picture.
+        if (scanNowAt != 0L && lines.size >= 2) {
+            scanNowAt = 0L
+            ZLog.d(ZTag.OCR) { "Scan now: frame sent with its picture" }
+            return true
+        }
         val stuck = readingSince != 0L && now - readingSince >= STUCK_MS
         if (stuck != _state.value.stuck) {
             ZLog.d(ZTag.OCR) { if (stuck) "reading not steady: Scan now offered" else "reading steady again" }
             _state.update { it.copy(stuck = stuck) }
         }
-        return stabilizer.offer(lines.map { it.text })
+        return offer(stabilizer, lines)
+    }
+
+    // Why frames are not sent, logged each time it changes (dev builds).
+    private var hold: ScanStabilizer.Hold? = null
+
+    /** Lines top to bottom: the stabilizer tells cards apart by their top lines (name). */
+    private fun offer(stabilizer: ScanStabilizer, lines: List<OcrLineIn>): Boolean {
+        val send = stabilizer.offer(lines.sortedBy { it.top }.map { it.text })
+        if (stabilizer === this.stabilizer && stabilizer.hold != hold) {
+            hold = stabilizer.hold
+            ZLog.d(ZTag.OCR) { "frames ${hold?.let { "held: $it" } ?: "sent"} (lines=${lines.size})" }
+        }
+        return send
     }
 
     /** "Scan now": the latest frame with text is identified without waiting for a steady
      * reading (glare on a holo card can keep the reading from settling). */
     fun scanNow() {
+        val asian = synchronized(this) {
+            recentAsian?.takeIf { android.os.SystemClock.elapsedRealtime() - recentAsianAt <= ASIAN_FRESH_MS }
+        }
+        // Old Magic cards print no set code: the next frame goes with its picture, so the
+        // server can compare the set symbol (the latest reading alone has none).
+        if (asian == null && wantsPicture) {
+            val asked = android.os.SystemClock.elapsedRealtime()
+            synchronized(this) { scanNowAt = asked }
+            sessionScope.launch {
+                delay(SCAN_NOW_WAIT_MS)
+                val waiting = synchronized(this@ScanViewModel) { (scanNowAt == asked).also { if (it) scanNowAt = 0L } }
+                if (waiting) scanLatest()
+            }
+            return
+        }
+        scanLatest()
+    }
+
+    // When "Scan now" asked for the next frame with text (0: not asked).
+    @Volatile
+    private var scanNowAt = 0L
+
+    private fun scanLatest() {
         val lines = synchronized(this) {
             // An Asian model that just found its script read the card better than the
             // Latin one (whose reading would lose the card's language).
@@ -191,7 +238,7 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
             recentAsian = lines
             recentAsianAt = android.os.SystemClock.elapsedRealtime()
         }
-        return asianStabilizer.offer(lines.map { it.text })
+        return offer(asianStabilizer, lines)
     }
 
     private fun remember(lines: List<OcrLineIn>) {
@@ -206,6 +253,7 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
             // send it twice, and the later answer (or failure) replace the shown one.
             if (_state.value.phase == Phase.IDENTIFYING) return
             readingSince = 0L
+            scanNowAt = 0L
             ++request
         }
         val sent = synchronized(this) { ScanStabilizer.withNumberLine(lines, recent.toList()) }
@@ -423,16 +471,22 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
         ZLog.d(ZTag.OCR) { "back to the camera forgetCard=$forgetCard" }
         synchronized(this) {
             readingSince = 0L
+            scanNowAt = 0L
             request++ // an identify still running is no longer awaited
         }
         identifyJob?.cancel()
         identifyJob = null
-        if (forgetCard) {
-            synchronized(this) {
+        synchronized(this) {
+            // Frames read before the result belong to that card: the next card must not
+            // borrow its collector number line, nor "Scan now" send it again.
+            recent.clear()
+            recentAsian = null
+            if (forgetCard) {
                 stabilizer.reset()
                 asianStabilizer.reset()
-                recent.clear()
-                recentAsian = null
+            } else {
+                stabilizer.restart()
+                asianStabilizer.restart()
             }
         }
         glare?.reset()

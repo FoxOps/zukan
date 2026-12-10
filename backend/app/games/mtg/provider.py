@@ -314,6 +314,10 @@ _SET_LANG_GLUED = re.compile(
 # Collector number over set size; the size filter tells it from power/toughness ("1/1").
 _NUMBER_TOTAL = re.compile(r"\b(\d{1,4}[a-z★*]?)\s*/\s*(\d{2,4})\b")
 MIN_SET_SIZE = 20
+# The same read loosely: old frames end the © line with it ("Inc. 250/301"), where OCR glues
+# it to the word before ("Inc250/301") or reads the total's 1 and 0 as l, I, | and O.
+_NUMBER_TOTAL_LOOSE = re.compile(r"(?<!\d)(\d{1,4})\s*/\s*([\dOoIl|]{2,4})(?!\d)")
+_DIGIT_LOOKALIKES = str.maketrans("OoIl|", "00111")
 # Since 2023 the total is gone: "0123 R" or "R 0123", read as "LO183" too (letter stuck,
 # zero read as O).
 _NUMBER_RARITY = re.compile(
@@ -401,6 +405,14 @@ def parse_ocr(lines: list[OcrLine]) -> OcrHints:
         if match and int(match.group(2)) >= MIN_SET_SIZE:
             hints.collector_number, hints.printed_total = match.group(1), match.group(2)
             break
+    if hints.collector_number is None:
+        for line in on_left + [line for line in bottom if line not in on_left]:
+            match = _NUMBER_TOTAL_LOOSE.search(line.text)
+            total = match.group(2).translate(_DIGIT_LOOKALIKES) if match else ""
+            digits = sum(c.isdigit() for c in match.group(2)) if match else 0
+            if digits >= 2 and int(total) >= MIN_SET_SIZE:
+                hints.collector_number, hints.printed_total = match.group(1), total
+                break
     if hints.collector_number is None:
         for line in bottom:
             if hints.set_code and hints.set_code in line.text:

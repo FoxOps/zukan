@@ -9,7 +9,7 @@ plugins {
 val keystorePath: String? = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull
 
 // CI passes -PversionName (prod: the release version); else the version being developed.
-val appVersion: String = providers.gradleProperty("versionName").orNull ?: "0.22.0"
+val appVersion: String = providers.gradleProperty("versionName").orNull ?: "0.22.1"
 // Version code of "X.Y.Z": X * 10000 + Y * 100 + Z, as the prod workflow (scripts/ci/guard.sh).
 val releaseCode: Int = appVersion.split('.').map { it.toIntOrNull() ?: 0 }.let { (it + 0 + 0 + 0).take(3) }
     .let { (x, y, z) -> x * 10000 + y * 100 + z }
@@ -57,8 +57,9 @@ android {
         // Dev builds update the installed app (same id, name and SSO redirect as releases):
         // signed with the release key in CI, version code just under the coming release
         // (0.22.0 dev: 2199), so a dev build replaces 0.21.0 (2100) and 0.22.0 (2200)
-        // replaces the dev build. Dev builds of one version share their code. They never
-        // check for updates: each one is downloaded and installed by hand.
+        // replaces the dev build. Dev builds of one version share their code. Their updater
+        // (daily and from the settings) offers releases only: the release of their version
+        // or a later one. Other dev builds are downloaded and installed by hand.
         debug {
             versionNameSuffix = providers.gradleProperty("versionNameSuffix").orNull ?: "-dev"
             signingConfigs.findByName("release")?.let { signingConfig = it }

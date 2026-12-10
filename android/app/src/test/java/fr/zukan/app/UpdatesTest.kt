@@ -56,6 +56,19 @@ class UpdatesTest {
     }
 
     @Test
+    fun devBuildsAreOfferedTheirRelease() {
+        assertTrue(Versions.isDev("0.22.0-dev"))
+        assertFalse(Versions.isDev("0.22.0"))
+        // A dev build comes before the release of the same version...
+        assertTrue(UpdatePolicy.offer(release("0.22.0"), "0.22.0-dev", skipped = null, manual = false))
+        assertTrue(UpdatePolicy.offer(release("0.23.0"), "0.22.0-dev.abc1234", skipped = null, manual = true))
+        // ...but after the previous release.
+        assertFalse(UpdatePolicy.offer(release("0.21.0"), "0.22.0-dev", skipped = null, manual = true))
+        assertFalse(UpdatePolicy.offer(release("0.22.0"), "0.22.0-dev", skipped = "0.22.0", manual = false))
+        assertTrue(UpdatePolicy.offer(release("0.22.0"), "0.22.0-dev", skipped = "0.22.0", manual = true))
+    }
+
+    @Test
     fun checksAtMostOnceADay() {
         val day = UpdatePolicy.CHECK_EVERY_MS
         assertTrue(UpdatePolicy.shouldCheck(0, 10 * day))
