@@ -3137,3 +3137,32 @@ server change).
 - [x] Verified: Android 115 unit tests, lintDebug, assembleDebug; web oxlint, i18n check, tsc + build.
 - [ ] User: install the next dev APK, Settings › Check for updates says up to date (0.21.0 is older);
   once 0.22.0 is released the dev build offers it.
+
+### Report server 0.34.1 + Android 0.22.0: next scan slow after an add, SHM 250 read as BRR (user, 2026-12-10)
+Branch `2026-12-10-000-scan-next-card-shm` from `dev`, pull request into `dev`. Server 0.34.2,
+Android 0.22.1 (0.34.1 / 0.22.0 already on main); `.env.example`: user agent 0.34.2 only. No
+Dependabot pull request open.
+- [x] Android scanner, "next scan only starts once the Added message is gone": the user's screen
+  recording showed the first card slow too (~9 s, "Scan now" offered), so the message was not the
+  cause. Modern Magic cards (2023+, "0237 U", no "/" number) were only found steady by whole-text word
+  overlap (≥ 0.6), which small rules text read differently each frame rarely reaches.
+  `ScanStabilizer`: frames whose top lines (name, type line; lines now sorted by `top`) match are the
+  same card too. "Already sent" compares the collector number, else those top lines (not the shared
+  set code / © / rarity small print), and is forgotten once nothing is in view for `FORGET_EMPTY`
+  frames. `restart()` on each return to the camera: the previous card's run no longer sends the next
+  one on its first half-read frame.
+- [x] Android: frames read before a result are dropped on return to the camera. The recording showed
+  Faucon estafette read as "TLA 251", the number line borrowed (`withNumberLine`) from the previous
+  card (Esprit errant, VOW 251), so the wrong card (Renforts du Lotus blanc, TLA 251) came back.
+- [x] Android "Scan now": the next frame with text is sent with its picture (set symbol compare for
+  Magic), falling back to the latest reading after 1 s. Dev-build log `frames held: …` / `sent` each
+  time the stabilizer's reason changes.
+- [x] Server, SHM 250 (Elsewhere Flask) shown as BRR 15 / 78: name-only match ordered printings newest
+  first; the printed total only counted when equal to the catalog's (Shadowmoor is 302 with its promo
+  for the printed 301). Printings now rank by how closely their set's size fits the printed total
+  (`_total_distance`: equal, then fewest extra cards, then unknown, then too small). MTG parser reads
+  "250/301" glued to the © line ("Inc250/301") and the total's 1 / 0 misread as l, I, |, O.
+- [x] Tests: Android `ScanStabilizerTest` (same-set next card, same card kept, card taken away,
+  noisy modern card, next card's own run); backend `test_old_frame_printing_by_printed_total`
+  (fails on the old code with BRR 15).
+- [ ] User: rescan the video's cards (VOW / TLA / ECL) and SHM 250 with the dev build.

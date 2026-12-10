@@ -669,6 +669,71 @@ async def test_identify_set_code_without_number(client, session, alice):
     assert (first["set"]["code"], first["collector_number"]) == ("DOM", "168")
 
 
+async def test_old_frame_printing_by_printed_total(client, session, alice):
+    """Reported scan: Shadowmoor 250 (no set code, "250/301" glued to the © line, the
+    catalog counting 302 cards with its promo) came back as a newer Brothers' War Retro
+    reprint (189 cards)."""
+    from datetime import date
+
+    from app.models import CardSet, Printing
+
+    card_id = (await _mtg_printing(session, "isd", "51")).card_id
+    shm = CardSet(
+        game_id="mtg",
+        external_id="shm",
+        code="SHM",
+        name="Shadowmoor",
+        release_date=date(2008, 5, 2),
+        total=302,
+    )
+    brr = CardSet(
+        game_id="mtg",
+        external_id="brr",
+        code="BRR",
+        name="The Brothers' War Retro Artifacts",
+        release_date=date(2022, 11, 18),
+        total=189,
+    )
+    session.add_all([shm, brr])
+    await session.flush()
+    for card_set, number in ((shm, "250"), (brr, "15"), (brr, "78")):
+        session.add(
+            Printing(
+                card_id=card_id,
+                set_id=card_set.id,
+                external_id=number,
+                collector_number=number,
+                finishes=["nonfoil"],
+                languages=["en"],
+            )
+        )
+    await session.commit()
+
+    def lines(number_line: str) -> list[OcrLine]:
+        return [
+            OcrLine("Delver of Secrets", 0.0, 0.0, 0.5, 0.03),
+            OcrLine("Creature — Human Wizard", 0.01, 0.57, 0.5, 0.03),
+            OcrLine("At the beginning of your upkeep, look at the top card.", 0.02, 0.7, 0.9, 0.03),
+            OcrLine(number_line, 0.0, 0.98, 0.7, 0.02),
+        ]
+
+    # Glued and misread: still number 250 over 301.
+    hints = get_provider("mtg").parse_ocr(lines("™ & © 2008 Wizards of the Coast, Inc250/30l"))
+    assert (hints.collector_number, hints.printed_total) == ("250", "301")
+    glued = lines("™ & © 2008 Wizards of the Coast, Inc250/30l")
+    first = (await scan(client, alice, glued, game="mtg"))["candidates"][0]["printings"][0]
+    assert (first["set"]["code"], first["collector_number"]) == ("SHM", "250")
+
+    # The number misread as another one: the card by its name, and of its printings the set
+    # that fits "/301" best, not the newest.
+    misread = lines("™ & © 2008 Wizards of the Coast, Inc. 260/301")
+    result = await scan(client, alice, misread, game="mtg")
+    best = result["candidates"][0]
+    assert best["match"] != "set_number"
+    first = best["printings"][0]
+    assert (first["set"]["code"], first["collector_number"]) == ("SHM", "250")
+
+
 async def test_missing_language_is_offered_and_learned(client, session, alice):
     from sqlalchemy import update
 
