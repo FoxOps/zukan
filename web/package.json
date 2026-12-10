@@ -12,9 +12,9 @@
     "gen:api": "cd ../backend && .venv/bin/python -c \"import json; from app.main import create_app; print(json.dumps(create_app().openapi()))\" > ../web/openapi.json && cd ../web && tools/openapi/node_modules/.bin/openapi-typescript openapi.json -o src/api/schema.d.ts"
   },
   "dependencies": {
-    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-query": "^5.108.6",
     "flag-icons": "^7.6.0",
-    "i18next": "^27.2.10",
+    "i18next": "^27.2.11",
     "i18next-browser-languagedetector": "^8.3.1",
     "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",
@@ -31,7 +31,7 @@
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.3.1",
     "daisyui": "^5.8.3",
-    "oxlint": "^1.96.0",
+    "oxlint": "^1.97.0",
     "tailwindcss": "^4.3.3",
     "tailwindcss-animate": "^1.0.7",
     "typescript": "~7.0",
